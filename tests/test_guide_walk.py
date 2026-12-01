@@ -163,3 +163,19 @@ def test_bus_going_to_a_place_is_a_guide_question(message, has_route, expected):
 
 def test_places_are_read_from_bus_going_to_question():
     assert agent.extract_places("미아사거리역에서 강남역 가는 버스 알려줘") == {"origin": "미아사거리역", "destination": "강남역"}
+
+
+def test_guide_api_keeps_walk_fields(client):
+    """재현: 챗봇 답변에는 걷기 정보가 나오는데 /api/bus/guide 응답에서는 새 필드가 빠졌음 (응답 스키마에 없어서 걸러짐)"""
+    meta = client.get("/api/bus/meta").json()
+    route, date = meta["routes"][0]["route"], meta["dates"]["max_date"]
+    stops = client.get(f"/api/bus/routes/{route}/geometry").json()["stops"]
+    body = client.post("/api/bus/guide", json={"lat": stops[2]["lat"] + 0.001, "lng": stops[2]["lng"],
+                                               "destination": stops[12]["name"], "date": date, "hour": 8}).json()
+    assert {"walk_min", "walk_dir"} <= set(body["origin"])
+    assert [row["item"] for row in body["basis"]][:1] == ["걷는 거리·시간"]
+    option = body["options"][0]
+    assert option["total_min"] == option["walk_min"] + option["wait_min"] + option["ride_min"]
+    leg = option["legs"][0]
+    assert {"board_walk_min", "walk_dir", "exit_walk_min", "exit_walk_dir"} <= set(leg)
+    assert leg["walk_min"] == leg["board_walk_min"] + leg["exit_walk_min"] and leg["board_walk_min"] >= 1
