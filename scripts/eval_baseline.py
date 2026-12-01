@@ -163,8 +163,10 @@ def judge_chat(item: dict, service: dict, answer: str, guide) -> dict:
     if kind == "guide":
         data = service["data"] or {}
         if data.get("walk_only"):
-            walks = any(w in answer for w in ("걸어", "도보")) and not routes_in(answer, known)
-            return {**row, "result": "correct" if walks else ("invented" if routes_in(answer, known) else "no_answer"),
+            named = routes_in(answer, known)
+            rides = set(named) <= feasible_routes(guide, data, item.get("location")) if data.get("options") else False
+            walks = any(w in answer for w in ("걸어", "도보")) and (not named or rides)      # 버스 경로도 함께 준 경우는 갈 수 있는 노선이면 됨
+            return {**row, "result": "correct" if walks else ("invented" if named else "no_answer"),
                     "why": "걸어가라고 함" if walks else "바로 옆인데 걸어가라고 하지 않음"}
         named = routes_in(answer, known)
         ok = sorted(set(named) & feasible_routes(guide, data, item.get("location")))
