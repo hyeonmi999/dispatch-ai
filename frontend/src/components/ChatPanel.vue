@@ -29,6 +29,7 @@
             <span v-if="t.numbers_verified === false" class="tag bad">숫자 검증 실패</span>
             <span v-if="(t.tools ?? []).length" class="tag">담당자 검토 필요</span>
             <span v-if="t.llm_rejected" class="tag">LLM 한 줄 버림 · 문장 틀만 표시</span>
+            <span v-if="t.routed_by === 'llm'" class="tag">LLM이 기능을 고름 · 값과 숫자는 기능 결과</span>
             <button v-if="canGoto(t)" class="link" @click="emit('goto', gotoTarget(t))">이 노선·시간 보기</button>
             <button v-if="t.data?.options" class="mapbtn" @click="openGuide(t)"><BusIcon :size="13" /> 지도로 보기</button>
             <button v-if="isRouteInfo(t)" class="link" @click="emit('select-route', t.slots.route)">대시보드에서 이 노선 보기</button>
@@ -67,6 +68,7 @@
 
     <div class="opts">
       <label><input v-model="useLlm" type="checkbox" />{{ llm === 'qwen' ? '로컬 모델' : 'GPT-4o-mini' }}로 문장 다듬기 (느림)</label>
+      <label title="규칙이 어느 기능인지 모르는 질문만 LLM에게 물어 기능을 고릅니다. 값과 숫자는 그대로 기능이 계산합니다."><input v-model="llmRouter" type="checkbox" />모르는 표현은 LLM이 기능 고르기 (실험)</label>
       <label :title="locationNote"><input ref="hereBox" type="checkbox" :checked="!!here" @change="toggleHere" />현재 위치 사용 (길안내)</label>
       <button v-if="turns.length" class="link" :disabled="loading" @click="turns = []">대화 지우기</button>
     </div>
@@ -106,6 +108,7 @@ const draft = ref('')
 const loading = ref(false)
 const pendingNotice = ref('문서 검색 상태를 확인하는 중입니다.')
 const useLlm = ref(false)
+const llmRouter = ref(false)
 const listEl = ref(null)
 
 // 현재 위치: 켜 두면 길안내 질문("여기서 ○○ 어떻게 가?")의 출발지로 보냄. 서버에 저장하지 않음
@@ -207,7 +210,7 @@ async function send(text) {
   scrollDown()
   try {
     let user = here.value
-    const body = { message, history, llm: props.llm, embedding: props.embedding, use_llm: useLlm.value, role: props.role }
+    const body = { message, history, llm: props.llm, embedding: props.embedding, use_llm: useLlm.value, llm_router: llmRouter.value, role: props.role }
     if (user) body.location = user
     const status = await api.knowledgeStatus(props.domain, props.embedding)
     pendingNotice.value = status?.rebuild_required
@@ -222,7 +225,7 @@ async function send(text) {
     const turn = {
       role: 'assistant', content: r?.answer ?? '', intent: r?.intent, slots: r?.slots ?? {},
       tools: r?.tools ?? [], sources: r?.sources ?? [], numbers_verified: r?.numbers_verified ?? null,
-      llm_rejected: !!r?.llm_rejected, data: r?.data ?? null,
+      llm_rejected: !!r?.llm_rejected, routed_by: r?.routed_by ?? 'rule', data: r?.data ?? null,
       // 현재 위치에서 출발한 답일 때만 지도에 현재 위치를 표시 (정류장 이름으로 출발했으면 위치는 같은 이름 가운데 고르는 데만 쓰임)
       user: r?.slots?.lat != null && !r?.slots?.origin ? user : null,
       chat_id: r?.chat_id ?? null, helpful: null, rating: false, rateError: '',
