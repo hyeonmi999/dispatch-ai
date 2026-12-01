@@ -186,6 +186,7 @@ DRIFT_MAE_RATIO = 1.2               # 주간 정류장·시간 MAE가 평가 MAE
 DRIFT_P90_COVERAGE_MIN = 85.0       # 노선·시간 합계가 P90 상한 이하인 비율(%)이 이보다 낮으면 (평가 구간 합격 범위 88~92%)
 DRIFT_MIN_DAYS = 3                  # 실측이 있는 날이 이보다 적으면 판정 보류
 DRIFT_LIST_LIMIT = 20               # GET /api/bus/drift 기본 개수
+CHAT_DRIFT_WEEKS = 5                # 챗봇이 예측 오차 점검을 답할 때 함께 요약하는 최근 점검 수
 DRIFT_RETRAIN_STEPS = [
     "학습 구간을 새 실측까지 옮길지 정하기: app/config.py의 BUS_VALID_START·BUS_TUNE_END (옮기면 평가 구간이 바뀌어 성능 비교·오차 설명을 다시 채점해야 함)",
     "python scripts/train_bus.py --mode real",

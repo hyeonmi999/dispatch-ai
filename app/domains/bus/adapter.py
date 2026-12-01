@@ -168,6 +168,12 @@ class BusAdapter(DomainAdapter):
             "last_bus": info.get("last_bus"),
         }
 
+    def drift(self, payload: dict) -> dict:
+        """예측 오차 점검 결과를 그대로 읽음 (판정을 다시 계산하지 않음). 담당자 결정은 화면(GET /api/bus/drift)에서 봄"""
+        limit = max(1, min(int(payload.get("limit") or DRIFT_LIST_LIMIT), LIST_LIMIT_MAX))
+        rules = {"mae_ratio": DRIFT_MAE_RATIO, "p90_coverage_min": DRIFT_P90_COVERAGE_MIN, "min_days": DRIFT_MIN_DAYS}
+        return {"rules": rules, "items": drift.list_checks(limit)}
+
     def route_info(self, payload: dict) -> dict:
         req = BusRouteInfoRequest(**payload)
         if req.route not in self.dataset.routes:

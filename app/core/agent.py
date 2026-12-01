@@ -28,7 +28,7 @@ import time
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from app.config import CHAT_NOTE_MARK, CHAT_NOTE_MAX, GUIDE_START_HOUR_NOTE, GUIDE_WALK_M_PER_MIN, NOT_FOUND_ANSWER, RAG_TOP_K
+from app.config import CHAT_DRIFT_WEEKS, CHAT_NOTE_MARK, CHAT_NOTE_MAX, GUIDE_START_HOUR_NOTE, GUIDE_WALK_M_PER_MIN, NOT_FOUND_ANSWER, RAG_TOP_K
 from app.core import llm as llm_module
 from app.core.domain import DomainAdapter, InvalidRequest
 from app.core.llm import LLMConfigError
@@ -81,6 +81,11 @@ ROUTE_INFO_WORDS = ("노선 알려", "노선알려", "노선 정보", "노선정
                     "인가대수", "몇 대", "어떤 버스", "무슨 노선", "소개")
 PREDICT_WORDS = ("몇 명", "몇명", "승객", "승차", "붐", "혼잡", "예측", "수요", "사람 많", "사람이 많", "여유", "한가", "탈까", "타나")
 # 버스 업무와 관련된 질문인지 가리는 단어 (하나도 없고 노선도 없으면 범위 밖)
+# 예측 오차 점검·재학습 권고 (요청 R-3): "재학습해야 해?", "이번 주 예측이 얼마나 빗나갔어?"
+# 노선·날짜가 필요 없는 질문이라 다른 의도보다 먼저 봄 ("예측 오차"의 '예측'이 승객 예측으로 가지 않게)
+DRIFT_WORDS = ("재학습", "모델 점검", "모델점검", "예측 오차", "예측오차", "오차 점검", "빗나", "모델 성능", "모델이 잘 맞", "예측이 잘 맞", "예측이 맞")
+DRIFT_VERDICT = {"ok": "정상", "retrain": "재학습 권고", "insufficient": "판정 보류"}
+DRIFT_MARK = {"ok": "✅", "retrain": "⚠️", "insufficient": "⏸️"}
 DOMAIN_WORDS = ("버스", "노선", "배차", "운행", "정류", "운수", "요금", "기사", "차량", "증차", "감차", "승객", "혼잡")
 
 # 기능마다 꼭 있어야 하는 값
@@ -112,6 +117,8 @@ def classify(message: str, has_route: bool) -> str | None:
             rest = rest.replace(word, " ")
         if not _has(rest, GUIDE_BLOCK) and not _LAW_RE.search(rest) and not _PERMIT_RE.search(rest):
             return "guide"
+    if _has(message, DRIFT_WORDS) and not _has(message, GUIDE_BLOCK):
+        return "drift"
     if _is_regulation(message):
         return "ask"
     if _has(message, OPTIMIZE_WORDS):
@@ -818,8 +825,46 @@ def _route_info(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, li
     return args, "\n".join(lines), [], dict(r)
 
 
+def _drift(adapter: DomainAdapter, **_) -> tuple[dict, str, list[dict], dict]:
+    """예측 오차 점검 결과를 문장으로. 판정은 점검 기능이 한 것을 그대로 읽고, 승인·반려는 하지 않음 (결정은 화면에서 사람이)"""
+    args = {"limit": CHAT_DRIFT_WEEKS}
+    result = adapter.drift(dict(args))
+    items = result["items"]
+    if not items:
+        return args, ("🩺 아직 예측 오차 점검 결과가 없습니다. 'python scripts/check_drift.py'로 점검을 먼저 돌려야 합니다."), [], {"items": 0}
+    latest, window, m = items[0], items[0]["window"], items[0]["metrics"]
+    verdict = latest["verdict"]
+    facts = {"id": latest["id"], "window": window, "verdict": verdict, "reference_mae": latest["reference_mae"],
+             "metrics": {k: m.get(k) for k in ("stop_hour_mae", "baseline_mae", "p90_coverage_pct", "mae_ratio")},
+             "checks": latest["checks"], "reasons": latest["reasons"], "next_steps": latest["next_steps"],
+             "rules": result["rules"], "weeks": len(items),
+             # 답변에 그대로 옮기는 글 속의 숫자("3주 이상", "P90")도 근거에 둠 (숫자 검증이 지어낸 숫자로 보지 않게)
+             "caution": latest["caution"], "terms": "P90",
+             "step_numbers": list(range(1, len(latest["next_steps"]) + 1))}
+    lines = [f"{DRIFT_MARK.get(verdict, '')} {window['start']} ~ {window['end']} 예측 점검({latest['kind_label']}) 결과는 "
+             f"'{DRIFT_VERDICT.get(verdict, verdict)}'입니다."]
+    if m.get("stop_hour_mae") is not None and m.get("mae_ratio") is not None:
+        lines.append(f"📏 정류장·시간대 평균 오차는 {m['stop_hour_mae']:.2f}명으로, 평가 때({latest['reference_mae']:.2f}명)의 "
+                     f"{m['mae_ratio']:.2f}배입니다 (기준 {_short(result['rules']['mae_ratio'])}배 이하).")
+    if m.get("baseline_mae") is not None:
+        lines.append(f"📊 같은 기간 작년 같은 요일 값으로 본 오차는 {m['baseline_mae']:.2f}명입니다.")
+    if m.get("p90_coverage_pct") is not None:
+        lines.append(f"🎯 실제 승객이 상한(P90) 이하였던 비율은 {m['p90_coverage_pct']:.1f}%입니다 "
+                     f"(기준 {_short(result['rules']['p90_coverage_min'])}% 이상).")
+    lines += [f"🔎 {reason}" for reason in latest["reasons"]]
+    lines += [f"   {number}. {step}" for number, step in enumerate(latest["next_steps"], start=1)]
+    if len(items) > 1:
+        counts = {v: sum(i["verdict"] == v for i in items) for v in DRIFT_VERDICT}
+        facts["recent"] = counts
+        parts = [f"{DRIFT_VERDICT[v]} {n}번" for v, n in counts.items() if n]
+        lines.append(f"🗓️ 최근 점검 {len(items)}번: {' · '.join(parts)}")
+    lines.append(f"ℹ️ {latest['caution']}")
+    lines.append("📝 재학습할지는 담당자가 '분석' 화면의 모델 점검 패널에서 승인·보류·반려로 정합니다. 챗봇은 결정하지 않습니다.")
+    return args, "\n".join(lines), [], facts
+
+
 HANDLERS = {"predict": _predict, "advise": _advise, "ask": _ask, "guide": _guide, "route_info": _route_info,
-            "simulate": _simulate, "optimize": _optimize}
+            "simulate": _simulate, "optimize": _optimize, "drift": _drift}
 
 
 # --- LLM이 덧붙이는 한 줄의 확인 (이슈 #21) ---
