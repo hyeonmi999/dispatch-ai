@@ -52,7 +52,7 @@ ROUTER_SYSTEM = ("당신은 서울 시내버스 배차 상담 챗봇의 분류�
                  + "\n기능 이름 하나만 영어 소문자로 쓰세요. 설명이나 다른 말은 쓰지 마세요.")
 
 
-def load_items() -> tuple[list[dict], str]:
+def load_items(paraphrase_file: str = PARAPHRASE_FILE) -> tuple[list[dict], str]:
     """원래 문항과 바꿔 쓴 문항을 한 목록으로. 바꿔 쓴 문항은 원래 문항의 기대 기능·위치·이전 대화를 그대로 물려받음"""
     digest, base = hashlib.sha256(), {}
     for name in BASE_FILES:
@@ -60,7 +60,7 @@ def load_items() -> tuple[list[dict], str]:
         digest.update(data)
         for item in json.loads(data.decode("utf-8")):
             base[item["id"]] = item
-    data = (ROOT / PARAPHRASE_FILE).read_bytes()
+    data = (ROOT / paraphrase_file).read_bytes()
     digest.update(data)
     package = json.loads(data.decode("utf-8"))
     items = [{**item, "variant": "original", "base_id": item["id"]} for item in base.values()]
@@ -68,7 +68,8 @@ def load_items() -> tuple[list[dict], str]:
         if base_id not in base:
             raise ValueError(f"바꿔 쓴 문항의 원래 문항이 없습니다: {base_id}")
         for number, question in enumerate(questions, start=1):
-            items.append({**base[base_id], "id": f"{base_id}-p{number}", "q": question, "variant": "paraphrase", "base_id": base_id})
+            items.append({**base[base_id], "id": f"{base_id}-p{number}", "q": question, "variant": "paraphrase", "base_id": base_id,
+                          "no": number})
     return items, digest.hexdigest()
 
 
@@ -104,6 +105,11 @@ def summarize(rows: list[dict], key: str) -> dict:
         out[variant] = {"n": len(group), "correct": correct, "accuracy": round(correct / len(group), 3) if group else None}
     # 원래 문항은 맞혔는데 바꿔 쓴 문항에서 틀린 것: 표현에 기대고 있었다는 뜻
     original_ok = {r["base_id"] for r in rows if r["variant"] == "original" and r.get(key) == r["expected"]}
+    # 바꿔 쓴 문항의 번호별 점수: 규칙을 1번 문장만 보고 고쳤다면 2·3번이 고칠 때 보지 않은 문장
+    out["by_paraphrase_no"] = {
+        str(no): f"{sum(r[key] == r['expected'] for r in group)}/{len(group)}"
+        for no in sorted({r["no"] for r in rows if r.get("no")})
+        for group in [[r for r in rows if r.get("no") == no and r.get(key) is not None]]}
     out["lost_on_paraphrase"] = sum(r["variant"] == "paraphrase" and r["base_id"] in original_ok and r.get(key) != r["expected"]
                                     and r.get(key) is not None for r in rows)
     return out
@@ -115,9 +121,10 @@ def main():
     p.add_argument("--today", required=True, help="문항의 '오늘' (YYYY-MM-DD)")
     p.add_argument("--router", choices=("keyword", "llm"), default="keyword", help="llm이면 LLM 분류도 함께 채점")
     p.add_argument("--llm", default="qwen")
+    p.add_argument("--paraphrases", default=PARAPHRASE_FILE, help="바꿔 쓴 문항 파일")
     args = p.parse_args()
 
-    items, sha = load_items()
+    items, sha = load_items(args.paraphrases)
     now = dt.datetime.combine(dt.date.fromisoformat(args.today), dt.time(12))
     from app.domains.bus.adapter import BusAdapter
     from app.core import llm as llm_module
@@ -132,7 +139,7 @@ def main():
             expected = expected_label(item)
             t0 = time.perf_counter()
             response = agent.run(adapter, item["q"], history=item.get("history"), use_llm=False, location=item.get("location"), now=now)
-            rows.append({"id": item["id"], "base_id": item["base_id"], "variant": item["variant"], "q": item["q"],
+            rows.append({"id": item["id"], "base_id": item["base_id"], "variant": item["variant"], "no": item.get("no"), "q": item["q"],
                          "expected": expected, "expected_intent": item.get("intent"),
                          "keyword": keyword_label(response) if expected is not None else None,
                          "keyword_intent": response["intent"], "keyword_seconds": round(time.perf_counter() - t0, 3)})
@@ -156,7 +163,7 @@ def main():
     scored = [r for r in rows if r["expected"] is not None]
     clarify = [r for r in rows if r["expected"] is None]
     summary = {
-        "name": args.name, "today": args.today, "dataset_sha256": sha,
+        "name": args.name, "today": args.today, "paraphrases": args.paraphrases, "dataset_sha256": sha,
         "items": {"original": sum(r["variant"] == "original" for r in rows), "paraphrase": sum(r["variant"] == "paraphrase" for r in rows)},
         "keyword": {**summarize(scored, "keyword"),
                     "median_seconds": round(statistics.median(r["keyword_seconds"] for r in scored), 3),
