@@ -161,6 +161,21 @@ POST /api/bus/drift/{id}/review
 - 응답은 항상 200입니다. 기능 오류도 `answer`로 설명합니다. 422는 `message` 길이처럼 요청 형식이 틀렸을 때만 납니다.
 - `predict` 응답에 `congestion: {"ratio", "level"}`(그 시간대 가장 붐비는 구간)을 추가했습니다. `hour`를 준 경우에만 들어갑니다.
 
+## 3-0. 챗봇 답변 평가 (Task E-6)
+
+```
+POST /api/bus/chat/{chat_id}/feedback   요청: {"helpful": true}
+                                        응답: {"chat_id": 7, "helpful": true, "updated_at": "2026-12-01 21:00:00"}
+GET  /api/bus/chat/feedback?helpful=false&limit=20
+                                        응답: {"db": {...}, "items": [{"chat_id", "helpful", "updated_at", "question", "answer",
+                                                                       "intent", "tools": ["ask"], "numbers_verified"}]}
+```
+
+- `chat_id`는 `/api/bus/chat` 응답의 `chat_id`(대화가 DB에 저장됐을 때만 있음)입니다. 화면은 `chat_id`가 있을 때만 버튼을 보입니다.
+- 같은 답변을 다시 평가하면 그 줄을 고칩니다. 없는 대화면 404, DB가 꺼져 있으면 503(남기지 못했다고 알림), `limit` 최대 100.
+- **DB**: 새 테이블 `chat_feedback`(`chat_id` 유일, `helpful`, `updated_at`). `chat_log`는 고치지 않았으므로 **로컬 DB를 다시 만들 필요가 없습니다** (서버를 다시 띄우면 테이블이 생김).
+- `python scripts/export_chat_feedback.py`: '아니에요'가 눌린 질문을 문제집과 같은 모양의 후보 파일로 뽑습니다. `expect_tools`는 그때 부른 기능이므로 사람이 고친 뒤에 문제집에 넣습니다.
+
 ## 3-1. `POST /api/bus/guide` — 버스 길안내 (F-28)
 
 ```
@@ -204,8 +219,8 @@ POST /api/bus/drift/{id}/review
 - 정류장 이름은 일부만 적어도 됩니다 ("종로3가역" → "종로3가역.탑골공원"). 없는 이름이면 422.
 - `origin.far`가 `true`면 걸어갈 거리(500m) 안에 정류장이 없어 가장 가까운 정류장에서 타는 경로입니다. 이때 걷는 시간은 `total_min`에 넣지 않습니다 (`origin.walk_min`으로 따로 알림. 첫 구간의 `walk_m`은 0).
 - 요청한 날짜가 예측 범위 밖이면 범위 안의 가장 가까운 같은 요일로 계산하고, 응답의 `date`에 계산한 날짜를, `requested_date`에 원래 요청한 날짜를 넣습니다. 길은 날짜와 상관없이 같고 혼잡도·배차간격만 그날 기준입니다.
-- `walk_only`: 출발지(정류장 또는 현재 위치)가 도착지에서 300m 안이면 `{"walk_m": 45, "walk_min": 1}`이고, 이때 `options`는 빈 목록·`recommendation`은 `null`입니다. 그 밖에는 `null`. `walk_min`은 최소 1이고, 위치가 정류장 좌표와 같으면 `walk_m`이 0입니다(화면은 "이미 도착 정류장에 있습니다"로 표시).
-- `origin.ambiguous`·`destination.ambiguous`: 같은 이름의 정류장이 1.5km 넘게 떨어진 여러 곳에 있으면 `true`. 상대편(출발지·도착지)에서 가까운 곳부터 최대 3곳을 찾아보고, 경로가 있는 첫 번째 곳으로 안내합니다. 어디에도 경로가 없으면 가장 가까운 곳 기준으로 답합니다.
+- `walk_only`: 출발지(정류장 또는 현재 위치)가 도착지에서 300m 안이면 `{"walk_m": 45, "walk_min": 1}`, 그 밖에는 `null`. `walk_min`은 최소 1이고, 위치가 정류장 좌표와 같으면 `walk_m`이 0입니다(화면은 "이미 도착 정류장에 있습니다"로 표시). **⚠️ 2026-12-01에 바뀜 (이슈 #22)**: 예전에는 이때 `options`가 늘 빈 목록이었습니다. 지금은 **현재 위치에서 출발했을 때만** 빈 목록이고, **정류장 이름으로 출발했으면 버스 경로(`options`)도 함께** 줍니다. 걸을 거리가 직선거리라 다리·고가처럼 걸어서 건널 수 없는 길일 수 있어서입니다. 이때 `recommendation`도 채워지지만 화면과 챗봇은 걸어갈 수 있는 거리에서 버스를 추천하는 말은 하지 않습니다.
+- `origin.ambiguous`·`destination.ambiguous`: 같은 이름의 정류장이 1.5km 넘게 떨어진 여러 곳에 있으면 `true`. 상대편(출발지·도착지)에서 가까운 곳부터 최대 3곳을 찾아보고, 경로가 있는 첫 번째 곳으로 안내합니다. 어디에도 경로가 없으면 가장 가까운 곳 기준으로 답합니다. **출발 정류장 이름과 함께 `lat`·`lng`를 보내면** 사용자와 가까운 곳을 먼저 봅니다 (2026-12-01, 이슈 #22). 어느 기준으로 골랐는지는 `origin.picked_by`: `location`(현재 위치) · `other_end`(상대편) · `null`(한 곳뿐). 이때도 출발지는 말한 정류장이고 좌표는 고르는 데만 씁니다.
 - `kind`: `direct` · `transfer`. `recommendation.reason`: `fastest` · `less_crowded`(조금 더 걸리지만 덜 붐빔).
 - 소요 시간은 운행시간에서 어림한 값이고, 혼잡도는 F-03의 예측값입니다.
 - `GET /api/bus/stops/search?q=종로&limit=10` → `[{"name", "lat", "lng", "routes": ["143", "271"]}]`. `limit` 최대 20.
