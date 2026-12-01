@@ -28,7 +28,7 @@ import time
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from app.config import CHAT_NOTE_MARK, CHAT_NOTE_MAX, GUIDE_START_HOUR_NOTE, NOT_FOUND_ANSWER, RAG_TOP_K
+from app.config import CHAT_NOTE_MARK, CHAT_NOTE_MAX, GUIDE_START_HOUR_NOTE, GUIDE_WALK_M_PER_MIN, NOT_FOUND_ANSWER, RAG_TOP_K
 from app.core import llm as llm_module
 from app.core.domain import DomainAdapter, InvalidRequest
 from app.core.llm import LLMConfigError
@@ -70,6 +70,9 @@ ADVISE_RECOMMEND_TIME = ("출근", "퇴근", "오늘", "내일", "모레", "새�
 # 길안내: "A에서 B 어떻게 가?" (요금·규정을 묻는 말이 섞이면 규정 질문으로 봄)
 GUIDE_WORDS = ("어떻게 가", "어떻게가", "가는 법", "가는법", "가는 방법", "가는 길", "가려면", "가고 싶", "갈 수 있",
                "갈래", "길안내", "길 안내", "길 알려", "환승", "몇 번 타", "뭐 타", "무슨 버스")
+# 노선번호를 말하지 않았을 때만 길안내로 보는 표현: "강남역 가는 버스 알려줘"
+# ("160번은 종로 가는 버스야?"는 그 노선에 대한 질문이라 길안내가 아님)
+GUIDE_NO_ROUTE_WORDS = ("가는 버스", "가는버스", "가는 노선")
 GUIDE_BLOCK = ("규정", "조례", "요금", "할인", "절차")
 # 노선 기본 정보: "160번 노선 알려줘", "143번 첫차 몇 시야?" (노선을 말했을 때만)
 ROUTE_INFO_WORDS = ("노선 알려", "노선알려", "노선 정보", "노선정보", "노선도", "노선 좀", "어디서 어디", "어디 가", "어디가",
@@ -102,11 +105,12 @@ def _has(text: str, words: tuple) -> bool:
 
 def classify(message: str, has_route: bool) -> str | None:
     """질문 한 건의 의도. 키워드가 하나도 안 맞으면 None"""
-    if _has(message, GUIDE_WORDS):
+    guide_words = GUIDE_WORDS if has_route else GUIDE_WORDS + GUIDE_NO_ROUTE_WORDS
+    if _has(message, guide_words):
         rest = message
-        for word in GUIDE_WORDS:          # "가는 법"의 '법'을 규정 단어로 보지 않게 길안내 표현을 먼저 지움
+        for word in guide_words:          # "가는 법"의 '법'을 규정 단어로 보지 않게 길안내 표현을 먼저 지움
             rest = rest.replace(word, " ")
-        if not _has(rest, GUIDE_BLOCK) and not _LAW_RE.search(rest):
+        if not _has(rest, GUIDE_BLOCK) and not _LAW_RE.search(rest) and not _PERMIT_RE.search(rest):
             return "guide"
     if _is_regulation(message):
         return "ask"
@@ -264,7 +268,7 @@ _NOT_A_PLACE_RE = re.compile(
 NOT_PLACE_WORDS = {"가는", "가려는", "가는데", "가려고", "갈", "가", "타고", "타는", "버스", "버스로", "버스는", "노선", "어떤", "무슨",
                    "몇", "번", "좀", "빨리", "제일", "가장", "그럼", "그러면", "아니", "혹시"}
 # 문장에서 길안내 표현이 시작되는 곳을 찾을 때는 '환승'을 빼고 봄 ("서울역버스환승센터"에서 자르지 않게)
-GUIDE_CUT_WORDS = tuple(w for w in GUIDE_WORDS if w != "환승")
+GUIDE_CUT_WORDS = tuple(w for w in GUIDE_WORDS + GUIDE_NO_ROUTE_WORDS if w != "환승")
 
 
 def extract_places(message: str) -> dict:
@@ -638,6 +642,13 @@ def _ask(adapter: DomainAdapter, message: str, llm: str, embedding: str, use_llm
     return {"question": message}, answer, sources, {"sources": sources, "llm_answer": bool(result.get("answer"))}
 
 
+def _walk_line(start: str, end: str, meters: int, minutes: int | None, direction: str | None) -> str:
+    """걷는 구간 한 줄: '   🚶 현재 위치 → 숭덕초교: 북동쪽으로 약 212m, 걸어서 약 4분'"""
+    toward = f"{direction}으로 " if direction else ""
+    time = f", 걸어서 약 {minutes}분" if minutes else ""
+    return f"   🚶 {start} → {end}: {toward}약 {meters}m{time}"
+
+
 def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[dict], dict]:
     args = {k: slots[k] for k in ("origin", "destination", "lat", "lng", "date", "hour") if slots.get(k) is not None}
     result = adapter.guide(dict(args))
@@ -645,21 +656,27 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
     history_note = (f"↩️ 출발지는 앞에서 말씀하신 {origin['stop']}(으)로 했습니다. 다른 곳이면 '○○에서' 또는 '여기서'라고 알려 주세요."
                     if slots.get("origin_from_history") else None)
 
-    lines = [f"🧭 {origin['stop']} → {dest['stop']} ({result['date']} {result['hour']}시 기준)"]
+    here = origin.get("label") == "현재 위치"
+    # 현재 위치에서 출발하면 제목도 '현재 위치'로: 가장 가까운 정류장 이름을 출발지처럼 적으면 거기서 타는 것으로 읽힘
+    lines = [f"🧭 {'현재 위치' if here else origin['stop']} → {dest['stop']} ({result['date']} {result['hour']}시 기준)"]
     facts = {"date": result["date"], "hour": result["hour"], "origin": origin["stop"], "destination": dest["stop"],
-             "numbers": list(range(1, len(options) + 1)), "options": []}
+             "numbers": list(range(1, len(options) + 1)), "options": [], "walk_m_per_min": GUIDE_WALK_M_PER_MIN}
     if history_note:
         lines.append(history_note)
     if result.get("requested_date"):
         facts["requested_date"] = result["requested_date"]
         lines.append(f"📅 {result['requested_date']}은 예측 범위 밖이라, 같은 요일인 {result['date']}의 혼잡도·배차간격으로 안내합니다.")
+    toward = f"{origin['walk_dir']}으로 " if origin.get("walk_dir") else ""
     if origin["far"]:
         km = round(origin["walk_m"] / 1000, 1)
-        facts["origin_km"] = km
-        lines.append(f"⚠️ 현재 위치에서 가장 가까운 정류장({origin['stop']})까지 약 {km}km입니다. 그 정류장에서 타는 경로로 안내합니다.")
+        facts["origin_km"], facts["origin_walk_min"] = km, origin["walk_min"]
+        lines.append(f"⚠️ 현재 위치에서 가장 가까운 정류장({origin['stop']})까지 {toward}약 {km}km"
+                     f"(걸어서 약 {origin['walk_min']}분)라 걷기에는 멉니다. 그 정류장에서 타는 경로로 안내하고,"
+                     " 정류장까지 가는 시간은 아래 소요 시간에 넣지 않았습니다.")
     elif origin["walk_m"]:
-        facts["origin_walk_m"] = origin["walk_m"]
-        lines.append(f"📍 가장 가까운 정류장은 {origin['stop']}(약 {origin['walk_m']}m)입니다.")
+        facts["origin_walk_m"], facts["origin_walk_min"] = origin["walk_m"], origin["walk_min"]
+        lines.append(f"📍 현재 위치에서 가장 가까운 정류장은 {origin['stop']}입니다 ({toward}약 {origin['walk_m']}m, 걸어서 약 {origin['walk_min']}분)."
+                     " 경로마다 타는 정류장이 다를 수 있어, 걷는 거리는 아래 🚶 줄에 따로 적었습니다.")
 
     same_name_notes = [
         f"ℹ️ '{asked or place['stop']}'(으)로 찾은 정류장이 멀리 떨어진 여러 곳에 있어, {other}에서 가까운 곳부터 찾아 {place['stop']}(으)로 안내합니다."
@@ -669,7 +686,7 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
     walk = result.get("walk_only")
     if walk:
         facts["walk_only"] = walk
-        start = "현재 위치" if origin.get("label") == "현재 위치" else origin["stop"]
+        start = "현재 위치" if here else origin["stop"]
         # 어느 정류장으로 잡았는지 알리는 줄은 남김: 다른 곳에 있는 사용자가 "바로 근처"를 그대로 믿지 않게 (이슈 #22)
         lines = [f"🧭 {start} → {dest['stop']}", *([history_note] if history_note else []), *same_name_notes,
                  f"🚶 바로 근처입니다. 걸어서 약 {walk['walk_m']}m(약 {walk['walk_min']}분)라 버스를 탈 필요가 없습니다."
@@ -683,23 +700,33 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
         kind = "직행" if option["kind"] == "direct" else "환승"
         tag = " · 가장 빠름" if option["fastest"] else ""
         tag += " · 덜 붐빔" if option["least_crowded"] and not option["fastest"] else ""
-        lines.append(f"{'🚌' if option['kind'] == 'direct' else '🔁'} {number}안 {kind} · 약 {option['total_min']}분{tag}")
+        parts = [f"{name} 약 {option[key]}분" for name, key in (("걷기", "walk_min"), ("기다림", "wait_min"), ("버스", "ride_min"))
+                 if option.get(key)]
+        split = f" ({' + '.join(parts)})" if len(parts) > 1 else ""
+        lines.append(f"{'🚌' if option['kind'] == 'direct' else '🔁'} {number}안 {kind} · 약 {option['total_min']}분{split}{tag}")
+        previous = "현재 위치" if here else origin["stop"]       # 걷기 시작하는 곳 (갈아탈 때는 앞 구간에서 내린 정류장)
         for leg in option["legs"]:
             crowd = (f", 혼잡도 {_floor2(leg['congestion'])}({leg['level']}) {LEVEL_MARK.get(leg['level'], '')}"
                      if leg["congestion"] is not None else ", 혼잡도 예측 없음")
-            walk = f" (걸어서 약 {leg['walk_m']}m)" if leg["walk_m"] else ""
-            exit_walk = f" (내려서 약 {leg['exit_walk_m']}m 걷기)" if leg.get("exit_walk_m") else ""
+            # 걷는 구간은 버스 줄과 따로 한 줄씩: 어디서 어디까지, 어느 쪽으로, 몇 m, 몇 분
+            if leg["walk_m"]:
+                lines.append(_walk_line(previous, leg["board"]["name"], leg["walk_m"], leg.get("board_walk_min"), leg.get("walk_dir")))
+            previous = leg["alight"]["name"]
             distance = f"({_short(leg['distance_km'])}km)" if leg.get("distance_km") else ""
             start_hour = leg.get("start_hour")   # 키 누락·None(예측 없는 노선) 모두 안전
             basis = (" " + GUIDE_START_HOUR_NOTE.format(hour=start_hour)
                      if start_hour is not None and start_hour != result["hour"] else "")
             lines.append(
-                f"   {leg['route']}번: {leg['board']['name']}{walk} → {leg['alight']['name']}{exit_walk}"
+                f"   {leg['route']}번: {leg['board']['name']} → {leg['alight']['name']}"
                 f" · 정류장 {leg['stops']}개{distance} · 약 {leg['ride_min']}분 · 배차간격 약 {_short(leg['interval_min'])}분{crowd}{basis}"
             )
+            if leg.get("exit_walk_m"):
+                lines.append(_walk_line(leg["alight"]["name"], dest["stop"], leg["exit_walk_m"], leg.get("exit_walk_min"), leg.get("exit_walk_dir")))
         facts["options"].append({
             "total_min": option["total_min"],
-            "legs": [{k: leg[k] for k in ("route", "stops", "walk_m", "exit_walk_m", "ride_min", "distance_km", "interval_min", "congestion", "start_hour")
+            "walk_min": option.get("walk_min"), "wait_min": option.get("wait_min"), "ride_min": option.get("ride_min"),
+            "legs": [{k: leg[k] for k in ("route", "stops", "walk_m", "board_walk_min", "exit_walk_m", "exit_walk_min", "ride_min",
+                                          "distance_km", "interval_min", "congestion", "start_hour")
                       if k in leg}
                      | {"board": leg["board"]["name"], "alight": leg["alight"]["name"]} for leg in option["legs"]],
         })
@@ -714,6 +741,8 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
         else:
             lines.append(f"👉 추천은 {number}안입니다. 가장 빨리 도착합니다.")
     lines.append("ℹ️ 버스만 안내합니다(지하철 제외). 시간은 버스 시간표 기준이라 실제 교통 상황에 따라 달라질 수 있습니다.")
+    if any(leg["walk_m"] or leg.get("exit_walk_m") for option in options for leg in option["legs"]):
+        lines.append(f"🚶 걷는 거리는 직선거리, 걷는 시간은 분당 {GUIDE_WALK_M_PER_MIN}m 기준이라 실제 길에서는 더 걸릴 수 있습니다.")
     return args, "\n".join(lines), [], {**facts, "data": result}
 
 
