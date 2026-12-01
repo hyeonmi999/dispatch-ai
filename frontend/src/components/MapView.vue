@@ -229,7 +229,8 @@ function drawGuide() {
   if (!map || !guideLayer) return
   guideLayer.clearLayers()
   const option = props.guide?.options?.[props.guide?.index ?? 0]
-  if (!option) return
+  const walkOnly = !option && props.guide?.walk_only ? props.guide : null
+  if (!option && !walkOnly) return
   const points = []
   const pin = (lat, lng, kind, html, tip) =>
     L.marker([lat, lng], {
@@ -244,8 +245,32 @@ function drawGuide() {
     pin(user.lat, user.lng, 'me', '', '현재 위치')
     points.push([user.lat, user.lng])
   }
-  const legs = option.legs ?? []
+  if (walkOnly) {
+    // 걸어가기: 버스 구간이 없으므로 출발·도착 지점과 그 사이(직선)를 표시 (이슈 #22)
+    const { origin, destination } = walkOnly
+    const from = user ?? origin
+    const line = [[from.lat, from.lng], [destination.lat, destination.lng]]
+    L.polyline(line, { color: palette.value.panel, weight: 9, opacity: 0.95 }).addTo(guideLayer)
+    L.polyline(line, { color: palette.value.accent, weight: 4, opacity: 1, dashArray: '6 8', lineCap: 'round' }).addTo(guideLayer)
+    if (!user) pin(origin.lat, origin.lng, 'board', '출발', `<b>출발</b><br/>${escapeHtml(origin.stop)}`)
+    pin(destination.lat, destination.lng, 'end', '도착', `<b>도착</b><br/>${escapeHtml(destination.stop)}`)
+    points.push(...line)
+  }
+  const legs = option?.legs ?? []
+  // 걷는 구간(직선): 버스 구간보다 가는 점선. 어디서 어디까지 몇 m·몇 분인지는 선에 마우스를 올리면 보임
+  const walkLine = (from, to, meters, minutes) => {
+    const line = [[from.lat, from.lng], [to.lat, to.lng]]
+    L.polyline(line, { color: palette.value.panel, weight: 7, opacity: 0.95 }).addTo(guideLayer)
+    L.polyline(line, { color: palette.value.ink, weight: 3, opacity: 1, dashArray: '2 7', lineCap: 'round' })
+      .bindTooltip(`걷기 약 ${Number(meters)}m${minutes ? ` · 약 ${Number(minutes)}분` : ''}`, { sticky: true })
+      .addTo(guideLayer)
+    points.push(...line)
+  }
+  const dest = props.guide.destination
   legs.forEach((leg, i) => {
+    // 타러 가는 걷기: 첫 구간은 현재 위치(없으면 출발 정류장)에서, 갈아탈 때는 앞 구간에서 내린 정류장에서
+    const start = i ? legs[i - 1].alight : (user ?? props.guide.origin)
+    if (leg.walk_m && start?.lat != null) walkLine(start, leg.board, leg.walk_m, leg.board_walk_min)
     // 서버가 준 정류장 좌표를 쓰고(전체 노선), 없으면 화면이 가진 노선 좌표에서 뽑음
     const stops = props.geometries[leg.route]?.stops ?? []
     const line = leg.path?.length
@@ -256,13 +281,21 @@ function drawGuide() {
       L.polyline(line, { color: palette.value.accent, weight: 5, opacity: 1, dashArray: '1 9', lineCap: 'round', smoothFactor: 0 }).addTo(guideLayer)
     }
     const last = i === legs.length - 1
+    // 내려서 도착지까지 더 걷는 경로는 내린 정류장을 '하차', 도착지를 '도착'으로 따로 표시
+    const walksOn = last && leg.exit_walk_m && dest?.lat != null
     pin(leg.board.lat, leg.board.lng, 'board', busSvg(18), `<b>${escapeHtml(leg.route)}번 승차</b><br/>${escapeHtml(leg.board.name)}`)
-    pin(leg.alight.lat, leg.alight.lng, last ? 'end' : 'xfer', last ? '도착' : '환승', `<b>${last ? '도착' : `${escapeHtml(leg.route)}번 하차 · 환승`}</b><br/>${escapeHtml(leg.alight.name)}`)
+    if (walksOn) {
+      pin(leg.alight.lat, leg.alight.lng, 'xfer', '하차', `<b>${escapeHtml(leg.route)}번 하차</b><br/>${escapeHtml(leg.alight.name)}`)
+      walkLine(leg.alight, dest, leg.exit_walk_m, leg.exit_walk_min)
+      pin(dest.lat, dest.lng, 'end', '도착', `<b>도착</b><br/>${escapeHtml(dest.stop)}`)
+    } else {
+      pin(leg.alight.lat, leg.alight.lng, last ? 'end' : 'xfer', last ? '도착' : '환승', `<b>${last ? '도착' : `${escapeHtml(leg.route)}번 하차 · 환승`}</b><br/>${escapeHtml(leg.alight.name)}`)
+    }
     points.push(...line, [leg.board.lat, leg.board.lng], [leg.alight.lat, leg.alight.lng])
   })
   if (points.length) {
     fitting = true
-    map.fitBounds(points, { padding: [44, 44], animate: false, maxZoom: 15 })
+    map.fitBounds(points, { padding: [44, 44], animate: false, maxZoom: walkOnly ? 17 : 15 })
     fitting = false
     userMoved = true // 길안내 화면을 유지 (패널 크기를 바꿔도 전체 노선으로 되돌리지 않음)
   }
