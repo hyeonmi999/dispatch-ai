@@ -36,6 +36,15 @@
           <SourceList v-if="(t.sources ?? []).length" :sources="t.sources" />
           <!-- 길안내 답변: 시간·거리·혼잡도를 어떻게 계산했는지와 자료의 출처를 답변 아래에 따로 -->
           <BasisList v-if="(t.data?.basis ?? []).length" :rows="t.data.basis" />
+          <!-- 답변 평가: 대화가 DB에 저장됐을 때만 (chat_id가 있어야 어느 답변인지 남길 수 있음) -->
+          <div v-if="t.chat_id" class="rate">
+            <span class="sm">이 답변이</span>
+            <button class="vote" :class="{ on: t.helpful === true }" :aria-pressed="t.helpful === true" :disabled="t.rating" @click="rate(t, true)">도움이 됐어요</button>
+            <button class="vote" :class="{ on: t.helpful === false }" :aria-pressed="t.helpful === false" :disabled="t.rating" @click="rate(t, false)">아니에요</button>
+            <span v-if="t.rating" class="sm" role="status">저장하는 중</span>
+            <span v-else-if="t.rateError" class="sm bad" role="status">저장하지 못했습니다: {{ t.rateError }}</span>
+            <span v-else-if="t.helpful != null" class="sm" role="status">남겼습니다. 다시 누르면 바뀝니다.</span>
+          </div>
         </template>
       </div>
 
@@ -151,6 +160,23 @@ function toggleHere() {
 // 길안내는 답변으로 설명하고, '지도로 보기'를 누를 때만 팝업으로 경로를 보여 줌
 const guideOpen = ref(false)
 const guideData = ref(null)
+// 답변 평가를 남김. 실패하면 이유를 그 답변 아래에 보이고, 누른 표시는 되돌림
+async function rate(t, helpful) {
+  if (t.rating) return
+  const before = t.helpful
+  t.rating = true
+  t.rateError = ''
+  t.helpful = helpful
+  try {
+    await api.chatFeedback(props.domain, t.chat_id, helpful)
+  } catch (e) {
+    t.helpful = before
+    t.rateError = errorMessage(e)
+  } finally {
+    t.rating = false
+  }
+}
+
 function openGuide(t) {
   guideData.value = { ...t.data, user: t.user ?? null }
   guideOpen.value = true
@@ -197,7 +223,9 @@ async function send(text) {
       role: 'assistant', content: r?.answer ?? '', intent: r?.intent, slots: r?.slots ?? {},
       tools: r?.tools ?? [], sources: r?.sources ?? [], numbers_verified: r?.numbers_verified ?? null,
       llm_rejected: !!r?.llm_rejected, data: r?.data ?? null,
-      user: r?.slots?.lat != null ? user : null, // 현재 위치에서 출발한 답일 때만 지도에 현재 위치를 표시
+      // 현재 위치에서 출발한 답일 때만 지도에 현재 위치를 표시 (정류장 이름으로 출발했으면 위치는 같은 이름 가운데 고르는 데만 쓰임)
+      user: r?.slots?.lat != null && !r?.slots?.origin ? user : null,
+      chat_id: r?.chat_id ?? null, helpful: null, rating: false, rateError: '',
     }
     turns.value.push(turn)
   } catch (e) {
@@ -225,6 +253,12 @@ async function send(text) {
 .tag { font-size: 11px; color: var(--ink2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 2px; white-space: nowrap; }
 .tag.ok { border-color: var(--ink2); }
 .tag.bad { border-color: var(--accent); color: var(--accent); }
+.rate { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 4px 0; }
+.vote { font-size: 11px; color: var(--ink2); border: 1px solid var(--line); padding: 1px 8px; border-radius: 2px; }
+.vote:hover:not(:disabled) { background: var(--panel2); }
+.vote.on { border-color: var(--ink); color: var(--ink); background: var(--panel2); font-weight: 600; }
+.vote:disabled { opacity: 0.6; }
+.rate .bad { color: var(--accent); }
 .link { font-size: 11px; color: var(--ink2); text-decoration: underline; text-underline-offset: 2px; }
 .link:hover { color: var(--ink); }
 .mapbtn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--on); background: var(--accent); padding: 2px 8px; border-radius: 2px; }
