@@ -35,21 +35,8 @@ from scripts.eval_agent import expected_tools  # noqa: E402
 BASE_FILES = ("eval/agent_eval.json", "eval/agent_eval_extra.json")
 PARAPHRASE_FILE = "eval/agent_eval.paraphrase.json"
 
-# LLM에게 보여 주는 기능 목록 (이름: 무엇을 하는 기능인지). 서비스의 기능 이름과 같음
-TOOLS = {
-    "predict": "어느 노선에 몇 명이 탈지, 얼마나 붐빌지 (승객 수·혼잡도 예측)",
-    "advise": "버스를 늘리거나 줄여야 하는지 (증차·감차 권고, 배차간격이 알맞은지)",
-    "simulate": "배차간격을 몇 분으로 바꾸면 혼잡도·필요한 버스가 어떻게 되는지",
-    "optimize": "여러 노선 전체의 배차를 한꺼번에 가장 좋게 짜기",
-    "ask": "법령·조례·절차·신고·인가·과징금 같은 규정 질문",
-    "guide": "어디에서 어디로 가는 버스 길안내",
-    "route_info": "한 노선의 기점·종점·첫차·막차·배차간격 같은 기본 정보",
-    "drift": "예측 모델이 얼마나 빗나갔는지, 재학습이 필요한지",
-    "none": "버스 배차·운수와 관계없는 질문",
-}
-ROUTER_SYSTEM = ("당신은 서울 시내버스 배차 상담 챗봇의 분류기입니다. 사용자의 질문이 아래 기능 가운데 어느 것에 해당하는지 고르세요.\n"
-                 + "\n".join(f"- {name}: {what}" for name, what in TOOLS.items())
-                 + "\n기능 이름 하나만 영어 소문자로 쓰세요. 설명이나 다른 말은 쓰지 마세요.")
+from app.core.prompts import CHAT_ROUTER_SYSTEM_MESSAGE as ROUTER_SYSTEM  # noqa: E402
+from app.core.prompts import CHAT_ROUTER_TOOLS as TOOLS  # noqa: E402
 
 
 def load_items(paraphrase_file: str = PARAPHRASE_FILE) -> tuple[list[dict], str]:
@@ -119,7 +106,8 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--name", required=True)
     p.add_argument("--today", required=True, help="문항의 '오늘' (YYYY-MM-DD)")
-    p.add_argument("--router", choices=("keyword", "llm"), default="keyword", help="llm이면 LLM 분류도 함께 채점")
+    p.add_argument("--router", choices=("keyword", "llm", "hybrid"), default="keyword",
+                   help="llm: LLM 분류도 함께 채점 / hybrid: 서비스의 llm_router=true(규칙이 모를 때만 LLM)도 함께 채점")
     p.add_argument("--llm", default="qwen")
     p.add_argument("--paraphrases", default=PARAPHRASE_FILE, help="바꿔 쓴 문항 파일")
     args = p.parse_args()
@@ -160,6 +148,21 @@ def main():
             mark = lambda key: "O" if row[key] == row["expected"] else "X"
             print(f"{row['id']:8s} 기대 {row['expected']:10s} 규칙 {mark('keyword')} {row['keyword']:10s} LLM {mark('llm')} {row['llm']:10s} {row['q'][:36]}", flush=True)
 
+    # 3) 규칙 + LLM: 서비스의 llm_router=true 그대로 (규칙이 모르는 질문만 LLM이 기능을 고름)
+    if args.router == "hybrid":
+        device, llm_module.get_device = llm_module.get_device, lambda: "cpu"
+        try:
+            for row, item in zip(rows, items):
+                t0 = time.perf_counter()
+                response = agent.run(adapter, item["q"], history=item.get("history"), use_llm=False, location=item.get("location"),
+                                     now=now, llm=args.llm, llm_router=True)
+                row.update(hybrid=keyword_label(response) if row["expected"] is not None else None, hybrid_intent=response["intent"],
+                           hybrid_routed_by=response["routed_by"], hybrid_seconds=round(time.perf_counter() - t0, 3))
+                if row["expected"] is None:
+                    row["hybrid_clarify_ok"] = response["intent"] == "clarify"
+        finally:
+            llm_module.get_device = device
+
     scored = [r for r in rows if r["expected"] is not None]
     clarify = [r for r in rows if r["expected"] is None]
     summary = {
@@ -174,6 +177,14 @@ def main():
                           "median_seconds": round(statistics.median(r["llm_seconds"] for r in scored), 3),
                           "invalid": sum(r["llm"] == "invalid" for r in scored),
                           "note": "기능 이름만 고르는 시간. 값 뽑기와 기능 실행 시간은 들어 있지 않음 (키워드 규칙의 시간에는 들어 있음)"}
+    if args.router == "hybrid":
+        asked = [r for r in scored if r["hybrid_routed_by"] == "llm"]
+        summary["hybrid"] = {**summarize(scored, "hybrid"), "model": llm_module.LOCAL_MODEL_NAME,
+                             "median_seconds": round(statistics.median(r["hybrid_seconds"] for r in scored), 3),
+                             "llm_picked": len(asked), "llm_picked_correct": sum(r["hybrid"] == r["expected"] for r in asked),
+                             # 규칙만으로는 맞혔는데 LLM이 끼어들어 틀린 것 (범위 밖 질문을 기능으로 보낸 경우 등)
+                             "broken_by_llm": sum(r["keyword"] == r["expected"] and r["hybrid"] != r["expected"] for r in scored),
+                             "clarify_asked_back": f"{sum(r['hybrid_clarify_ok'] for r in clarify)}/{len(clarify)}"}
     print("=" * 60, "\n", json.dumps(summary, ensure_ascii=False, indent=1))
     out = ROOT / "eval/results" / f"{args.name}.json"
     out.write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
