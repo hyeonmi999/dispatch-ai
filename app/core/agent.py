@@ -28,11 +28,11 @@ import time
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from app.config import CHAT_DRIFT_WEEKS, CHAT_NOTE_MARK, CHAT_NOTE_MAX, GUIDE_START_HOUR_NOTE, GUIDE_WALK_M_PER_MIN, NOT_FOUND_ANSWER, RAG_TOP_K
+from app.config import CHAT_DRIFT_WEEKS, CHAT_NOTE_MARK, CHAT_ROUTER_MAX_TOKENS, CHAT_NOTE_MAX, GUIDE_START_HOUR_NOTE, GUIDE_WALK_M_PER_MIN, NOT_FOUND_ANSWER, RAG_TOP_K
 from app.core import llm as llm_module
 from app.core.domain import DomainAdapter, InvalidRequest
 from app.core.llm import LLMConfigError
-from app.core.prompts import CHAT_NOTE_SYSTEM_MESSAGE
+from app.core.prompts import CHAT_NOTE_SYSTEM_MESSAGE, CHAT_ROUTER_SYSTEM_MESSAGE, CHAT_ROUTER_TOOLS
 
 logger = logging.getLogger(__name__)
 
@@ -923,6 +923,33 @@ def _note(llm: str, message: str, template: str, facts: dict) -> str | None:
 # 5. 실행
 # ==================================================
 
+# --- 키워드 규칙이 모르는 질문을 LLM에게 물어 기능 고르기 (llm_router=true일 때만, 계획서 E-3) ---
+# 규칙이 이미 기능을 골랐으면 묻지 않음 (같은 질문에 늘 같은 기능, 빠른 응답). 규칙이 "모르겠다"일 때만 물음.
+# LLM이 하는 일은 이름 하나 고르기뿐: 값(노선·날짜·시간)은 규칙이 뽑고, 숫자는 기능이 계산하고, 값이 빠졌으면 되물음.
+# 받아들이는 이름은 아래 목록뿐 (목록 밖·규정·범위 밖·실패는 규칙의 원래 판단으로 돌아감):
+#   - 길안내는 뺌: 출발·도착 이름을 뽑으려면 길안내 표현이 문장의 어디에 있는지 알아야 하는데 LLM은 이름만 돌려줌
+#   - 규정(ask)은 뺌: 바꿔 쓴 문항에서 LLM이 규정 질문 18개 중 1개만 맞힘 (eval/results/router_qwen1.7b_1.json)
+ROUTER_LLM_INTENTS = ("predict", "advise", "simulate", "optimize", "route_info", "drift")
+
+
+def route_label(text: str) -> str:
+    """LLM이 쓴 글에서 기능 이름을 읽음. 기능 목록에 없는 말이면 'invalid'"""
+    for word in text.strip().lower().replace("`", " ").replace(".", " ").replace(":", " ").split():
+        if word in CHAT_ROUTER_TOOLS:
+            return word
+    return "invalid"
+
+
+def _llm_route(llm: str, message: str) -> str | None:
+    """LLM이 고른 기능 (받아들이는 목록 안일 때만). 실패하면 None → 규칙의 판단을 그대로 씀"""
+    try:
+        label = route_label(llm_module.generate(llm, CHAT_ROUTER_SYSTEM_MESSAGE, message, CHAT_ROUTER_MAX_TOKENS))
+    except Exception as error:      # 모델을 못 올렸거나 외부 호출 실패: 기능 선택 때문에 답변이 죽지 않게
+        print(f"⚠️ LLM 기능 선택 실패 (규칙의 판단으로 답함): {error}")
+        return None
+    return label if label in ROUTER_LLM_INTENTS else None
+
+
 def _clarify(intent: str, slots: dict, routes: list[str]) -> str | None:
     """꼭 있어야 하는 값이 빠졌으면 되묻는 문장, 다 있으면 None"""
     ask_for = {
@@ -939,7 +966,8 @@ def _clarify(intent: str, slots: dict, routes: list[str]) -> str | None:
 
 def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         llm: str = "qwen", embedding: str = "bge", use_llm: bool = False,
-        location: dict | None = None, now: dt.datetime | None = None, role: str = "citizen") -> dict:
+        location: dict | None = None, now: dt.datetime | None = None, role: str = "citizen",
+        llm_router: bool = False) -> dict:
     """location: 화면에서 보낸 현재 위치 {"lat", "lng"} (길안내에 사용). now: 테스트에서 '지금'을 고정할 때.
     role: 문서 열람 역할 (규정 검색에 전달)"""
     t0 = time.time()
@@ -984,9 +1012,14 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         _fill_place(places, message)
     elif intent is None and current and previous_intent and followup:
         intent = previous_intent                      # 값만 말한 경우: "그럼 4시는?", "160번은?"
+    routed_by = "rule"
     if intent is None:
-        intent = "ask" if _has(message, DOMAIN_WORDS) else "out_of_scope"
-    elif intent == "route_info" and "route" not in slots and not _has(message, DOMAIN_WORDS):
+        picked = _llm_route(llm, message) if llm_router else None
+        if picked:
+            intent, routed_by = picked, "llm"         # 규칙이 모르는 표현: LLM이 고른 기능으로 (값·계산은 아래에서 그대로)
+        else:
+            intent = "ask" if _has(message, DOMAIN_WORDS) else "out_of_scope"
+    if intent == "route_info" and "route" not in slots and not _has(message, DOMAIN_WORDS):
         intent = "out_of_scope"                       # "묵을 만한 곳을 소개해 줘": 노선도 버스 말도 없으면 노선 질문이 아님 (E-3)
     elif intent in ("predict", "advise"):
         related = _has(message, DOMAIN_WORDS) or "hour" in current or followup
@@ -1002,6 +1035,7 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         return {
             "answer": answer, "intent": intent, "slots": slots, "tools": list(tools), "sources": list(sources),
             "numbers_verified": verified, "llm": used_llm, "llm_rejected": rejected, "data": data,
+            "routed_by": routed_by,
             "elapsed_sec": round(time.time() - t0, 2), "needs_review": True,
         }
 
