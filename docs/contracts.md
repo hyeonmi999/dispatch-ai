@@ -167,31 +167,42 @@ POST /api/bus/drift/{id}/review
 요청: {"origin": "정릉우체국앞", "destination": "종로3가역", "date": "2026-10-25", "hour": 8}
       또는 {"lat": 37.5665, "lng": 126.978, "destination": "종로3가역", "date": "...", "hour": 8}   ← 현재 위치
 응답: {"date": "2026-10-25", "hour": 8, "is_forecast": false,
-       "origin": {"label": "정릉우체국앞", "stop": "정릉우체국앞", "lat": 37.6, "lng": 127.0, "walk_m": 0, "far": false, "ambiguous": false},
+       "origin": {"label": "정릉우체국앞", "stop": "정릉우체국앞", "lat": 37.6, "lng": 127.0, "walk_m": 0, "far": false, "ambiguous": false,
+                  "walk_min": 0, "walk_dir": null},
        "destination": {"stop": "종로3가역.탑골공원", "lat": 37.57, "lng": 126.99, "ambiguous": false},
-       "options": [{"kind": "direct", "routes": ["143"], "total_min": 27,
+       "options": [{"kind": "direct", "routes": ["143"], "total_min": 27, "walk_min": 0, "wait_min": 4, "ride_min": 23,
                     "max_congestion": 0.321, "level": "여유",
                     "fastest": true, "least_crowded": true, "recommended": true,
                     "legs": [{"route": "143", "board": {"name": "...", "seq": 6, "lat": 0, "lng": 0},
                               "alight": {"name": "...", "seq": 17, "lat": 0, "lng": 0}, "direction": "개포동",
-                              "stops": 11, "walk_m": 0, "walk_min": 0, "interval_min": 8.6, "wait_min": 4.3,
+                              "stops": 11, "walk_m": 0, "walk_min": 0, "board_walk_min": 0, "walk_dir": null,
+                              "exit_walk_m": 0, "exit_walk_min": 0, "exit_walk_dir": null, "interval_min": 8.6, "wait_min": 4.3,
                               "ride_min": 23, "congestion": 0.321, "level": "여유", "start_hour": 7, "first_bus_at": null}]}],
        "recommendation": {"index": 0, "reason": "fastest", "slower_by_min": 0},
        "walk_only": null,
-       "assumption": "..."}
+       "assumption": "...",
+       "basis": [{"item": "걷는 거리·시간", "how": "두 지점 사이의 직선거리를 분당 70m로 나눠 올림 ...", "source": "정류장 좌표 (...)"}]}
 ```
 
 - 직행 또는 환승 한 번 경로만 찾습니다(버스만, 지하철 제외). 경로가 없으면 `options`는 빈 목록입니다.
 - **아는 노선**: `data/interim/network/`(전체 노선 정류장, `python scripts/fetch_network_stops.py`)가 있으면 서울 버스 723개 노선, 없으면 이 서비스가 예측하는 노선만.
 - **혼잡도는 예측하는 노선(143·150·160·271·272)에만 있습니다.** 그 밖의 노선은 `legs[].predicted: false`, `congestion: null`이고 배차간격은 노선 기본정보의 평일 값입니다.
 - 이름으로 찾은 정류장 주변 300m의 정류장도 타고 내릴 곳으로 봅니다(길 건너·다른 출구). 그래서 `legs[].walk_m`(타러 가는 거리)과 `legs[].exit_walk_m`(내려서 도착지까지)이 붙습니다.
+- **걷는 구간** (2026-12-01, Task E-13): 걷는 곳마다 거리·시간·방향을 따로 줍니다. 필드를 더하기만 했고 예전 필드의 뜻은 그대로입니다.
+  - `origin.walk_min`·`origin.walk_dir`: 현재 위치에서 **가장 가까운 정류장**까지 걷는 시간(분)과 방향(`"북동쪽"` 등 8방위). 정류장 이름으로 출발하면 `0`·`null`. 타는 정류장은 경로마다 다를 수 있으므로 실제로 걷는 구간은 아래 `legs[]`를 봅니다.
+  - `legs[].board_walk_min`·`walk_dir`: 그 구간을 타러 가는 걷기. 첫 구간은 출발 지점(현재 위치 또는 출발 정류장)에서, 갈아탈 때는 앞 구간에서 내린 정류장에서 시작합니다.
+  - `legs[].exit_walk_min`·`exit_walk_dir`: 내려서 도착지까지 걷기 (마지막 구간에만 값이 있음).
+  - `legs[].walk_min`은 예전과 같이 타러 가는 걷기 + 내려서 걷기의 합입니다 (`board_walk_min + exit_walk_min`).
+  - 거리는 **직선거리**, 시간은 분당 70m(`GUIDE_WALK_M_PER_MIN`)로 나눠 올린 값입니다. 보행로·횡단보도·계단은 반영하지 않습니다. 방향은 걸을 거리가 30m(`GUIDE_DIRECTION_MIN_M`) 미만이면 `null`입니다.
+- `options[].walk_min`·`wait_min`·`ride_min`: 소요 시간의 내역. **셋을 더하면 `total_min`** 입니다. `wait_min`은 반올림한 나머지라 구간별 `legs[].wait_min`의 합과 1분 안에서 다를 수 있습니다.
+- `basis`: 안내에 나오는 값(걷는 거리·시간, 기다리는 시간, 버스 타는 시간, 혼잡도, 추천 경로)마다 `{"item", "how", "source"}` — 어떻게 계산했고 어디서 온 자료인지. 화면이 답변·팝업의 경로 목록과 따로 '출처·계산 기준'으로 보여 줍니다. `assumption`(한 문단)은 그대로 둡니다.
 - `legs[].path`: 타고 가는 정류장들의 `[위도, 경도]`. 화면이 팝업 지도에 그립니다.
 - **`legs[].congestion`·`interval_min`의 시간 기준**: 구간 혼잡도·운행횟수는 버스가 기점을 떠난 시간대 기준 값입니다(`docs/decisions.md` 2026-11-13). 그래서 "N시 30분에 출발 → 걸어서 탈 정류장에 닿는 시각"에서 기점 → 그 정류장 소요 시간(공식 시간표, 없으면 운행시간 × 순번 비율)을 빼서, 그 버스가 기점을 떠난 시간대의 값을 읽습니다. 그 시간대가 `legs[].start_hour`입니다(예측하지 않는 노선은 `null`). 갈아탄 뒤 구간은 앞 구간의 걷기·대기·탑승 시간만큼 지난 시각으로 계산합니다.
 - **자정을 넘는 구간 · 첫차 대기** (2026-11-25, PR #25 리뷰 LOW 2·3): 기점을 떠난 시각이 자정을 넘으면 그 구간은 **다음 날** 값을 읽습니다(예전에는 그날 23시로 묶음). 다음 날이 예측 범위 밖이면 그 경로만 빠집니다. 첫차가 아직 그 정류장에 오지 않았고 `GUIDE_FIRST_BUS_WAIT_MAX_MIN`(60분) 안에 오면, 첫차를 기다려 타는 것으로 계산합니다: `legs[].first_bus_at`에 첫차가 그 정류장에 오는 시각(`"HH:MM"`, 기점 첫차 시각 + 첫차 시간표 소요)을 넣고 `wait_min`은 배차간격의 절반이 아니라 첫차까지 남은 분입니다. 그보다 뒤면 예전처럼 그 노선은 빠집니다. 그 밖에는 `first_bus_at: null`. 첫차 시각은 전체 노선 파일(`data/interim/network/routes.parquet`)에서 읽으므로 그 파일이 없으면 이 처리는 하지 않습니다.
 - `legs[].ride_min`(탑승 시간)은 **정류장별 공식 시간표**(첫차·막차 시각)의 구간 차이로 계산합니다. 새벽 5시까지는 첫차 시간표, 그 뒤는 막차 시간표를 쓰고, 출퇴근 시간(7~9시, 17~19시)에는 1.15를 곱합니다(가정값). 시간표가 없거나 이상한 노선은 도로 거리 ÷ 평균 속도로 계산합니다. `legs[].distance_km`은 도로 거리입니다. 실시간 교통 상황은 반영하지 않습니다.
 - **예측하지 않는 노선의 운행 여부**는 그 정류장에 첫차·막차가 닿는 시각(기점 시각 + 시간표의 기점 → 정류장 소요)으로 봅니다. 막차가 이미 지난 노선은 경로에서 빠지고, 자정을 넘겨 끝나는 노선·밤에 첫차가 뜨는 심야버스도 같은 방식입니다. 첫차·막차 시각을 모르는 노선은 거르지 않습니다. 응답 필드는 그대로입니다 (2026-11-26).
 - 정류장 이름은 일부만 적어도 됩니다 ("종로3가역" → "종로3가역.탑골공원"). 없는 이름이면 422.
-- `origin.far`가 `true`면 걸어갈 거리(500m) 안에 정류장이 없어 가장 가까운 정류장에서 타는 경로입니다. 이때 걷는 시간은 `total_min`에 넣지 않습니다.
+- `origin.far`가 `true`면 걸어갈 거리(500m) 안에 정류장이 없어 가장 가까운 정류장에서 타는 경로입니다. 이때 걷는 시간은 `total_min`에 넣지 않습니다 (`origin.walk_min`으로 따로 알림. 첫 구간의 `walk_m`은 0).
 - 요청한 날짜가 예측 범위 밖이면 범위 안의 가장 가까운 같은 요일로 계산하고, 응답의 `date`에 계산한 날짜를, `requested_date`에 원래 요청한 날짜를 넣습니다. 길은 날짜와 상관없이 같고 혼잡도·배차간격만 그날 기준입니다.
 - `walk_only`: 출발지(정류장 또는 현재 위치)가 도착지에서 300m 안이면 `{"walk_m": 45, "walk_min": 1}`이고, 이때 `options`는 빈 목록·`recommendation`은 `null`입니다. 그 밖에는 `null`. `walk_min`은 최소 1이고, 위치가 정류장 좌표와 같으면 `walk_m`이 0입니다(화면은 "이미 도착 정류장에 있습니다"로 표시).
 - `origin.ambiguous`·`destination.ambiguous`: 같은 이름의 정류장이 1.5km 넘게 떨어진 여러 곳에 있으면 `true`. 상대편(출발지·도착지)에서 가까운 곳부터 최대 3곳을 찾아보고, 경로가 있는 첫 번째 곳으로 안내합니다. 어디에도 경로가 없으면 가장 가까운 곳 기준으로 답합니다.
