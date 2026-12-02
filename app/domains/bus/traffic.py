@@ -19,7 +19,9 @@
 import datetime as dt
 import logging
 import math
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -27,7 +29,8 @@ import numpy as np
 import pandas as pd
 
 from app.config import (
-    TOPIS_ACC_NEAR_M, TOPIS_CACHE_SECONDS, TOPIS_EXTRA_WARN_RATIO, TOPIS_LINK_NEAR_M, TOPIS_LINK_SPEED,
+    TOPIS_ACC_NEAR_M, TOPIS_BAND_TIERS, TOPIS_CACHE_SECONDS, TOPIS_EXTRA_WARN_RATIO, TOPIS_FETCH_DEADLINE,
+    TOPIS_LINK_MAX_ANGLE, TOPIS_LINK_NEAR_M, TOPIS_LINK_SPEED,
     TOPIS_LONG_TERM_DAYS, TOPIS_MAX_CONCURRENCY, TOPIS_MIN_COVERAGE, TOPIS_ROUTE_LINKS, TOPIS_ROUTE_SEGMENTS,
     TOPIS_SEGMENT_MIN_M, TOPIS_SLOW_LINKS_TOP, TOPIS_SLOW_RATIO, TOPIS_SNAPSHOT_DIR,
 )
@@ -81,12 +84,16 @@ def nearest_stop(geo: dict, lat: float, lng: float) -> dict | None:
 # 2. 돌발
 # ==================================================
 
-def _when(date: str, clock: str) -> dt.datetime | None:
-    """'20261128' + '1357'/'135700' → KST 시각. 읽지 못하면 None"""
+def _when(date: str, clock: str, end_of_day: bool = False) -> dt.datetime | None:
+    """'20261128' + '1357'/'135700' → KST 시각. 읽지 못하면 None
+    시각이 비거나 숫자가 아니면 그날 0시, end_of_day면 그날 23:59:59 (해제 예정 시각을 모를 때 0시에 끝난 것으로 보지 않게)"""
     date, clock = (date or "").strip(), (clock or "").strip()
     if len(date) != 8 or not date.isdigit():
         return None
-    clock = clock.ljust(6, "0")[:6] if clock.isdigit() else "000000"
+    if clock.isdigit():
+        clock = clock.ljust(6, "0")[:6]
+    else:
+        clock = "235959" if end_of_day else "000000"
     try:
         return dt.datetime.strptime(date + clock, "%Y%m%d%H%M%S").replace(tzinfo=KST)
     except ValueError:
@@ -94,17 +101,23 @@ def _when(date: str, clock: str) -> dt.datetime | None:
 
 
 def clean_incidents(rows: list[dict], codes: dict[str, str] | None = None) -> list[dict]:
-    """AccInfo 행 → 계산에 쓰는 형태 (좌표는 WGS84로 바꿔 둠). 좌표를 못 읽는 행은 버림"""
+    """AccInfo 행 → 계산에 쓰는 형태 (좌표는 WGS84로 바꿔 둠)
+    좌표를 못 읽거나 nan·inf인 행은 버림 (nan이면 거리 비교가 늘 거짓이라 모든 노선에 걸친 돌발로 잡힘)"""
     codes = codes or {}
     out = []
     for r in rows:
         try:
             x, y = float(r.get("grs80tm_x", "")), float(r.get("grs80tm_y", ""))
-        except ValueError:
+        except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(x) and math.isfinite(y)):
             continue
         lat, lng = topis.tm_to_wgs(x, y)
+        if not (math.isfinite(lat) and math.isfinite(lng)):
+            continue
         start = _when(r.get("occr_date", ""), r.get("occr_time", ""))
-        end = _when(r.get("exp_clr_date", ""), r.get("exp_clr_time", ""))
+        end = _when(r.get("exp_clr_date", ""), r.get("exp_clr_time", ""), end_of_day=True)
+        clear_clock = (r.get("exp_clr_time") or "").strip()
         out.append({
             "acc_id": r.get("acc_id", ""),
             "type": r.get("acc_type", ""),
@@ -114,15 +127,23 @@ def clean_incidents(rows: list[dict], codes: dict[str, str] | None = None) -> li
             "link_id": r.get("link_id", ""),
             "start": start.isoformat() if start else None,
             "expected_clear": end.isoformat() if end else None,
+            "clear_time_unknown": end is not None and not clear_clock.isdigit(),
             "x": x, "y": y, "lat": round(lat, 6), "lng": round(lng, 6),
         })
     return out
 
 
 def is_active(item: dict, now: dt.datetime) -> bool:
+    """이미 발생했으면 진행 중. 해제 예정 시각은 '예정'이라 지나도 TOPIS 목록(AccInfo = 지금 진행 중인 돌발)에
+    있으면 진행 중으로 봄 → is_overdue로 따로 표시 (PR #46 리뷰 MEDIUM 2)"""
     start = dt.datetime.fromisoformat(item["start"]) if item.get("start") else None
+    return start is None or start <= now
+
+
+def is_overdue(item: dict, now: dt.datetime) -> bool:
+    """해제 예정 시각이 지났는데 아직 목록에 있음"""
     end = dt.datetime.fromisoformat(item["expected_clear"]) if item.get("expected_clear") else None
-    return (start is None or start <= now) and (end is None or now <= end)
+    return end is not None and end < now
 
 
 def is_long_term(item: dict, now: dt.datetime, days: int = TOPIS_LONG_TERM_DAYS) -> bool:
@@ -141,6 +162,8 @@ def route_incidents(incidents: list[dict], geo: dict, xy: np.ndarray, link_ids: 
         if dist > near_m and item.get("link_id") not in link_ids:
             continue
         out = {k: item[k] for k in ("acc_id", "type", "type_name", "dtype_name", "info", "start", "expected_clear", "lat", "lng")}
+        out["clear_time_unknown"] = bool(item.get("clear_time_unknown", False))
+        out["overdue"] = is_overdue(item, now)
         out["distance_m"] = round(dist) if math.isfinite(dist) else None
         out["near_stop"] = nearest_stop(geo, item["lat"], item["lng"])
         out["long_term"] = is_long_term(item, now)
@@ -179,7 +202,7 @@ def _bearing(dx: float, dy: float) -> float:
 
 
 def assign_segments(segments: list[tuple[int, np.ndarray]], links: dict[str, np.ndarray],
-                    near_m: float = TOPIS_LINK_NEAR_M, max_angle: float = 60) -> pd.DataFrame:
+                    near_m: float = TOPIS_LINK_NEAR_M, max_angle: float = TOPIS_LINK_MAX_ANGLE) -> pd.DataFrame:
     """링크 꼭짓점마다 가장 가까운(방향이 맞는) 정류장 구간을 골라, 링크를 구간에 나눠 줌
     segments: [(구간 seq, TM 꼭짓점 배열)], links: {link_id: TM 꼭짓점 배열(순서대로)}
     → link_id, seq, share (그 링크 꼭짓점 중 그 구간에 붙은 비율, 링크마다 합 1)"""
@@ -297,7 +320,8 @@ def messages_for(route: str, incidents: list[dict], traffic: dict | None) -> lis
 class TrafficAlerts:
     """노선 경로·링크 표·평소 속도 표를 읽어 두고, 받은 값(또는 기록)으로 노선별 알림을 만듦"""
 
-    def __init__(self, base_dir: Path, geo_of, plan_of, client: topis.TopisClient | None = None, clock=None):
+    def __init__(self, base_dir: Path, geo_of, plan_of, client: topis.TopisClient | None = None, clock=None,
+                 deadline: float = TOPIS_FETCH_DEADLINE):
         """geo_of(route) → geo json, plan_of(route, date, hour) → {"trips": 24칸, "run": 24칸, "authorized", "basis"} | None
         clock() → 지금 시각 (KST, 테스트에서 바꿈)"""
         self.base = Path(base_dir)
@@ -308,6 +332,8 @@ class TrafficAlerts:
         self._cache: tuple[float, dict] | None = None
         self._codes: dict[str, str] | None = None
         self._xy: dict[str, np.ndarray] = {}
+        self.deadline = deadline
+        self._fetch_lock = threading.Lock()     # 실시간 수집은 한 번에 하나 (겹친 요청은 끝난 결과를 다시 씀)
 
     @property
     def snapshot_dir(self) -> Path:
@@ -371,30 +397,42 @@ class TrafficAlerts:
         return self._codes
 
     def fetch(self, routes: list[str]) -> dict:
-        """실시간으로 받아 기록 형태로 돌려줌: 돌발(전체, 가공), 노선 링크의 지금 통행시간(초)"""
-        from concurrent.futures import ThreadPoolExecutor
-
+        """실시간으로 받아 기록 형태로 돌려줌: 돌발(전체, 가공), 노선 링크의 지금 통행시간(초)
+        전체 기한(self.deadline초)을 넘으면 남은 링크는 기다리지 않고 받은 것만으로 계산 (건당 제한 5초 × 470개가 쌓이지 않게)"""
+        end = time.monotonic() + self.deadline
         warnings = []
         incidents = clean_incidents(self.client.call_all("AccInfo"), self.codes())
         links = self.route_links
         link_ids = sorted(set(links.loc[links["route"].isin(routes), "link_id"])) if links is not None else []
 
         def one(link_id: str):
+            if time.monotonic() > end:          # 기한이 지난 뒤 차례가 온 링크는 부르지 않음
+                return link_id, TimeoutError()
             try:
                 rows, _ = self.client.call("TrafficInfo", 1, 1, link_id)
                 return link_id, float(rows[0]["prcs_trv_time"]) if rows else None
             except (topis.TopisError, KeyError, ValueError) as e:
                 return link_id, e
 
-        seconds, failed = {}, 0
-        with ThreadPoolExecutor(max_workers=TOPIS_MAX_CONCURRENCY) as pool:
-            for link_id, value in pool.map(one, link_ids):
-                if isinstance(value, Exception):
+        seconds, failed, late = {}, 0, 0
+        if link_ids:
+            pool = ThreadPoolExecutor(max_workers=TOPIS_MAX_CONCURRENCY)
+            futures = [pool.submit(one, link_id) for link_id in link_ids]
+            done, not_done = wait(futures, timeout=max(0.0, end - time.monotonic()))
+            pool.shutdown(wait=False, cancel_futures=True)      # 늦은 호출은 각자 5초 제한으로 끝남, 기다리지 않음
+            late = len(not_done)
+            for f in done:
+                link_id, value = f.result()
+                if isinstance(value, TimeoutError):
+                    late += 1
+                elif isinstance(value, Exception):
                     failed += 1
                 elif value is not None:
                     seconds[link_id] = value
         if failed:
             warnings.append(f"링크 {len(link_ids)}개 중 {failed}개의 소통 정보를 받지 못했습니다")
+        if late:
+            warnings.append(f"전체 기한 {self.deadline:g}초 안에 링크 {late}개의 소통 정보를 받지 못해 빼고 계산했습니다")
         now = self.clock().replace(microsecond=0)
         return {"fetched_at": now.isoformat(), "incidents": incidents, "link_seconds": seconds, "warnings": warnings}
 
@@ -442,21 +480,24 @@ class TrafficAlerts:
                                "segments": segments, "slow_links": slow,
                                "messages": messages_for(route, incidents, traffic)})
         return {"source": source, "fetched_at": data["fetched_at"], "snapshot": snapshot, "daytype": daytype,
-                "routes": out_routes, "warnings": warnings, "ready": self.ready(), "needs_review": True}
+                "routes": out_routes, "warnings": warnings, "ready": self.ready(), "criteria": criteria(),
+                "needs_review": True}
 
     def live(self, routes: list[str]) -> dict:
-        """실시간. TOPIS_CACHE_SECONDS 안에는 직전 결과를 다시 씀. 받을 때마다 기록으로 남김"""
-        if self._cache and time.monotonic() - self._cache[0] < TOPIS_CACHE_SECONDS \
-                and set(routes) <= set(self._cache[1]["routes"]):
-            data, name = self._cache[1]["data"], self._cache[1]["name"]
-        else:
-            data = self.fetch(routes)
-            name = dt.datetime.fromisoformat(data["fetched_at"]).strftime("%Y%m%d_%H%M%S")
-            try:
-                topis.save_snapshot(self.snapshot_dir, name, data)
-            except OSError as e:
-                logger.warning("기록을 남기지 못했습니다: %s", e)
-            self._cache = (time.monotonic(), {"data": data, "name": name, "routes": list(routes)})
+        """실시간. TOPIS_CACHE_SECONDS 안에는 직전 결과를 다시 씀. 받을 때마다 기록으로 남김
+        수집은 잠금으로 하나만: 수집 중에 온 요청은 기다렸다가 그 결과(캐시)를 씀"""
+        with self._fetch_lock:
+            if self._cache and time.monotonic() - self._cache[0] < TOPIS_CACHE_SECONDS \
+                    and set(routes) <= set(self._cache[1]["routes"]):
+                data, name = self._cache[1]["data"], self._cache[1]["name"]
+            else:
+                data = self.fetch(routes)
+                name = dt.datetime.fromisoformat(data["fetched_at"]).strftime("%Y%m%d_%H%M%S")
+                try:
+                    topis.save_snapshot(self.snapshot_dir, name, data)
+                except OSError as e:
+                    logger.warning("기록을 남기지 못했습니다: %s", e)
+                self._cache = (time.monotonic(), {"data": data, "name": name, "routes": list(routes)})
         return self.build(data, routes, LIVE, name)
 
     def replay(self, routes: list[str], name: str | None) -> dict | None:
@@ -468,6 +509,12 @@ class TrafficAlerts:
             name = items[0]["name"]
         data = topis.load_snapshot(self.snapshot_dir, name)
         return self.build(data, routes, REPLAY, name) if data else None
+
+
+def criteria() -> dict:
+    """화면이 쓰는 기준값 (화면에 숫자를 따로 두지 않게 응답으로 보냄)"""
+    return {"warn_ratio": TOPIS_EXTRA_WARN_RATIO, "acc_near_m": TOPIS_ACC_NEAR_M, "slow_ratio": TOPIS_SLOW_RATIO,
+            "band_tiers": list(TOPIS_BAND_TIERS)}
 
 
 def plan_from(trips: list[float], run: list[int] | int, authorized, basis: str) -> dict:

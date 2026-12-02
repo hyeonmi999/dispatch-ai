@@ -447,7 +447,9 @@ class BusTrafficIncident(BaseModel):
     dtype_name: str = Field(..., description="세부 종류 이름 (추돌사고 등). 이름을 모르면 코드")
     info: str = Field(..., description="TOPIS 돌발 내용")
     start: str | None = Field(None, description="발생 시각 (KST ISO)")
-    expected_clear: str | None = Field(None, description="해제 예정 시각 (KST ISO)")
+    expected_clear: str | None = Field(None, description="해제 예정 시각 (KST ISO). 시각을 모르면 그날 23:59:59")
+    clear_time_unknown: bool = Field(False, description="TOPIS가 해제 예정 날짜만 주고 시각은 비움")
+    overdue: bool = Field(False, description="해제 예정 시각이 지났지만 TOPIS 목록에 아직 있음 (진행 중으로 봄)")
     lat: float
     lng: float
     distance_m: int | None = Field(None, description="노선 경로까지 거리(m)")
@@ -504,6 +506,13 @@ class BusTrafficReady(BaseModel):
     api_key: bool = Field(..., description="SEOUL_OPEN_API_KEY가 있음 (값은 보내지 않음)")
 
 
+class BusTrafficCriteria(BaseModel):
+    warn_ratio: float = Field(..., description="한 바퀴 추가 시간이 평소 한 바퀴의 이 비율 이상이면 경고 (TOPIS_EXTRA_WARN_RATIO)")
+    acc_near_m: int = Field(..., description="돌발이 노선 경로에서 이 거리(m) 안이면 그 노선 경로 위 (TOPIS_ACC_NEAR_M)")
+    slow_ratio: float = Field(..., description="지금 속도가 평소의 이 비율 아래면 '많이 느린 도로' (TOPIS_SLOW_RATIO)")
+    band_tiers: list[float] = Field(..., description="지도 도로 교통 띠 단계: 이 비율 아래면 조금 느림·느림·매우 느림 (TOPIS_BAND_TIERS)")
+
+
 class BusTrafficResponse(BaseModel):
     source: Literal["live", "replay"] = Field(..., description="live 실시간 / replay 받아 둔 기록")
     fetched_at: str = Field(..., description="TOPIS에서 받은 시각 (KST ISO). replay면 기록의 시각")
@@ -512,6 +521,7 @@ class BusTrafficResponse(BaseModel):
     routes: list[BusTrafficRoute]
     warnings: list[str]
     ready: BusTrafficReady
+    criteria: BusTrafficCriteria = Field(..., description="화면이 쓰는 기준값 (app/config.py)")
     needs_review: bool = Field(True, description="배차는 자동으로 바꾸지 않음. 항상 true")
 
 

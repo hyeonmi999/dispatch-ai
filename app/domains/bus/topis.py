@@ -101,8 +101,11 @@ def tm_to_wgs(x: float, y: float) -> tuple[float, float]:
 # 2. 호출과 XML 읽기
 # ==================================================
 
-def mask(url: str) -> str:
-    """주소의 키 자리를 가림 (로그·예외 문구용)"""
+def mask(url: str, key: str | None = None) -> str:
+    """주소의 키를 가림 (로그·예외 문구용). 키를 알면 그 문자열을 어디서든 지우고(주소 형식이 바뀌어도 안전),
+    모르면 열린데이터광장 주소 형식(:8088/{키}/)으로 가림"""
+    if key:
+        url = url.replace(key, "***")
     return re.sub(r"(:8088/)[^/]+/", r"\1***/", url)
 
 
@@ -128,7 +131,10 @@ def parse(service: str, text: str) -> tuple[list[dict], int]:
         status = "topis_key_invalid" if code in {"INFO-100", "ERROR-300"} else "topis_error"
         raise TopisError(status, f"TOPIS {service} 오류 {code}: {message}")
     rows = [{child.tag: (child.text or "").strip() for child in row} for row in root.findall("row")]
-    total = int(root.findtext("list_total_count") or len(rows))
+    try:     # 숫자가 아니면(깨진 응답) 받은 행 수로 (500이 되지 않게)
+        total = int((root.findtext("list_total_count") or "").strip())
+    except ValueError:
+        total = len(rows)
     return rows, total
 
 
@@ -150,12 +156,13 @@ class TopisClient:
         url = "/".join(parts) + "/"
         try:
             text = _get(url, self.timeout)
-        except httpx.TimeoutException as e:
-            logger.warning("TOPIS 시간 초과: %s", mask(url))
-            raise TopisError("topis_timeout", f"TOPIS {service} 응답이 {self.timeout:g}초 안에 오지 않았습니다") from e
+        # 원인 예외(httpx)의 문구·요청에 키가 든 주소가 남으므로 from None으로 끊음
+        except httpx.TimeoutException:
+            logger.warning("TOPIS 시간 초과: %s", mask(url, self.key))
+            raise TopisError("topis_timeout", f"TOPIS {service} 응답이 {self.timeout:g}초 안에 오지 않았습니다") from None
         except httpx.HTTPError as e:
-            logger.warning("TOPIS 호출 실패: %s (%s)", mask(url), type(e).__name__)
-            raise TopisError("topis_unavailable", f"TOPIS {service}에 연결하지 못했습니다 ({type(e).__name__})") from e
+            logger.warning("TOPIS 호출 실패: %s (%s)", mask(url, self.key), type(e).__name__)
+            raise TopisError("topis_unavailable", f"TOPIS {service}에 연결하지 못했습니다 ({type(e).__name__})") from None
         return parse(service, text)
 
     def call_all(self, service: str, *args: str) -> list[dict]:

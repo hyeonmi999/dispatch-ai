@@ -316,9 +316,13 @@ class BusAdapter(DomainAdapter):
         if fixed is None or pd.isna(fixed) or float(fixed) <= 0:
             return None
         profile = self.dataset.run_profile(route, daytype, date, fixed)
-        run = profile[0] if profile else int(round(float(fixed)))
-        run_basis = (f"한 바퀴는 {profile[1]:%m/%d} 기준 시간대별 운행시간 표" if profile
-                     else "한 바퀴는 노선 기본정보 고정 운행시간")
+        run = profile.minutes if profile else int(round(float(fixed)))
+        if profile is None:
+            run_basis = "한 바퀴는 노선 기본정보 고정 운행시간"
+        elif profile.measured[hour]:
+            run_basis = f"한 바퀴는 {profile.asof:%m/%d} 기준 시간대별 운행시간 표"
+        else:   # 표의 빈 칸을 고정값으로 채운 시간대 → 실측이라고 쓰지 않음 (PR #45 리뷰)
+            run_basis = f"한 바퀴는 노선 기본정보 고정 운행시간 ({profile.asof:%m/%d} 표에 이 시간대 실측 없음)"
         # 그날 계획 → 없으면(예측 범위 밖 등) 같은 요일의 가장 가까운 앞 날짜 → 그래도 없으면 기본 배차간격으로 어림
         trips = None
         for weeks in range(GUIDE_DATE_FALLBACK_WEEKS + 1):

@@ -184,6 +184,7 @@ TOPIS_TIMEOUT = 5.0              # 외부 호출 한 번의 제한 시간(초)
 TOPIS_PAGE_ROWS = 1000           # 한 번에 받을 수 있는 최대 행 수
 TOPIS_MAX_CONCURRENCY = 8        # 링크 소통 정보를 동시에 부르는 수
 TOPIS_CACHE_SECONDS = 300        # 같은 실시간 결과를 다시 쓰는 시간 (TOPIS 속도는 5분 단위)
+TOPIS_FETCH_DEADLINE = 30.0      # 실시간 수집 한 번(돌발 + 링크 약 470개)의 전체 기한(초). 넘으면 받은 링크만으로 계산 (화면 제한 60초 안)
 TOPIS_DIR = "topis"              # INTERIM_DIR 아래 (커밋 제외)
 TOPIS_ROUTE_LINKS = "route_links.parquet"   # 노선 ↔ 링크 대응표 (scripts/build_topis_links.py)
 TOPIS_LINK_SPEED = "link_speed.parquet"     # 링크 × 요일유형 × 시간대 평소 속도 (scripts/build_topis_speed.py)
@@ -194,6 +195,7 @@ TOPIS_SNAPSHOT_MAX = 2000        # 기록 파일을 이보다 많이 두지 않�
 TOPIS_SNAPSHOT_LIMIT = 50        # GET /api/bus/traffic/snapshots 기본 개수 (최대 LIST_LIMIT_MAX)
 TOPIS_LINK_NEAR_M = 30           # 링크 꼭짓점이 노선 경로에서 이 거리 안이면 경로 위
 TOPIS_LINK_MIN_SHARE = 0.7       # 꼭짓점의 이 비율 이상이 경로 위인 링크를 그 노선 링크로 봄
+TOPIS_LINK_MAX_ANGLE = 60        # 링크 방향과 근처 경로(정류장 구간) 방향 차이 허용(도). 왕복 경로에서 반대 차로 링크를 거름
 TOPIS_ACC_NEAR_M = 150           # 돌발 지점이 노선 경로에서 이 거리 안이면 "이 노선 경로에 사고"
 TOPIS_LONG_TERM_DAYS = 7         # 해제 예정이 이보다 먼 돌발(장기 공사 등)은 따로 묶음 (평소 운행시간에 이미 들어 있음)
 TOPIS_MIN_COVERAGE = 0.7         # 노선 링크 길이의 이 비율 이상에서 지금·평소 값을 모두 받았을 때만 추가 시간을 계산
@@ -202,6 +204,7 @@ TOPIS_EXTRA_WARN_RATIO = 0.15    # 한 바퀴 추가 시간이 평소 한 바퀴
 TOPIS_SEGMENT_MIN_M = 50         # 정류장 구간에 걸친 링크 길이가 이보다 짧으면 그 구간 속도는 보내지 않음
 TOPIS_SLOW_RATIO = 0.67          # 지금 속도가 평소의 이 비율 아래인 링크를 '많이 느린 도로'로 (패널 목록)
 TOPIS_SLOW_LINKS_TOP = 5         # 노선별로 보내는 많이 느린 도로 수
+TOPIS_BAND_TIERS = (0.85, 0.67, 0.5)   # 지도 도로 교통 띠: 평소 속도의 이 비율 아래면 조금 느림·느림·매우 느림 (화면은 응답 criteria로 받음)
 TOPIS_SPEED_MONTHS = 2           # 평소 속도 = 최근 이 개월 같은 요일유형·시간대의 중앙값
 
 # 검증 구간(BUS_VALID_START ~ 실측 마지막 날)을 둘로 나눔: 앞쪽에서 값을 고르고 뒤쪽에서는 채점만

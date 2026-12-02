@@ -30,8 +30,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.config import (  # noqa: E402
-    INTERIM_DIR, TOPIS_DIR, TOPIS_LINK_MIN_SHARE, TOPIS_LINK_NEAR_M, TOPIS_LINKS, TOPIS_MAX_CONCURRENCY, TOPIS_ROUTE_LINKS,
-    TOPIS_ROUTE_SEGMENTS,
+    INTERIM_DIR, TOPIS_DIR, TOPIS_LINK_MAX_ANGLE, TOPIS_LINK_MIN_SHARE, TOPIS_LINK_NEAR_M, TOPIS_LINKS,
+    TOPIS_MAX_CONCURRENCY, TOPIS_ROUTE_LINKS, TOPIS_ROUTE_SEGMENTS,
 )
 from app.domains.bus.data import BusDataset  # noqa: E402
 from app.domains.bus.topis import TopisClient, TopisError  # noqa: E402
@@ -43,7 +43,7 @@ log = logging.getLogger("build_topis_links")
 OUT_DIR = INTERIM_DIR / TOPIS_DIR
 VERTICES = OUT_DIR / "link_vertices.parquet"
 SAVE_EVERY = 500              # 이만큼 받을 때마다 꼭짓점 파일에 저장
-MAX_ANGLE = 60                # 링크 방향과 근처 경로 방향의 차이 허용(도)
+MAX_ANGLE = TOPIS_LINK_MAX_ANGLE   # 링크 방향과 근처 경로 방향의 차이 허용(도)
 
 
 def fetch_vertices(client: TopisClient, link_ids: list[str]) -> pd.DataFrame:
