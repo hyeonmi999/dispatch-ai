@@ -97,10 +97,12 @@ def _day_rows(date, route: str, seconds: np.ndarray, daily: np.ndarray) -> list[
 # 2. 기준일별 표
 # ==================================================
 
-def build_table(trips: pd.DataFrame, weeks: int = BUS_RUNTIME_WEEKS, min_days: int = BUS_RUNTIME_MIN_DAYS) -> pd.DataFrame:
+def build_table(trips: pd.DataFrame, weeks: int = BUS_RUNTIME_WEEKS, min_days: int = BUS_RUNTIME_MIN_DAYS,
+                quantile: float = 0.5) -> pd.DataFrame:
     """하루 값 → 기준일(매주 일요일)별 노선 × 요일유형 × 출발 시각의 최근 weeks주 중앙값 표
 
     기준일의 값은 그날까지의 하루 값만 씁니다. 날이 min_days보다 적은 칸은 넣지 않습니다.
+    quantile: 기본 0.5(중앙값, 서비스가 쓰는 표). 인가대수 여유 실험(scripts/fleet_margin.py)에서만 0.6·0.75·0.9를 씀
     """
     if trips.empty:
         return pd.DataFrame(columns=TABLE_COLUMNS)
@@ -114,7 +116,8 @@ def build_table(trips: pd.DataFrame, weeks: int = BUS_RUNTIME_WEEKS, min_days: i
     frames = []
     for asof in sundays:
         window = trips[(trips["date"] > asof - pd.Timedelta(weeks=weeks)) & (trips["date"] <= asof)]
-        agg = window.groupby(["route", "daytype", "hour"])["minutes"].agg(["median", "size"]).reset_index()
+        grouped = window.groupby(["route", "daytype", "hour"])["minutes"]
+        agg = pd.concat([grouped.quantile(quantile).rename("median"), grouped.size().rename("size")], axis=1).reset_index()
         agg = agg[agg["size"] >= min_days]
         frames.append(pd.DataFrame({"asof": asof, "route": agg["route"], "daytype": agg["daytype"],
                                     "hour": agg["hour"].astype(int), "minutes": agg["median"].round(1),
