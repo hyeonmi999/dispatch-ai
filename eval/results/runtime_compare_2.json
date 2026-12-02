@@ -1,0 +1,1871 @@
+{
+  "window": {
+    "start": "2026-09-30",
+    "end": "2026-11-01",
+    "days": 32
+  },
+  "runtime_rule": "날짜 D에는 기준일 ≤ D − 21일인 표, 최근 8주 같은 요일유형 중앙값",
+  "runtime_asof_used": [
+    "2026-09-06",
+    "2026-09-13",
+    "2026-09-20",
+    "2026-09-27",
+    "2026-10-04",
+    "2026-10-11"
+  ],
+  "route_days_with_profile": 160,
+  "actual_coverage": {
+    "departure_cells": 2940,
+    "note": "accuracy는 그날 그 시각 출발이 있고 당일 실측 한 바퀴가 있는 노선·날짜·시각만. actual로 잰 대수는 당일 실측이 없는 시각을 timed 값으로 채움"
+  },
+  "weights": {
+    "overload": 10,
+    "trips": 1,
+    "change": 0
+  },
+  "accuracy": {
+    "all": {
+      "cells": 2940,
+      "actual_median": 241.8,
+      "fixed_mae": 15.2,
+      "fixed_mae_trip_weighted": 15.4,
+      "fixed_bias": 2.9,
+      "fixed_short_by_15min_pct": 13.4,
+      "timed_mae": 5.2,
+      "timed_mae_trip_weighted": 5.3,
+      "timed_bias": -1.5,
+      "timed_short_by_15min_pct": 4.0,
+      "timed_closer_pct": 79.1
+    },
+    "timed_from_table_only": {
+      "cells": 2940,
+      "actual_median": 241.8,
+      "fixed_mae": 15.2,
+      "fixed_mae_trip_weighted": 15.4,
+      "fixed_bias": 2.9,
+      "fixed_short_by_15min_pct": 13.4,
+      "timed_mae": 5.2,
+      "timed_mae_trip_weighted": 5.3,
+      "timed_bias": -1.5,
+      "timed_short_by_15min_pct": 4.0,
+      "timed_closer_pct": 79.1
+    },
+    "by_band": {
+      "새벽 4~6시": {
+        "cells": 480,
+        "actual_median": 228.9,
+        "fixed_mae": 20.7,
+        "fixed_mae_trip_weighted": 20.7,
+        "fixed_bias": 16.0,
+        "fixed_short_by_15min_pct": 3.8,
+        "timed_mae": 4.0,
+        "timed_mae_trip_weighted": 4.1,
+        "timed_bias": -1.7,
+        "timed_short_by_15min_pct": 1.2,
+        "timed_closer_pct": 90.0
+      },
+      "아침 7~9시": {
+        "cells": 480,
+        "actual_median": 240.5,
+        "fixed_mae": 9.3,
+        "fixed_mae_trip_weighted": 9.2,
+        "fixed_bias": 2.9,
+        "fixed_short_by_15min_pct": 3.5,
+        "timed_mae": 4.1,
+        "timed_mae_trip_weighted": 4.2,
+        "timed_bias": -0.1,
+        "timed_short_by_15min_pct": 0.8,
+        "timed_closer_pct": 72.3
+      },
+      "낮 10~15시": {
+        "cells": 960,
+        "actual_median": 254.0,
+        "fixed_mae": 13.7,
+        "fixed_mae_trip_weighted": 14.3,
+        "fixed_bias": -9.0,
+        "fixed_short_by_15min_pct": 25.3,
+        "timed_mae": 6.9,
+        "timed_mae_trip_weighted": 7.0,
+        "timed_bias": -2.3,
+        "timed_short_by_15min_pct": 6.8,
+        "timed_closer_pct": 73.8
+      },
+      "저녁 16~19시": {
+        "cells": 640,
+        "actual_median": 247.6,
+        "fixed_mae": 12.3,
+        "fixed_mae_trip_weighted": 12.3,
+        "fixed_bias": -2.1,
+        "fixed_short_by_15min_pct": 18.0,
+        "timed_mae": 5.6,
+        "timed_mae_trip_weighted": 5.6,
+        "timed_bias": -2.1,
+        "timed_short_by_15min_pct": 6.6,
+        "timed_closer_pct": 73.0
+      },
+      "밤 20~23시": {
+        "cells": 380,
+        "actual_median": 214.3,
+        "fixed_mae": 24.3,
+        "fixed_mae_trip_weighted": 24.2,
+        "fixed_bias": 24.3,
+        "fixed_short_by_15min_pct": 0.0,
+        "timed_mae": 3.5,
+        "timed_mae_trip_weighted": 3.6,
+        "timed_bias": 0.1,
+        "timed_short_by_15min_pct": 0.3,
+        "timed_closer_pct": 97.6
+      }
+    },
+    "by_route": {
+      "143": {
+        "cells": 580,
+        "actual_median": 235.1,
+        "fixed_mae": 22.9,
+        "fixed_mae_trip_weighted": 23.3,
+        "fixed_bias": -5.4,
+        "fixed_short_by_15min_pct": 33.3,
+        "timed_mae": 8.1,
+        "timed_mae_trip_weighted": 7.9,
+        "timed_bias": 0.5,
+        "timed_short_by_15min_pct": 6.0,
+        "timed_closer_pct": 78.3
+      },
+      "150": {
+        "cells": 576,
+        "actual_median": 280.5,
+        "fixed_mae": 12.6,
+        "fixed_mae_trip_weighted": 12.0,
+        "fixed_bias": 2.5,
+        "fixed_short_by_15min_pct": 12.5,
+        "timed_mae": 4.5,
+        "timed_mae_trip_weighted": 4.4,
+        "timed_bias": -1.3,
+        "timed_short_by_15min_pct": 3.1,
+        "timed_closer_pct": 79.3
+      },
+      "160": {
+        "cells": 576,
+        "actual_median": 262.7,
+        "fixed_mae": 9.5,
+        "fixed_mae_trip_weighted": 9.0,
+        "fixed_bias": 1.2,
+        "fixed_short_by_15min_pct": 5.0,
+        "timed_mae": 3.2,
+        "timed_mae_trip_weighted": 3.2,
+        "timed_bias": 0.8,
+        "timed_short_by_15min_pct": 0.3,
+        "timed_closer_pct": 80.4
+      },
+      "271": {
+        "cells": 600,
+        "actual_median": 235.3,
+        "fixed_mae": 10.8,
+        "fixed_mae_trip_weighted": 10.5,
+        "fixed_bias": 2.8,
+        "fixed_short_by_15min_pct": 7.8,
+        "timed_mae": 3.0,
+        "timed_mae_trip_weighted": 3.0,
+        "timed_bias": -1.2,
+        "timed_short_by_15min_pct": 0.8,
+        "timed_closer_pct": 83.8
+      },
+      "272": {
+        "cells": 608,
+        "actual_median": 183.2,
+        "fixed_mae": 20.1,
+        "fixed_mae_trip_weighted": 19.6,
+        "fixed_bias": 12.7,
+        "fixed_short_by_15min_pct": 8.6,
+        "timed_mae": 7.3,
+        "timed_mae_trip_weighted": 7.1,
+        "timed_bias": -6.1,
+        "timed_short_by_15min_pct": 9.5,
+        "timed_closer_pct": 73.7
+      }
+    },
+    "by_route_hour_median": {
+      "143": {
+        "4": {
+          "fixed": 230,
+          "timed": 188.0,
+          "actual": 186.6,
+          "days": 32
+        },
+        "5": {
+          "fixed": 230,
+          "timed": 209.0,
+          "actual": 208.5,
+          "days": 32
+        },
+        "6": {
+          "fixed": 230,
+          "timed": 232.0,
+          "actual": 229.8,
+          "days": 32
+        },
+        "7": {
+          "fixed": 230,
+          "timed": 243.0,
+          "actual": 233.2,
+          "days": 32
+        },
+        "8": {
+          "fixed": 230,
+          "timed": 244.0,
+          "actual": 241.1,
+          "days": 32
+        },
+        "9": {
+          "fixed": 230,
+          "timed": 242.0,
+          "actual": 236.9,
+          "days": 32
+        },
+        "10": {
+          "fixed": 230,
+          "timed": 238.0,
+          "actual": 233.4,
+          "days": 32
+        },
+        "11": {
+          "fixed": 230,
+          "timed": 244.0,
+          "actual": 240.6,
+          "days": 32
+        },
+        "12": {
+          "fixed": 230,
+          "timed": 259.0,
+          "actual": 252.6,
+          "days": 32
+        },
+        "13": {
+          "fixed": 230,
+          "timed": 281.0,
+          "actual": 264.7,
+          "days": 32
+        },
+        "14": {
+          "fixed": 230,
+          "timed": 288.0,
+          "actual": 281.2,
+          "days": 32
+        },
+        "15": {
+          "fixed": 230,
+          "timed": 283.0,
+          "actual": 273.1,
+          "days": 32
+        },
+        "16": {
+          "fixed": 230,
+          "timed": 277.0,
+          "actual": 266.0,
+          "days": 32
+        },
+        "17": {
+          "fixed": 230,
+          "timed": 261.0,
+          "actual": 251.3,
+          "days": 32
+        },
+        "18": {
+          "fixed": 230,
+          "timed": 243.0,
+          "actual": 234.6,
+          "days": 32
+        },
+        "19": {
+          "fixed": 230,
+          "timed": 229.0,
+          "actual": 226.0,
+          "days": 32
+        },
+        "20": {
+          "fixed": 230,
+          "timed": 222.0,
+          "actual": 214.6,
+          "days": 32
+        },
+        "21": {
+          "fixed": 230,
+          "timed": 209.0,
+          "actual": 203.3,
+          "days": 32
+        },
+        "22": {
+          "fixed": 230,
+          "timed": 204.5,
+          "actual": 210.4,
+          "days": 4
+        }
+      },
+      "150": {
+        "4": {
+          "fixed": 281,
+          "timed": 272.0,
+          "actual": 271.4,
+          "days": 32
+        },
+        "5": {
+          "fixed": 281,
+          "timed": 290.0,
+          "actual": 288.8,
+          "days": 32
+        },
+        "6": {
+          "fixed": 281,
+          "timed": 287.0,
+          "actual": 284.7,
+          "days": 32
+        },
+        "7": {
+          "fixed": 281,
+          "timed": 286.0,
+          "actual": 281.7,
+          "days": 32
+        },
+        "8": {
+          "fixed": 281,
+          "timed": 285.0,
+          "actual": 280.7,
+          "days": 32
+        },
+        "9": {
+          "fixed": 281,
+          "timed": 287.0,
+          "actual": 280.7,
+          "days": 32
+        },
+        "10": {
+          "fixed": 281,
+          "timed": 287.0,
+          "actual": 284.4,
+          "days": 32
+        },
+        "11": {
+          "fixed": 281,
+          "timed": 286.0,
+          "actual": 283.5,
+          "days": 32
+        },
+        "12": {
+          "fixed": 281,
+          "timed": 286.0,
+          "actual": 283.7,
+          "days": 32
+        },
+        "13": {
+          "fixed": 281,
+          "timed": 292.0,
+          "actual": 288.8,
+          "days": 32
+        },
+        "14": {
+          "fixed": 281,
+          "timed": 302.0,
+          "actual": 296.5,
+          "days": 32
+        },
+        "15": {
+          "fixed": 281,
+          "timed": 301.0,
+          "actual": 299.6,
+          "days": 32
+        },
+        "16": {
+          "fixed": 281,
+          "timed": 294.0,
+          "actual": 294.7,
+          "days": 32
+        },
+        "17": {
+          "fixed": 281,
+          "timed": 288.0,
+          "actual": 282.7,
+          "days": 32
+        },
+        "18": {
+          "fixed": 281,
+          "timed": 282.0,
+          "actual": 279.2,
+          "days": 32
+        },
+        "19": {
+          "fixed": 281,
+          "timed": 274.0,
+          "actual": 274.6,
+          "days": 32
+        },
+        "20": {
+          "fixed": 281,
+          "timed": 264.0,
+          "actual": 263.9,
+          "days": 32
+        },
+        "21": {
+          "fixed": 281,
+          "timed": 254.0,
+          "actual": 251.9,
+          "days": 32
+        }
+      },
+      "160": {
+        "4": {
+          "fixed": 261,
+          "timed": 262.0,
+          "actual": 262.0,
+          "days": 32
+        },
+        "5": {
+          "fixed": 261,
+          "timed": 276.0,
+          "actual": 273.4,
+          "days": 32
+        },
+        "6": {
+          "fixed": 261,
+          "timed": 270.0,
+          "actual": 266.5,
+          "days": 32
+        },
+        "7": {
+          "fixed": 261,
+          "timed": 267.0,
+          "actual": 263.9,
+          "days": 32
+        },
+        "8": {
+          "fixed": 261,
+          "timed": 267.0,
+          "actual": 262.5,
+          "days": 32
+        },
+        "9": {
+          "fixed": 261,
+          "timed": 267.0,
+          "actual": 263.2,
+          "days": 32
+        },
+        "10": {
+          "fixed": 261,
+          "timed": 267.0,
+          "actual": 263.7,
+          "days": 32
+        },
+        "11": {
+          "fixed": 261,
+          "timed": 268.0,
+          "actual": 264.1,
+          "days": 32
+        },
+        "12": {
+          "fixed": 261,
+          "timed": 269.0,
+          "actual": 265.6,
+          "days": 32
+        },
+        "13": {
+          "fixed": 261,
+          "timed": 269.0,
+          "actual": 265.7,
+          "days": 32
+        },
+        "14": {
+          "fixed": 261,
+          "timed": 273.0,
+          "actual": 269.3,
+          "days": 32
+        },
+        "15": {
+          "fixed": 261,
+          "timed": 273.0,
+          "actual": 270.3,
+          "days": 32
+        },
+        "16": {
+          "fixed": 261,
+          "timed": 273.0,
+          "actual": 266.7,
+          "days": 32
+        },
+        "17": {
+          "fixed": 261,
+          "timed": 268.0,
+          "actual": 264.5,
+          "days": 32
+        },
+        "18": {
+          "fixed": 261,
+          "timed": 266.0,
+          "actual": 262.2,
+          "days": 32
+        },
+        "19": {
+          "fixed": 261,
+          "timed": 261.0,
+          "actual": 257.7,
+          "days": 32
+        },
+        "20": {
+          "fixed": 261,
+          "timed": 255.0,
+          "actual": 250.8,
+          "days": 32
+        },
+        "21": {
+          "fixed": 261,
+          "timed": 239.0,
+          "actual": 236.5,
+          "days": 32
+        }
+      },
+      "271": {
+        "4": {
+          "fixed": 236,
+          "timed": 209.0,
+          "actual": 209.7,
+          "days": 32
+        },
+        "5": {
+          "fixed": 236,
+          "timed": 228.0,
+          "actual": 226.6,
+          "days": 32
+        },
+        "6": {
+          "fixed": 236,
+          "timed": 238.0,
+          "actual": 235.8,
+          "days": 32
+        },
+        "7": {
+          "fixed": 236,
+          "timed": 238.0,
+          "actual": 233.6,
+          "days": 32
+        },
+        "8": {
+          "fixed": 236,
+          "timed": 240.0,
+          "actual": 237.8,
+          "days": 32
+        },
+        "9": {
+          "fixed": 236,
+          "timed": 238.0,
+          "actual": 237.9,
+          "days": 32
+        },
+        "10": {
+          "fixed": 236,
+          "timed": 239.0,
+          "actual": 237.9,
+          "days": 32
+        },
+        "11": {
+          "fixed": 236,
+          "timed": 240.0,
+          "actual": 241.4,
+          "days": 32
+        },
+        "12": {
+          "fixed": 236,
+          "timed": 242.0,
+          "actual": 243.7,
+          "days": 32
+        },
+        "13": {
+          "fixed": 236,
+          "timed": 246.0,
+          "actual": 248.4,
+          "days": 32
+        },
+        "14": {
+          "fixed": 236,
+          "timed": 250.0,
+          "actual": 249.8,
+          "days": 32
+        },
+        "15": {
+          "fixed": 236,
+          "timed": 248.0,
+          "actual": 250.0,
+          "days": 32
+        },
+        "16": {
+          "fixed": 236,
+          "timed": 246.0,
+          "actual": 247.8,
+          "days": 32
+        },
+        "17": {
+          "fixed": 236,
+          "timed": 243.0,
+          "actual": 242.7,
+          "days": 32
+        },
+        "18": {
+          "fixed": 236,
+          "timed": 238.0,
+          "actual": 236.9,
+          "days": 32
+        },
+        "19": {
+          "fixed": 236,
+          "timed": 235.0,
+          "actual": 233.4,
+          "days": 32
+        },
+        "20": {
+          "fixed": 236,
+          "timed": 226.0,
+          "actual": 224.0,
+          "days": 32
+        },
+        "21": {
+          "fixed": 236,
+          "timed": 212.0,
+          "actual": 212.1,
+          "days": 32
+        },
+        "22": {
+          "fixed": 236,
+          "timed": 211.0,
+          "actual": 212.3,
+          "days": 24
+        }
+      },
+      "272": {
+        "4": {
+          "fixed": 195,
+          "timed": 156.0,
+          "actual": 151.7,
+          "days": 32
+        },
+        "5": {
+          "fixed": 195,
+          "timed": 168.0,
+          "actual": 170.0,
+          "days": 32
+        },
+        "6": {
+          "fixed": 195,
+          "timed": 181.0,
+          "actual": 184.5,
+          "days": 32
+        },
+        "7": {
+          "fixed": 195,
+          "timed": 191.0,
+          "actual": 192.2,
+          "days": 32
+        },
+        "8": {
+          "fixed": 195,
+          "timed": 190.0,
+          "actual": 190.7,
+          "days": 32
+        },
+        "9": {
+          "fixed": 195,
+          "timed": 182.0,
+          "actual": 185.6,
+          "days": 32
+        },
+        "10": {
+          "fixed": 195,
+          "timed": 181.0,
+          "actual": 182.3,
+          "days": 32
+        },
+        "11": {
+          "fixed": 195,
+          "timed": 185.0,
+          "actual": 187.9,
+          "days": 32
+        },
+        "12": {
+          "fixed": 195,
+          "timed": 188.0,
+          "actual": 193.4,
+          "days": 32
+        },
+        "13": {
+          "fixed": 195,
+          "timed": 190.0,
+          "actual": 197.4,
+          "days": 32
+        },
+        "14": {
+          "fixed": 195,
+          "timed": 195.5,
+          "actual": 201.6,
+          "days": 32
+        },
+        "15": {
+          "fixed": 195,
+          "timed": 202.0,
+          "actual": 208.7,
+          "days": 32
+        },
+        "16": {
+          "fixed": 195,
+          "timed": 201.0,
+          "actual": 204.7,
+          "days": 32
+        },
+        "17": {
+          "fixed": 195,
+          "timed": 202.0,
+          "actual": 199.4,
+          "days": 32
+        },
+        "18": {
+          "fixed": 195,
+          "timed": 188.0,
+          "actual": 188.0,
+          "days": 32
+        },
+        "19": {
+          "fixed": 195,
+          "timed": 175.0,
+          "actual": 177.3,
+          "days": 32
+        },
+        "20": {
+          "fixed": 195,
+          "timed": 166.0,
+          "actual": 166.1,
+          "days": 32
+        },
+        "21": {
+          "fixed": 195,
+          "timed": 160.0,
+          "actual": 160.1,
+          "days": 32
+        },
+        "22": {
+          "fixed": 195,
+          "timed": 153.0,
+          "actual": 153.8,
+          "days": 32
+        }
+      }
+    }
+  },
+  "by_route": {
+    "143": {
+      "fleet": 50,
+      "days": 32,
+      "current_max_on_road_fixed_mean": 42.8,
+      "current_max_on_road_timed_mean": 38.1,
+      "current_max_on_road_actual_mean": 38.1,
+      "current_over_days_fixed": 0,
+      "current_over_days_timed": 0,
+      "current_over_days_actual": 0,
+      "fixed_plan_new_over_days_timed": 0,
+      "timed_plan_new_over_days_timed": 0,
+      "fixed_plan_new_over_days_actual": 0,
+      "timed_plan_new_over_days_actual": 0,
+      "peak_hours": {
+        "7": {
+          "run_fixed": 230,
+          "run_timed_median": 243.0,
+          "run_actual_median": 233.5,
+          "buses_needed_fixed_mean": 43.0,
+          "buses_needed_timed_mean": 36.6,
+          "buses_needed_actual_mean": 37.2,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 42.8,
+              "peak_minute_median": "07:50",
+              "from_before_hour_mean": 33.9,
+              "from_hour_mean": 8.8,
+              "from_after_hour_mean": 0.0
+            },
+            "timed": {
+              "buses_needed_mean": 36.2,
+              "peak_minute_median": "09:52",
+              "from_before_hour_mean": 9.8,
+              "from_hour_mean": 10.3,
+              "from_after_hour_mean": 16.1
+            },
+            "actual": {
+              "buses_needed_mean": 36.7,
+              "peak_minute_median": "09:52",
+              "from_before_hour_mean": 13.8,
+              "from_hour_mean": 10.1,
+              "from_after_hour_mean": 12.8
+            }
+          }
+        },
+        "8": {
+          "run_fixed": 230,
+          "run_timed_median": 244.0,
+          "run_actual_median": 241.0,
+          "buses_needed_fixed_mean": 39.7,
+          "buses_needed_timed_mean": 36.8,
+          "buses_needed_actual_mean": 37.1,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 39.3,
+              "peak_minute_median": "08:50",
+              "from_before_hour_mean": 30.9,
+              "from_hour_mean": 7.1,
+              "from_after_hour_mean": 1.3
+            },
+            "timed": {
+              "buses_needed_mean": 36.4,
+              "peak_minute_median": "09:54",
+              "from_before_hour_mean": 15.8,
+              "from_hour_mean": 7.0,
+              "from_after_hour_mean": 13.6
+            },
+            "actual": {
+              "buses_needed_mean": 36.6,
+              "peak_minute_median": "09:54",
+              "from_before_hour_mean": 19.9,
+              "from_hour_mean": 6.7,
+              "from_after_hour_mean": 10.0
+            }
+          }
+        },
+        "17": {
+          "run_fixed": 230,
+          "run_timed_median": 261.0,
+          "run_actual_median": 251.5,
+          "buses_needed_fixed_mean": 31.8,
+          "buses_needed_timed_mean": 37.2,
+          "buses_needed_actual_mean": 37.2,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 31.4,
+              "peak_minute_median": "21:50",
+              "from_before_hour_mean": 8.8,
+              "from_hour_mean": 2.6,
+              "from_after_hour_mean": 20.0
+            },
+            "timed": {
+              "buses_needed_mean": 36.7,
+              "peak_minute_median": "17:41",
+              "from_before_hour_mean": 28.9,
+              "from_hour_mean": 4.9,
+              "from_after_hour_mean": 2.9
+            },
+            "actual": {
+              "buses_needed_mean": 36.7,
+              "peak_minute_median": "18:06",
+              "from_before_hour_mean": 26.8,
+              "from_hour_mean": 5.3,
+              "from_after_hour_mean": 4.7
+            }
+          }
+        },
+        "18": {
+          "run_fixed": 230,
+          "run_timed_median": 243.0,
+          "run_actual_median": 234.5,
+          "buses_needed_fixed_mean": 31.9,
+          "buses_needed_timed_mean": 36.6,
+          "buses_needed_actual_mean": 36.7,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 31.6,
+              "peak_minute_median": "22:00",
+              "from_before_hour_mean": 7.7,
+              "from_hour_mean": 6.3,
+              "from_after_hour_mean": 17.5
+            },
+            "timed": {
+              "buses_needed_mean": 36.1,
+              "peak_minute_median": "18:55",
+              "from_before_hour_mean": 24.0,
+              "from_hour_mean": 6.4,
+              "from_after_hour_mean": 5.7
+            },
+            "actual": {
+              "buses_needed_mean": 36.2,
+              "peak_minute_median": "18:59",
+              "from_before_hour_mean": 25.6,
+              "from_hour_mean": 6.3,
+              "from_after_hour_mean": 4.4
+            }
+          }
+        }
+      }
+    },
+    "150": {
+      "fleet": 50,
+      "days": 32,
+      "current_max_on_road_fixed_mean": 36.6,
+      "current_max_on_road_timed_mean": 36.6,
+      "current_max_on_road_actual_mean": 37.0,
+      "current_over_days_fixed": 0,
+      "current_over_days_timed": 0,
+      "current_over_days_actual": 0,
+      "fixed_plan_new_over_days_timed": 0,
+      "timed_plan_new_over_days_timed": 0,
+      "fixed_plan_new_over_days_actual": 1,
+      "timed_plan_new_over_days_actual": 1,
+      "peak_hours": {
+        "7": {
+          "run_fixed": 281,
+          "run_timed_median": 286.0,
+          "run_actual_median": 281.5,
+          "buses_needed_fixed_mean": 36.7,
+          "buses_needed_timed_mean": 36.1,
+          "buses_needed_actual_mean": 36.5,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 36.2,
+              "peak_minute_median": "08:41",
+              "from_before_hour_mean": 19.8,
+              "from_hour_mean": 7.4,
+              "from_after_hour_mean": 9.1
+            },
+            "timed": {
+              "buses_needed_mean": 35.6,
+              "peak_minute_median": "09:50",
+              "from_before_hour_mean": 12.6,
+              "from_hour_mean": 7.3,
+              "from_after_hour_mean": 15.7
+            },
+            "actual": {
+              "buses_needed_mean": 35.9,
+              "peak_minute_median": "09:53",
+              "from_before_hour_mean": 13.1,
+              "from_hour_mean": 7.3,
+              "from_after_hour_mean": 15.5
+            }
+          }
+        },
+        "8": {
+          "run_fixed": 281,
+          "run_timed_median": 285.0,
+          "run_actual_median": 280.5,
+          "buses_needed_fixed_mean": 36.8,
+          "buses_needed_timed_mean": 36.1,
+          "buses_needed_actual_mean": 36.5,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 36.3,
+              "peak_minute_median": "08:41",
+              "from_before_hour_mean": 26.2,
+              "from_hour_mean": 5.4,
+              "from_after_hour_mean": 4.7
+            },
+            "timed": {
+              "buses_needed_mean": 35.7,
+              "peak_minute_median": "09:50",
+              "from_before_hour_mean": 18.8,
+              "from_hour_mean": 6.8,
+              "from_after_hour_mean": 10.1
+            },
+            "actual": {
+              "buses_needed_mean": 36.0,
+              "peak_minute_median": "09:55",
+              "from_before_hour_mean": 19.0,
+              "from_hour_mean": 6.7,
+              "from_after_hour_mean": 10.4
+            }
+          }
+        },
+        "17": {
+          "run_fixed": 281,
+          "run_timed_median": 288.0,
+          "run_actual_median": 282.5,
+          "buses_needed_fixed_mean": 35.8,
+          "buses_needed_timed_mean": 36.6,
+          "buses_needed_actual_mean": 36.9,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 35.4,
+              "peak_minute_median": "17:41",
+              "from_before_hour_mean": 30.6,
+              "from_hour_mean": 4.6,
+              "from_after_hour_mean": 0.2
+            },
+            "timed": {
+              "buses_needed_mean": 36.1,
+              "peak_minute_median": "17:52",
+              "from_before_hour_mean": 30.2,
+              "from_hour_mean": 5.3,
+              "from_after_hour_mean": 0.6
+            },
+            "actual": {
+              "buses_needed_mean": 36.4,
+              "peak_minute_median": "17:50",
+              "from_before_hour_mean": 30.2,
+              "from_hour_mean": 5.1,
+              "from_after_hour_mean": 1.1
+            }
+          }
+        },
+        "18": {
+          "run_fixed": 281,
+          "run_timed_median": 282.0,
+          "run_actual_median": 279.0,
+          "buses_needed_fixed_mean": 33.9,
+          "buses_needed_timed_mean": 35.6,
+          "buses_needed_actual_mean": 35.8,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 33.6,
+              "peak_minute_median": "18:41",
+              "from_before_hour_mean": 27.9,
+              "from_hour_mean": 4.5,
+              "from_after_hour_mean": 1.2
+            },
+            "timed": {
+              "buses_needed_mean": 35.0,
+              "peak_minute_median": "19:02",
+              "from_before_hour_mean": 28.8,
+              "from_hour_mean": 5.9,
+              "from_after_hour_mean": 0.4
+            },
+            "actual": {
+              "buses_needed_mean": 35.3,
+              "peak_minute_median": "18:59",
+              "from_before_hour_mean": 29.2,
+              "from_hour_mean": 5.4,
+              "from_after_hour_mean": 0.7
+            }
+          }
+        }
+      }
+    },
+    "160": {
+      "fleet": 49,
+      "days": 32,
+      "current_max_on_road_fixed_mean": 32.4,
+      "current_max_on_road_timed_mean": 33.2,
+      "current_max_on_road_actual_mean": 33.3,
+      "current_over_days_fixed": 0,
+      "current_over_days_timed": 0,
+      "current_over_days_actual": 0,
+      "fixed_plan_new_over_days_timed": 0,
+      "timed_plan_new_over_days_timed": 0,
+      "fixed_plan_new_over_days_actual": 0,
+      "timed_plan_new_over_days_actual": 0,
+      "peak_hours": {
+        "7": {
+          "run_fixed": 261,
+          "run_timed_median": 267.0,
+          "run_actual_median": 264.0,
+          "buses_needed_fixed_mean": 32.5,
+          "buses_needed_timed_mean": 32.9,
+          "buses_needed_actual_mean": 33.1,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 32.2,
+              "peak_minute_median": "08:21",
+              "from_before_hour_mean": 16.8,
+              "from_hour_mean": 7.5,
+              "from_after_hour_mean": 7.8
+            },
+            "timed": {
+              "buses_needed_mean": 32.6,
+              "peak_minute_median": "09:37",
+              "from_before_hour_mean": 11.2,
+              "from_hour_mean": 7.5,
+              "from_after_hour_mean": 13.9
+            },
+            "actual": {
+              "buses_needed_mean": 32.6,
+              "peak_minute_median": "09:38",
+              "from_before_hour_mean": 11.9,
+              "from_hour_mean": 7.5,
+              "from_after_hour_mean": 13.1
+            }
+          }
+        },
+        "8": {
+          "run_fixed": 261,
+          "run_timed_median": 267.0,
+          "run_actual_median": 262.5,
+          "buses_needed_fixed_mean": 32.6,
+          "buses_needed_timed_mean": 33.0,
+          "buses_needed_actual_mean": 33.2,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 32.2,
+              "peak_minute_median": "08:21",
+              "from_before_hour_mean": 24.2,
+              "from_hour_mean": 3.8,
+              "from_after_hour_mean": 4.2
+            },
+            "timed": {
+              "buses_needed_mean": 32.8,
+              "peak_minute_median": "09:37",
+              "from_before_hour_mean": 17.2,
+              "from_hour_mean": 6.5,
+              "from_after_hour_mean": 9.1
+            },
+            "actual": {
+              "buses_needed_mean": 32.8,
+              "peak_minute_median": "09:38",
+              "from_before_hour_mean": 17.9,
+              "from_hour_mean": 6.3,
+              "from_after_hour_mean": 8.6
+            }
+          }
+        },
+        "17": {
+          "run_fixed": 261,
+          "run_timed_median": 268.0,
+          "run_actual_median": 264.0,
+          "buses_needed_fixed_mean": 32.1,
+          "buses_needed_timed_mean": 33.0,
+          "buses_needed_actual_mean": 33.2,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 31.6,
+              "peak_minute_median": "18:00",
+              "from_before_hour_mean": 20.2,
+              "from_hour_mean": 5.6,
+              "from_after_hour_mean": 5.8
+            },
+            "timed": {
+              "buses_needed_mean": 32.6,
+              "peak_minute_median": "19:35",
+              "from_before_hour_mean": 15.9,
+              "from_hour_mean": 6.5,
+              "from_after_hour_mean": 10.1
+            },
+            "actual": {
+              "buses_needed_mean": 32.6,
+              "peak_minute_median": "18:33",
+              "from_before_hour_mean": 17.8,
+              "from_hour_mean": 6.4,
+              "from_after_hour_mean": 8.4
+            }
+          }
+        },
+        "18": {
+          "run_fixed": 261,
+          "run_timed_median": 266.0,
+          "run_actual_median": 262.0,
+          "buses_needed_fixed_mean": 32.0,
+          "buses_needed_timed_mean": 32.8,
+          "buses_needed_actual_mean": 33.1,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 31.5,
+              "peak_minute_median": "18:40",
+              "from_before_hour_mean": 23.0,
+              "from_hour_mean": 4.8,
+              "from_after_hour_mean": 3.7
+            },
+            "timed": {
+              "buses_needed_mean": 32.5,
+              "peak_minute_median": "20:00",
+              "from_before_hour_mean": 20.9,
+              "from_hour_mean": 6.0,
+              "from_after_hour_mean": 5.6
+            },
+            "actual": {
+              "buses_needed_mean": 32.5,
+              "peak_minute_median": "19:54",
+              "from_before_hour_mean": 21.4,
+              "from_hour_mean": 6.0,
+              "from_after_hour_mean": 5.2
+            }
+          }
+        }
+      }
+    },
+    "271": {
+      "fleet": 46,
+      "days": 32,
+      "current_max_on_road_fixed_mean": 37.6,
+      "current_max_on_road_timed_mean": 36.4,
+      "current_max_on_road_actual_mean": 36.7,
+      "current_over_days_fixed": 0,
+      "current_over_days_timed": 0,
+      "current_over_days_actual": 0,
+      "fixed_plan_new_over_days_timed": 15,
+      "timed_plan_new_over_days_timed": 0,
+      "fixed_plan_new_over_days_actual": 17,
+      "timed_plan_new_over_days_actual": 7,
+      "peak_hours": {
+        "7": {
+          "run_fixed": 236,
+          "run_timed_median": 238.0,
+          "run_actual_median": 233.5,
+          "buses_needed_fixed_mean": 38.1,
+          "buses_needed_timed_mean": 36.1,
+          "buses_needed_actual_mean": 36.3,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 37.5,
+              "peak_minute_median": "07:56",
+              "from_before_hour_mean": 27.6,
+              "from_hour_mean": 9.0,
+              "from_after_hour_mean": 0.9
+            },
+            "timed": {
+              "buses_needed_mean": 35.6,
+              "peak_minute_median": "08:49",
+              "from_before_hour_mean": 15.8,
+              "from_hour_mean": 8.9,
+              "from_after_hour_mean": 10.9
+            },
+            "actual": {
+              "buses_needed_mean": 35.8,
+              "peak_minute_median": "08:48",
+              "from_before_hour_mean": 17.6,
+              "from_hour_mean": 9.1,
+              "from_after_hour_mean": 9.1
+            }
+          }
+        },
+        "8": {
+          "run_fixed": 236,
+          "run_timed_median": 240.0,
+          "run_actual_median": 238.0,
+          "buses_needed_fixed_mean": 38.1,
+          "buses_needed_timed_mean": 36.4,
+          "buses_needed_actual_mean": 36.4,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 37.5,
+              "peak_minute_median": "08:56",
+              "from_before_hour_mean": 29.1,
+              "from_hour_mean": 8.4,
+              "from_after_hour_mean": 0.0
+            },
+            "timed": {
+              "buses_needed_mean": 35.8,
+              "peak_minute_median": "08:49",
+              "from_before_hour_mean": 22.7,
+              "from_hour_mean": 7.1,
+              "from_after_hour_mean": 6.0
+            },
+            "actual": {
+              "buses_needed_mean": 35.9,
+              "peak_minute_median": "08:48",
+              "from_before_hour_mean": 26.7,
+              "from_hour_mean": 7.1,
+              "from_after_hour_mean": 2.0
+            }
+          }
+        },
+        "17": {
+          "run_fixed": 236,
+          "run_timed_median": 243.0,
+          "run_actual_median": 243.0,
+          "buses_needed_fixed_mean": 33.5,
+          "buses_needed_timed_mean": 35.5,
+          "buses_needed_actual_mean": 35.9,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 33.0,
+              "peak_minute_median": "17:56",
+              "from_before_hour_mean": 23.6,
+              "from_hour_mean": 7.4,
+              "from_after_hour_mean": 2.0
+            },
+            "timed": {
+              "buses_needed_mean": 34.9,
+              "peak_minute_median": "17:10",
+              "from_before_hour_mean": 30.7,
+              "from_hour_mean": 3.2,
+              "from_after_hour_mean": 0.9
+            },
+            "actual": {
+              "buses_needed_mean": 35.5,
+              "peak_minute_median": "17:14",
+              "from_before_hour_mean": 31.2,
+              "from_hour_mean": 3.7,
+              "from_after_hour_mean": 0.6
+            }
+          }
+        },
+        "18": {
+          "run_fixed": 236,
+          "run_timed_median": 238.0,
+          "run_actual_median": 237.0,
+          "buses_needed_fixed_mean": 32.8,
+          "buses_needed_timed_mean": 34.7,
+          "buses_needed_actual_mean": 35.1,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 32.3,
+              "peak_minute_median": "18:56",
+              "from_before_hour_mean": 19.8,
+              "from_hour_mean": 7.8,
+              "from_after_hour_mean": 4.7
+            },
+            "timed": {
+              "buses_needed_mean": 34.2,
+              "peak_minute_median": "18:12",
+              "from_before_hour_mean": 30.4,
+              "from_hour_mean": 3.1,
+              "from_after_hour_mean": 0.8
+            },
+            "actual": {
+              "buses_needed_mean": 34.6,
+              "peak_minute_median": "18:12",
+              "from_before_hour_mean": 30.8,
+              "from_hour_mean": 3.4,
+              "from_after_hour_mean": 0.5
+            }
+          }
+        }
+      }
+    },
+    "272": {
+      "fleet": 41,
+      "days": 32,
+      "current_max_on_road_fixed_mean": 38.1,
+      "current_max_on_road_timed_mean": 33.5,
+      "current_max_on_road_actual_mean": 34.6,
+      "current_over_days_fixed": 0,
+      "current_over_days_timed": 0,
+      "current_over_days_actual": 0,
+      "fixed_plan_new_over_days_timed": 0,
+      "timed_plan_new_over_days_timed": 0,
+      "fixed_plan_new_over_days_actual": 7,
+      "timed_plan_new_over_days_actual": 15,
+      "peak_hours": {
+        "7": {
+          "run_fixed": 195,
+          "run_timed_median": 191.0,
+          "run_actual_median": 192.5,
+          "buses_needed_fixed_mean": 38.3,
+          "buses_needed_timed_mean": 32.8,
+          "buses_needed_actual_mean": 33.4,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 38.1,
+              "peak_minute_median": "08:07",
+              "from_before_hour_mean": 28.8,
+              "from_hour_mean": 7.9,
+              "from_after_hour_mean": 1.4
+            },
+            "timed": {
+              "buses_needed_mean": 32.3,
+              "peak_minute_median": "09:02",
+              "from_before_hour_mean": 16.3,
+              "from_hour_mean": 8.9,
+              "from_after_hour_mean": 7.1
+            },
+            "actual": {
+              "buses_needed_mean": 33.0,
+              "peak_minute_median": "08:54",
+              "from_before_hour_mean": 16.7,
+              "from_hour_mean": 9.2,
+              "from_after_hour_mean": 7.1
+            }
+          }
+        },
+        "8": {
+          "run_fixed": 195,
+          "run_timed_median": 190.0,
+          "run_actual_median": 191.0,
+          "buses_needed_fixed_mean": 38.3,
+          "buses_needed_timed_mean": 32.6,
+          "buses_needed_actual_mean": 33.2,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 38.0,
+              "peak_minute_median": "08:15",
+              "from_before_hour_mean": 35.3,
+              "from_hour_mean": 2.8,
+              "from_after_hour_mean": 0.0
+            },
+            "timed": {
+              "buses_needed_mean": 31.9,
+              "peak_minute_median": "09:04",
+              "from_before_hour_mean": 20.0,
+              "from_hour_mean": 10.2,
+              "from_after_hour_mean": 1.7
+            },
+            "actual": {
+              "buses_needed_mean": 32.7,
+              "peak_minute_median": "09:13",
+              "from_before_hour_mean": 16.8,
+              "from_hour_mean": 10.7,
+              "from_after_hour_mean": 5.2
+            }
+          }
+        },
+        "17": {
+          "run_fixed": 195,
+          "run_timed_median": 202.0,
+          "run_actual_median": 199.5,
+          "buses_needed_fixed_mean": 31.4,
+          "buses_needed_timed_mean": 31.0,
+          "buses_needed_actual_mean": 33.1,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 30.9,
+              "peak_minute_median": "19:00",
+              "from_before_hour_mean": 11.6,
+              "from_hour_mean": 4.6,
+              "from_after_hour_mean": 14.7
+            },
+            "timed": {
+              "buses_needed_mean": 30.5,
+              "peak_minute_median": "19:00",
+              "from_before_hour_mean": 12.1,
+              "from_hour_mean": 6.8,
+              "from_after_hour_mean": 11.5
+            },
+            "actual": {
+              "buses_needed_mean": 32.7,
+              "peak_minute_median": "19:00",
+              "from_before_hour_mean": 14.2,
+              "from_hour_mean": 7.2,
+              "from_after_hour_mean": 11.3
+            }
+          }
+        },
+        "18": {
+          "run_fixed": 195,
+          "run_timed_median": 188.0,
+          "run_actual_median": 188.0,
+          "buses_needed_fixed_mean": 32.2,
+          "buses_needed_timed_mean": 31.1,
+          "buses_needed_actual_mean": 32.8,
+          "why": {
+            "fixed": {
+              "buses_needed_mean": 31.7,
+              "peak_minute_median": "22:00",
+              "from_before_hour_mean": 4.2,
+              "from_hour_mean": 4.2,
+              "from_after_hour_mean": 23.3
+            },
+            "timed": {
+              "buses_needed_mean": 30.6,
+              "peak_minute_median": "19:35",
+              "from_before_hour_mean": 13.2,
+              "from_hour_mean": 6.3,
+              "from_after_hour_mean": 11.1
+            },
+            "actual": {
+              "buses_needed_mean": 32.4,
+              "peak_minute_median": "19:25",
+              "from_before_hour_mean": 17.3,
+              "from_hour_mean": 7.8,
+              "from_after_hour_mean": 7.4
+            }
+          }
+        }
+      }
+    }
+  },
+  "fleet": {
+    "current_measured_fixed": {
+      "route_days": 160,
+      "over_days": 0,
+      "new_over_days": 0,
+      "max_excess_buses": 0.0,
+      "new_over_excess": {
+        "le_1_bus": 0,
+        "1_to_3_buses": 0,
+        "gt_3_buses": 0
+      },
+      "new_over_by_route": {},
+      "worst": []
+    },
+    "current_measured_timed": {
+      "route_days": 160,
+      "over_days": 0,
+      "new_over_days": 0,
+      "max_excess_buses": 0.0,
+      "new_over_excess": {
+        "le_1_bus": 0,
+        "1_to_3_buses": 0,
+        "gt_3_buses": 0
+      },
+      "new_over_by_route": {},
+      "worst": []
+    },
+    "current_measured_actual": {
+      "route_days": 160,
+      "over_days": 0,
+      "new_over_days": 0,
+      "max_excess_buses": 0.0,
+      "new_over_excess": {
+        "le_1_bus": 0,
+        "1_to_3_buses": 0,
+        "gt_3_buses": 0
+      },
+      "new_over_by_route": {},
+      "worst": []
+    },
+    "fixed_plan_measured_fixed": {
+      "route_days": 160,
+      "over_days": 0,
+      "new_over_days": 0,
+      "max_excess_buses": 0.0,
+      "new_over_excess": {
+        "le_1_bus": 0,
+        "1_to_3_buses": 0,
+        "gt_3_buses": 0
+      },
+      "new_over_by_route": {},
+      "worst": []
+    },
+    "fixed_plan_measured_timed": {
+      "route_days": 160,
+      "over_days": 15,
+      "new_over_days": 15,
+      "max_excess_buses": 1.7,
+      "new_over_excess": {
+        "le_1_bus": 9,
+        "1_to_3_buses": 6,
+        "gt_3_buses": 0
+      },
+      "new_over_by_route": {
+        "271": 15
+      },
+      "worst": [
+        {
+          "date": "2026-10-30",
+          "route": "271",
+          "max_on_road": 47.7,
+          "fleet": 46
+        },
+        {
+          "date": "2026-10-23",
+          "route": "271",
+          "max_on_road": 47.6,
+          "fleet": 46
+        },
+        {
+          "date": "2026-10-02",
+          "route": "271",
+          "max_on_road": 47.4,
+          "fleet": 46
+        }
+      ]
+    },
+    "fixed_plan_measured_actual": {
+      "route_days": 160,
+      "over_days": 25,
+      "new_over_days": 25,
+      "max_excess_buses": 11.0,
+      "new_over_excess": {
+        "le_1_bus": 16,
+        "1_to_3_buses": 7,
+        "gt_3_buses": 2
+      },
+      "new_over_by_route": {
+        "150": 1,
+        "271": 17,
+        "272": 7
+      },
+      "worst": [
+        {
+          "date": "2026-10-22",
+          "route": "272",
+          "max_on_road": 52.0,
+          "fleet": 41
+        },
+        {
+          "date": "2026-10-16",
+          "route": "271",
+          "max_on_road": 49.7,
+          "fleet": 46
+        },
+        {
+          "date": "2026-10-30",
+          "route": "271",
+          "max_on_road": 49.0,
+          "fleet": 46
+        }
+      ]
+    },
+    "timed_plan_measured_timed": {
+      "route_days": 160,
+      "over_days": 0,
+      "new_over_days": 0,
+      "max_excess_buses": 0.0,
+      "new_over_excess": {
+        "le_1_bus": 0,
+        "1_to_3_buses": 0,
+        "gt_3_buses": 0
+      },
+      "new_over_by_route": {},
+      "worst": []
+    },
+    "timed_plan_measured_actual": {
+      "route_days": 160,
+      "over_days": 23,
+      "new_over_days": 23,
+      "max_excess_buses": 11.0,
+      "new_over_excess": {
+        "le_1_bus": 16,
+        "1_to_3_buses": 6,
+        "gt_3_buses": 1
+      },
+      "new_over_by_route": {
+        "150": 1,
+        "271": 7,
+        "272": 15
+      },
+      "worst": [
+        {
+          "date": "2026-10-22",
+          "route": "272",
+          "max_on_road": 52.0,
+          "fleet": 41
+        },
+        {
+          "date": "2026-10-13",
+          "route": "272",
+          "max_on_road": 43.8,
+          "fleet": 41
+        },
+        {
+          "date": "2026-10-28",
+          "route": "272",
+          "max_on_road": 43.5,
+          "fleet": 41
+        }
+      ]
+    }
+  },
+  "plans": {
+    "current": {
+      "cells": 3103,
+      "route_days": 160,
+      "overcrowded_cells": 641,
+      "overcrowded_pct": 20.66,
+      "total_trips": 24806.0,
+      "trips_vs_current_pct": 0.0,
+      "changed_cells": 0,
+      "fleet_over_days": 0,
+      "fleet_over_new_days": 0,
+      "fleet_measured_actual": {
+        "route_days": 160,
+        "over_days": 0,
+        "new_over_days": 0,
+        "max_excess_buses": 0.0,
+        "new_over_excess": {
+          "le_1_bus": 0,
+          "1_to_3_buses": 0,
+          "gt_3_buses": 0
+        },
+        "new_over_by_route": {},
+        "worst": []
+      }
+    },
+    "fixed_plan": {
+      "cells": 3103,
+      "route_days": 160,
+      "overcrowded_cells": 266,
+      "overcrowded_pct": 8.57,
+      "total_trips": 25171.0,
+      "trips_vs_current_pct": 1.47,
+      "changed_cells": 1715,
+      "fleet_over_days": 15,
+      "fleet_over_new_days": 15,
+      "fleet_measured_actual": {
+        "route_days": 160,
+        "over_days": 25,
+        "new_over_days": 25,
+        "max_excess_buses": 11.0,
+        "new_over_excess": {
+          "le_1_bus": 16,
+          "1_to_3_buses": 7,
+          "gt_3_buses": 2
+        },
+        "new_over_by_route": {
+          "150": 1,
+          "271": 17,
+          "272": 7
+        },
+        "worst": [
+          {
+            "date": "2026-10-22",
+            "route": "272",
+            "max_on_road": 52.0,
+            "fleet": 41
+          },
+          {
+            "date": "2026-10-16",
+            "route": "271",
+            "max_on_road": 49.7,
+            "fleet": 46
+          },
+          {
+            "date": "2026-10-30",
+            "route": "271",
+            "max_on_road": 49.0,
+            "fleet": 46
+          }
+        ]
+      }
+    },
+    "timed_plan": {
+      "cells": 3103,
+      "route_days": 160,
+      "overcrowded_cells": 251,
+      "overcrowded_pct": 8.09,
+      "total_trips": 25196.0,
+      "trips_vs_current_pct": 1.57,
+      "changed_cells": 1722,
+      "fleet_over_days": 0,
+      "fleet_over_new_days": 0,
+      "fleet_measured_actual": {
+        "route_days": 160,
+        "over_days": 23,
+        "new_over_days": 23,
+        "max_excess_buses": 11.0,
+        "new_over_excess": {
+          "le_1_bus": 16,
+          "1_to_3_buses": 6,
+          "gt_3_buses": 1
+        },
+        "new_over_by_route": {
+          "150": 1,
+          "271": 7,
+          "272": 15
+        },
+        "worst": [
+          {
+            "date": "2026-10-22",
+            "route": "272",
+            "max_on_road": 52.0,
+            "fleet": 41
+          },
+          {
+            "date": "2026-10-13",
+            "route": "272",
+            "max_on_road": 43.8,
+            "fleet": 41
+          },
+          {
+            "date": "2026-10-28",
+            "route": "272",
+            "max_on_road": 43.5,
+            "fleet": 41
+          }
+        ]
+      }
+    }
+  },
+  "table_latest": {
+    "asof": "2026-11-15",
+    "daytype": "weekday",
+    "routes": {
+      "143": {
+        "4": 189.3,
+        "5": 212.1,
+        "6": 232.5,
+        "7": 238.6,
+        "8": 242.1,
+        "9": 239.1,
+        "10": 233.5,
+        "11": 240.4,
+        "12": 255.2,
+        "13": 272.9,
+        "14": 283.5,
+        "15": 281.4,
+        "16": 272.4,
+        "17": 259.7,
+        "18": 241.9,
+        "19": 227.0,
+        "20": 217.7,
+        "21": 205.7,
+        "22": 207.4
+      },
+      "150": {
+        "4": 273.3,
+        "5": 291.0,
+        "6": 286.7,
+        "7": 284.4,
+        "8": 282.5,
+        "9": 284.4,
+        "10": 286.4,
+        "11": 285.5,
+        "12": 285.0,
+        "13": 292.2,
+        "14": 300.0,
+        "15": 305.2,
+        "16": 298.8,
+        "17": 286.8,
+        "18": 281.0,
+        "19": 276.0,
+        "20": 264.8,
+        "21": 254.0
+      },
+      "160": {
+        "4": 263.2,
+        "5": 276.5,
+        "6": 270.1,
+        "7": 266.1,
+        "8": 265.7,
+        "9": 266.1,
+        "10": 265.7,
+        "11": 266.5,
+        "12": 268.5,
+        "13": 268.7,
+        "14": 271.7,
+        "15": 272.6,
+        "16": 271.7,
+        "17": 268.8,
+        "18": 264.7,
+        "19": 260.2,
+        "20": 253.2,
+        "21": 237.2
+      },
+      "271": {
+        "4": 211.5,
+        "5": 229.0,
+        "6": 238.4,
+        "7": 235.7,
+        "8": 240.2,
+        "9": 240.4,
+        "10": 240.4,
+        "11": 242.6,
+        "12": 247.4,
+        "13": 251.7,
+        "14": 252.0,
+        "15": 252.3,
+        "16": 250.5,
+        "17": 244.4,
+        "18": 239.4,
+        "19": 235.0,
+        "20": 225.1,
+        "21": 211.5,
+        "22": 212.0
+      },
+      "272": {
+        "4": 157.5,
+        "5": 171.9,
+        "6": 189.5,
+        "7": 196.4,
+        "8": 193.3,
+        "9": 188.0,
+        "10": 184.0,
+        "11": 188.6,
+        "12": 194.7,
+        "13": 199.0,
+        "14": 206.7,
+        "15": 211.5,
+        "16": 213.6,
+        "17": 206.6,
+        "18": 192.0,
+        "19": 177.3,
+        "20": 168.2,
+        "21": 160.6,
+        "22": 154.5
+      }
+    }
+  },
+  "notes": [
+    "plans의 fleet_over_*는 시간대별 표(timed)로 잰 값. timed_plan은 그 표를 제약으로 풀었으므로 timed로 재면 초과 0이 당연함",
+    "fleet_measured_actual = 그날 당일 실측 한 바퀴로 다시 잰 인가대수 초과 (계획 밖 확인, PR #45 리뷰 HIGH)",
+    "새 초과(new_over) = 같은 운행시간으로 잰 현행에는 없던 초과. 현행이 이미 넘는 순간은 현행 값까지 허용 (backtest.py와 같은 기준)",
+    "과밀은 실제 승객 기준 최대 혼잡도 0.8 이상인 노선·시간 비율 (backtest.py와 같은 채점)",
+    "peak_hours의 필요 버스 수는 현행 운행횟수를 그대로 둘 때 그 시각 출발이 영향을 주는 동안의 최대 대수. why는 그 최대 순간에 도로 위 버스를 출발 시각(그 시각 전·그 시각·후)으로 나눈 평균 (운행횟수는 같고 운행시간만 다름)",
+    "accuracy의 bias = 값 − 당일 실측 평균(분). 음수면 실제보다 짧게 본 것 = 버스가 모자란 계획이 나올 수 있음",
+    "table_latest = 마지막 기준일 표의 평일 값 (문서에 인용하는 시각별 분의 출처)"
+  ]
+}
