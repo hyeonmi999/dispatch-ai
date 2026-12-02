@@ -56,6 +56,7 @@
           / 인가 {{ result.fleet.authorized_buses }}대<template v-if="result.fleet.authorized_estimated"> (추정)</template>
         </span>
         <span v-if="fleetOver" class="warn-txt">! 인가대수를 넘음</span>
+        <span v-if="runBasis" class="sm run-basis">{{ runBasis }}</span>
       </div>
       <p v-if="fleetOver" class="notice warn" role="alert">
         이 간격은 버스가 {{ fleetNeed - result.fleet.authorized_buses }}대 모자랍니다. 다른 시간대를 그대로 두면 운행할 수 없습니다.
@@ -120,6 +121,14 @@ const segments = computed(() => {
 // 필요한 버스 대수 (지금 간격에서는 지금 값)
 const fleetNeed = computed(() => (isNow.value ? result.value.fleet.buses_needed_before : result.value.fleet.buses_needed))
 const fleetOver = computed(() => result.value.fleet.authorized_buses != null && fleetNeed.value > result.value.fleet.authorized_buses)
+// 버스 대수 계산에 쓴 한 바퀴 운행시간과 출처 (표는 PC마다 있을 수도 없을 수도 있어 화면에 밝힘)
+const runBasis = computed(() => {
+  const r = result.value?.fleet?.runtime
+  if (!r) return ''
+  if (r.source === 'table') return `한 바퀴 ${r.minutes}분 · ${r.asof} 기준 최근 8주 실측 중앙값 (기본 ${r.fixed_minutes}분)`
+  if (r.source === 'table_filled') return `한 바퀴 ${r.minutes}분 · 노선 기본값 (시간대별 표에 이 시각 값 없음)`
+  return `한 바퀴 ${r.minutes}분 · 노선 기본값 (시간대별 표 없음)`
+})
 const delta = computed(() => (result.value ? after.value.max_congestion - result.value.current.max_congestion : 0))
 const deltaText = computed(() => {
   const d = Math.round(delta.value * 100) / 100
@@ -265,6 +274,7 @@ const option = computed(() => {
 .fleet { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .fleet b { font-size: 15px; font-weight: 500; }
 .fleet.over b, .warn-txt { color: var(--accent); }
+.run-basis { flex-basis: 100%; color: var(--ink3); }
 .warn-txt { font-size: 12px; font-weight: 600; }
 .seg-title { margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chart-box { position: relative; height: 150px; min-width: 0; }
