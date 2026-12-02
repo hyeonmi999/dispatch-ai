@@ -3,9 +3,45 @@
 최근 기록이 위에 있습니다. 형식과 규칙은 [README.md](README.md)를 봅니다.
 작업을 끝낼 때마다 이 줄 바로 아래에 새 기록을 추가합니다.
 
+## 2026-12-02 · PR #45 리뷰 반영 — 시간대별 운행시간을 그날 실측으로 검증, 응답에 운행시간 출처
+
+- **브랜치 / PR**: `feat/park-traffic-runtime` · PR #45 (ohjungs 변경 요청)
+- **계획서 Task**: `docs/plans/park-next.md` Task P-7 "PR #45 리뷰 반영"
+
+**한 일**
+- [HIGH] `scripts/compare_runtime.py`에 평가일 당일 실측 한 바퀴(`runtime_trip.parquet`)를 넣어 운행시간 오차와 인가대수 초과를 계획 밖 값으로 다시 잼 → `eval/results/runtime_compare_2.json` (1은 그대로)
+- [MEDIUM] 표에 칸이 없어 고정값으로 채운 시각은 권고 근거에 "실측 중앙값"이라 쓰지 않음(`RunProfile.measured`). `/simulate` `fleet.runtime`, `/optimize` `plan[].run_minutes`·`run_source`·`runtime` 추가, 시뮬레이션·최적화 화면에 한 줄. 표 없는 PC에서 `backtest.py`는 `backtest.json`을 덮지 않고 멈춤(`--fixed-runtime`이면 따로 저장). `docs/decisions.md` 인용 출처 고침
+- [LOW] `daily_trips` 끝 구간, `window.start`, parquet 읽기·자정 넘김 테스트
+
+**바뀐 것** (남이 영향받는 부분)
+- API·응답 형식: 필드 추가만 (`fleet.runtime`, `plan[].run_minutes`·`run_source`, `runtime`). 기존 필드 그대로 (`docs/contracts.md` 1·2번)
+- 화면: `WhatIfPanel.vue`·`OptimizePanel.vue`에 "한 바퀴 N분 · 출처" 한 줄
+- `BusDataset.run_profile` 반환이 `(분, 기준일)` 튜플 → `RunProfile(minutes, asof, measured)`. `[0]`·`[1]`로 읽는 코드는 그대로 동작 (PR #46 `adapter._traffic_plan`이 이렇게 읽음)
+- DB·의존성: 없음
+
+**확인한 것**
+- `pytest` 341개 통과 (새 6개. 먼저 실패하는 것 확인: 끝 구간 빠진 날·실측 표시·응답 출처·backtest 덮기·parquet 읽기 5개 실패 → 고친 뒤 통과. 자정 넘김 2개는 처음부터 통과 = 빈틈만 메움)
+- 운행시간 오차(2,940칸): MAE 고정 15.2분 / 표 5.2분, 표가 더 가까운 칸 79.1%
+- 그날 실측으로 잰 새 인가대수 초과: 고정 계획 25일 / 시간대별 계획 23일 (표로 재면 15 / 0). 23일 중 1대 이하 16일. **"시간대별 계획 0일"은 같은 표로 잰 값이었음**
+- 143번 7시 필요 버스 감소(43.0 → 36.6)는 그날 실측으로도 37.2대. 고정은 새벽 출발 버스를 230분 동안 도로 위로 세서 07:50에 가장 많음
+- 표를 다시 만들어 이전 표와 똑같음(끝 구간 빠진 날 없음). 성능 비교 다시 실행해 `backtest.json` 바뀌지 않음. 표를 없앤 채 `backtest.py` → 멈춤 확인
+- `npm run build` 성공 (메인 폴더 `node_modules`를 잠깐 연결해 빌드한 뒤 지움)
+- API 8010번 직접 호출(2026-11-18): `/simulate` 143번 14시 `runtime` = 286분·`table`·기준일 10/25. `/optimize` 4~8·14·21~23시 `runtime.asof` 10/25, 5개 노선 표 사용, `table` 38칸·`table_filled` 2칸(150·160번 22시). 160번 22시 권고 근거 "… 261분 = 노선 기본정보 고정값 (10/25 기준 … 비어 있음)". 끝난 뒤 서버 끔
+
+**확인하지 못한 것**
+- 화면을 브라우저로 직접 보지는 않음 (빌드만)
+- 인가대수 여유(상위 분위수·대수 여유)를 두면 과밀과 초과가 어떻게 바뀌는지 — 정하지 않음
+
+**다음 할 일**
+- 인가대수 여유를 둘지 성능 비교로 정하기 (계획서 남은 문제)
+
+**팀원이 알아야 할 것**
+- 오정훈: 리뷰 HIGH의 결론 — 운행시간은 표가 훨씬 정확하지만, 시간대별 계획도 그날 실측으로는 23일 인가대수를 넘음. 발표·문서에 "초과 0일"을 쓰지 말 것
+- 김주혜: A3(효과 증명)에 넣을 숫자는 `runtime_compare_2.json` (오차 15.2 → 5.2분, 당일 실측 기준 초과 25 → 23일)
+
 ## 2026-11-28 · 이슈 #42 방법 1 (Task P-7) 시간대별 운행시간으로 도로 위 버스 대수 계산
 
-- **브랜치 / PR**: `feat/park-traffic-runtime` · (PR 전)
+- **브랜치 / PR**: `feat/park-traffic-runtime` · PR #45
 - **계획서 Task**: `docs/plans/park-next.md` Task P-7 (이슈 #42 1번)
 
 **한 일**
