@@ -344,3 +344,14 @@ def test_late_departures_cross_midnight_in_bus_count(hour):
     assert on_road(trips, run, 24 * 60 + 60) > 0       # 1시에도 23시 출발 버스가 도로 위
     brute = max(math.ceil(on_road(trips, run, m) - 1e-6) for m in range(hour * 60 + 1, (hour + 1) * 60 + run[hour] + 1))
     assert peak_on_road(trips, run, hour) == brute
+
+
+def test_table_quantile_option_keeps_median_default_and_goes_up():
+    """인가대수 여유 실험용 분위수 표: 기본은 중앙값 그대로, 높은 분위수일수록 길거나 같음"""
+    trips = _trips("2026-08-01", 60, lambda d, h: 120.0 + (d.day % 10) * 3)
+    median = build_table(trips)
+    assert median.equals(build_table(trips, quantile=0.5))
+    q90 = build_table(trips, quantile=0.9)
+    merged = median.merge(q90, on=["asof", "route", "daytype", "hour"], suffixes=("_m", "_q"))
+    assert len(merged) == len(median) and (merged["minutes_q"] >= merged["minutes_m"]).all()
+    assert (merged["minutes_q"] > merged["minutes_m"]).any()
