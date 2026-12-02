@@ -1,6 +1,8 @@
 # 실시간 사고·정체 알림 (이슈 #42 방법 2, Task P-9). 외부 HTTP 없이 가짜 응답으로만 돕니다 (conftest가 topis._get을 막음)
 import datetime as dt
 import json
+import threading
+import time
 
 import httpx
 import pandas as pd
@@ -37,7 +39,7 @@ ROWS = [
     acc_row("near", 37.5509, 126.97),                                  # 경로에서 약 100m
     acc_row("far", 37.556, 126.97),                                    # 약 670m
     acc_row("far_on_link", 37.556, 126.98, link="L2"),                 # 멀어도 노선 링크 위
-    acc_row("cleared", 37.5502, 126.96, end="20261128|120000"),        # 이미 해제
+    acc_row("overdue", 37.5502, 126.96, end="20261128|120000"),        # 해제 예정 지남, 목록엔 아직 있음 → 진행 중
     acc_row("long", 37.5501, 126.985, end="20270301|000000", kind="A04", dkind="04B01"),   # 장기 공사
 ]
 
@@ -107,10 +109,12 @@ def test_route_incidents_near_link_active_and_long_term():
     incidents = traffic.clean_incidents(ROWS, {"A01": "교통사고", "01B01": "추돌사고", "A04": "공사"})
     xy = traffic.path_xy(GEO["path"])
     now_items, long_items = traffic.route_incidents(incidents, GEO, xy, {"L1", "L2"}, NOW)
-    assert [i["acc_id"] for i in now_items] == ["near", "far_on_link"]      # 가까운 순, far·cleared 빠짐
-    assert now_items[0]["distance_m"] == pytest.approx(100, abs=10)
-    assert now_items[0]["near_stop"] == {"seq": 2, "name": "가운데"}
-    assert now_items[0]["dtype_name"] == "추돌사고"
+    assert [i["acc_id"] for i in now_items] == ["overdue", "near", "far_on_link"]      # 가까운 순, far 빠짐
+    assert [i["overdue"] for i in now_items] == [True, False, False]
+    near = now_items[1]
+    assert near["distance_m"] == pytest.approx(100, abs=10)
+    assert near["near_stop"] == {"seq": 2, "name": "가운데"}
+    assert near["dtype_name"] == "추돌사고"
     assert [i["acc_id"] for i in long_items] == ["long"] and long_items[0]["long_term"]
 
 
@@ -159,13 +163,15 @@ def test_slow_warning_is_15_percent_of_usual_run():
 # ==================================================
 
 class FakeClient(topis.TopisClient):
-    def __init__(self, link_seconds):
+    def __init__(self, link_seconds, delays=None):
         super().__init__(key=SECRET)
         self.link_seconds = link_seconds
+        self.delays = delays or {}       # {서비스 또는 링크: 초} 느린 응답 흉내
         self.calls = []
 
     def call(self, service, start, end, *args):
         self.calls.append(service)
+        time.sleep(self.delays.get(args[0] if args else service, 0))
         if service == "AccInfo":
             return ROWS, len(ROWS)
         if service == "AccMainCode":
@@ -198,7 +204,7 @@ def test_live_builds_alert_saves_snapshot_and_replays(alerts):
     live = alerts.live(["T"])
     route = live["routes"][0]
     assert live["source"] == "live" and live["needs_review"] is True
-    assert [i["acc_id"] for i in route["incidents"]] == ["near", "far_on_link"]
+    assert [i["acc_id"] for i in route["incidents"]] == ["overdue", "near", "far_on_link"]
     assert route["traffic"]["extra_minutes"] == pytest.approx(14.0, abs=0.1)
     assert route["traffic"]["fleet_short"] is True
     assert any("인가대수 부족 가능" in m for m in route["messages"])
@@ -355,3 +361,86 @@ def test_slow_links_only_below_two_thirds_and_most_delay_first():
     out = traffic.slow_links(links, live, usual)
     assert [(s["link_id"], s["road_name"], s["extra_seconds"]) for s in out] == [("a", "가로", 420), ("b", "나로", 210)]
     assert out[0]["live_kmh"] == 6.0 and out[0]["usual_kmh"] == 20.0
+
+# ==================================================
+# 7. PR #46 리뷰: 해제 예정 시각·빈 시각·잘못된 값
+# ==================================================
+
+def test_overdue_incident_still_listed_is_kept_and_flagged():
+    # 해제 예정 12:00이 지났는데(지금 14:00) TOPIS 목록에 아직 있으면 진행 중으로 보고 "해제 예정 지남" 표시
+    rows = [acc_row("late", 37.5501, 126.96, end="20261128|120000")]
+    xy = traffic.path_xy(GEO["path"])
+    now_items, _ = traffic.route_incidents(traffic.clean_incidents(rows), GEO, xy, set(), NOW)
+    assert [i["acc_id"] for i in now_items] == ["late"]
+    assert now_items[0]["overdue"] is True and now_items[0]["clear_time_unknown"] is False
+
+
+def test_missing_clear_time_means_end_of_that_day_not_midnight():
+    # 해제 날짜는 오늘인데 시각이 비면 0시에 끝난 것이 아니라 그날 끝까지로 봄 (시각 모름 표시)
+    item = traffic.clean_incidents([acc_row("no_time", 37.5501, 126.96, end="20261128|")])[0]
+    assert item["expected_clear"] == "2026-11-28T23:59:59+09:00" and item["clear_time_unknown"] is True
+    xy = traffic.path_xy(GEO["path"])
+    now_items, _ = traffic.route_incidents([item], GEO, xy, set(), NOW)
+    assert [i["acc_id"] for i in now_items] == ["no_time"] and now_items[0]["overdue"] is False
+    # 발생 시각이 비면 그날 0시 (이미 발생한 것으로 봄)
+    started = traffic.clean_incidents([acc_row("s", 37.55, 126.97, start="20261128|")])[0]
+    assert started["start"] == "2026-11-28T00:00:00+09:00"
+
+
+def test_not_yet_started_incident_is_skipped():
+    rows = [acc_row("later", 37.5501, 126.96, start="20261128|1500")]
+    xy = traffic.path_xy(GEO["path"])
+    assert traffic.route_incidents(traffic.clean_incidents(rows), GEO, xy, set(), NOW) == ([], [])
+
+
+def test_bad_coordinates_are_dropped_not_matched_to_every_route():
+    good = acc_row("good", 37.5501, 126.96)
+    rows = [good, {**good, "acc_id": "nan", "grs80tm_x": "nan"}, {**good, "acc_id": "inf", "grs80tm_y": "inf"},
+            {**good, "acc_id": "text", "grs80tm_x": "abc"}]
+    assert [i["acc_id"] for i in traffic.clean_incidents(rows)] == ["good"]
+
+
+def test_parse_non_numeric_total_count_falls_back_to_row_count():
+    xml = ("<AccInfo><list_total_count>abc</list_total_count><RESULT><CODE>INFO-000</CODE></RESULT>"
+           "<row><acc_id>1</acc_id></row><row><acc_id>2</acc_id></row></AccInfo>")
+    rows, total = topis.parse("AccInfo", xml)
+    assert [r["acc_id"] for r in rows] == ["1", "2"] and total == 2
+
+
+def test_live_runs_one_fetch_at_a_time(alerts):
+    # "다시 받기"를 연달아 눌러도 수집은 하나만 돌고, 뒤 요청은 그 결과를 다시 씀 (리뷰 MEDIUM 1)
+    alerts.client.delays = {"AccInfo": 0.3}
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(alerts.live(["T"]))) for _ in range(3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert alerts.client.calls.count("AccInfo") == 1
+    assert len({r["snapshot"] for r in results}) == 1
+
+
+def test_fetch_stops_waiting_at_deadline_and_uses_received_links(alerts):
+    # 링크 하나가 느려도 전체 기한에서 끊고 받은 것만으로 계산 (받은 비율이 낮으면 추가 시간은 없음)
+    alerts.deadline = 0.5
+    alerts.client.delays = {"L2": 2.0}
+    started = time.monotonic()
+    result = alerts.live(["T"])
+    assert time.monotonic() - started < 1.5
+    assert result["routes"][0]["traffic"]["extra_minutes"] is None
+    assert any("기한 0.5초" in w and "1개" in w for w in result["warnings"])
+
+
+def test_mask_hides_key_anywhere_in_url():
+    url = "http://example.org/api/" + SECRET + "/xml/AccInfo/1/5/"
+    assert SECRET not in topis.mask(url, SECRET) and "***" in topis.mask(url, SECRET)
+    assert SECRET not in topis.mask("http://openapi.seoul.go.kr:8088/" + SECRET + "/xml/", None)
+
+
+def test_timeout_error_has_no_cause_with_key(monkeypatch):
+    def boom(url, timeout):
+        raise httpx.ConnectError("fail " + url)
+    monkeypatch.setattr(topis, "_get", boom)
+    with pytest.raises(topis.TopisError) as e:
+        topis.TopisClient(key=SECRET).call("AccInfo", 1, 5)
+    assert e.value.__cause__ is None and e.value.__suppress_context__ is True and SECRET not in str(e.value)
