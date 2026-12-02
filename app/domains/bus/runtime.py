@@ -58,6 +58,8 @@ def daily_trips(segments: pd.DataFrame, route_col: str = "노선명") -> pd.Data
 
     그날 구간 행이 몇 개 빠졌으면(150번은 약 4일에 1일 1~4개) 그 구간은 앞 날짜 중 가장 가까운 날의
     같은 순서 구간 하루 평균으로 채우고 '채운 구간'으로 셉니다. 앞 날짜에도 없으면 그날은 뺍니다.
+    마지막 구간은 그날까지 본 가장 큰 순서로 잡습니다. 끝 구간 행이 빠진 날도 한 바퀴를 짧게 재지 않게
+    (2026-05-04 ~ 11-15 실데이터에서는 그런 날이 없었음, PR #45 리뷰).
     """
     rows = []
     for route, r in segments.groupby(route_col, sort=True):
@@ -65,9 +67,10 @@ def daily_trips(segments: pd.DataFrame, route_col: str = "노선명") -> pd.Data
         daily_by_seq = r.pivot_table(index="기준_날짜", columns="출발_정류장_순서", values="운행시간", aggfunc="first")
         daily_by_seq = daily_by_seq.where(daily_by_seq > 0).sort_index()
         earlier = daily_by_seq.ffill().shift(1)
+        last_seq = r.groupby("기준_날짜")["출발_정류장_순서"].max().sort_index().cummax()   # 그날까지의 값만
         for date, g in r.groupby("기준_날짜", sort=True):
             g = g.drop_duplicates("출발_정류장_순서").set_index("출발_정류장_순서")
-            last = int(g.index.max())
+            last = int(last_seq.loc[date])
             seqs = np.arange(1, last + 1)
             seconds = g.reindex(seqs)[HOUR_COLS].to_numpy(dtype=float)
             daily = g.reindex(seqs)["운행시간"].to_numpy(dtype=float)

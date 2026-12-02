@@ -12,7 +12,8 @@
      평가 구간을 한 번 더 본 결과이므로 보고서에는 그 사실과 함께 적습니다.
 
 출력
-  eval/results/backtest.json                       비교표와 가중치 선택 과정 (실데이터일 때만)
+  eval/results/backtest.json                       비교표와 가중치 선택 과정 (실데이터일 때만, 대시보드가 읽음)
+                                                   운행시간 표가 없으면 멈춤. --fixed-runtime 이면 backtest_fixed_runtime.json
   data/processed/experiment/backtest/cells.parquet 노선·날짜·시간별 운행횟수와 실제 혼잡도 (방식별)
 
 사용
@@ -33,19 +34,18 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 
 from app.config import (  # noqa: E402
-    BACKTEST_RESULT_PATH, BUS_OPT_WEIGHTS, BUS_RUNTIME_LAG_DAYS, BUS_RUNTIME_WEEKS, BUS_TUNE_END, CONGESTION_HIGH, MODELS_DIR,
+    BUS_OPT_WEIGHTS, BUS_RUNTIME_LAG_DAYS, BUS_RUNTIME_WEEKS, BUS_TUNE_END, CONGESTION_HIGH, MODELS_DIR,
     PROCESSED_DIR,
 )
 from app.domains.bus.advisor import BusAdvisor  # noqa: E402
 from app.domains.bus.backtest import (  # noqa: E402
-    ALL_HOURS, METHOD_LABELS, actual_peaks, current_plan, decide, fleet_check, score_cells, summarize,
+    ALL_HOURS, METHOD_LABELS, actual_peaks, current_plan, decide, fleet_check, result_path, score_cells, summarize,
 )
 from app.domains.bus.calibration import load_ratios  # noqa: E402
 from app.domains.bus.data import BusDataset  # noqa: E402
 from app.domains.bus.forecaster import BusForecaster  # noqa: E402
 from app.domains.bus.optimizer import collect_inputs, solve_cpsat  # noqa: E402
 
-RESULT_PATH = BACKTEST_RESULT_PATH          # 대시보드(GET /api/bus/backtest)가 읽는 파일
 DETAIL_DIR = PROCESSED_DIR / "experiment" / "backtest"
 GRID = [{"overload": a, "trips": 1, "change": c} for a, c in itertools.product([5, 10, 20], [0, 1, 2])]
 # 참고 행: 바꾸는 비용을 0으로 두어 필요 없는 운행은 줄이는 설정 (정수계획만 가능, 그리디는 늘리기만 함)
@@ -91,9 +91,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["real", "sample"], default=None)
     parser.add_argument("--tune-end", default=None, help="튜닝 구간 마지막 날 (YYYY-MM-DD)")
+    parser.add_argument("--fixed-runtime", action="store_true",
+                        help="운행시간 표 없이 고정 운행시간으로 돌림 (backtest.json 대신 backtest_fixed_runtime.json에 저장)")
     args = parser.parse_args()
 
     dataset = BusDataset(args.mode)
+    out_path = result_path(dataset.runtime_table is not None, args.fixed_runtime) if dataset.mode == "real" else None
     forecaster = BusForecaster(dataset)
     if not forecaster.load():
         raise SystemExit(f"학습된 모델이 없습니다. 먼저 실행: python scripts/train_bus.py --mode {dataset.mode}")
@@ -191,9 +194,9 @@ def main():
                 "튜닝 구간 점수(weights_grid)는 가중치를 고르는 데만 쓰고 발표에는 쓰지 않음",
             ],
         }
-        RESULT_PATH.parent.mkdir(parents=True, exist_ok=True)
-        RESULT_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"비교표 저장: {RESULT_PATH.relative_to(ROOT)}")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"비교표 저장: {out_path.relative_to(ROOT)}")
     print(f"전체 {time.perf_counter() - started:.0f}초")
 
 

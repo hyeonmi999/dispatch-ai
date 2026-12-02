@@ -45,7 +45,9 @@ from app.config import (
 from app.core.domain import InvalidRequest
 from app.domains.bus.advisor import BusAdvisor, congestion_level
 from app.domains.bus.calibration import ratio_for
-from app.domains.bus.fleet import HOURS_PER_DAY, checkpoints as _checkpoints, minutes_on_road as _minutes_on_road, on_road as _on_road
+from app.domains.bus.fleet import (
+    HOURS_PER_DAY, checkpoints as _checkpoints, minutes_on_road as _minutes_on_road, on_road as _on_road, run_at,
+)
 
 LOAD_SCALE = 100       # 승객 수를 정수로 다루려고 1/100명 단위로 바꿈
 WEIGHT_SCALE = 10      # 가중치는 소수 첫째 자리까지
@@ -98,14 +100,14 @@ def collect_inputs(advisor: BusAdvisor, table: dict, routes: list[str], date, ho
     out = {"routes": {}, "skipped": [], "daytype": None, "is_forecast": False, "date": pd.Timestamp(date).normalize()}
     for route in routes:
         current = [0] * HOURS_PER_DAY
-        cells, info, run = {}, None, None
+        cells, info, run, profile = {}, None, None, None
         for hour in range(HOURS_PER_DAY):
             try:
                 state = advisor.hour_state(route, date, hour)
             except ValueError:
                 continue                              # 운행이 없는 시간대
             current[hour] = max(1, round(state["cur_trips"]))
-            info, run = state["info"], state.get("run")
+            info, run, profile = state["info"], state.get("run"), state.get("run_profile")
             out["daytype"], out["is_forecast"] = state["day"]["daytype"], state["day"]["is_future"]
             if hour not in hours:
                 continue
@@ -135,6 +137,10 @@ def collect_inputs(advisor: BusAdvisor, table: dict, routes: list[str], date, ho
             "fleet_estimated": bool(info.get("buses_estimated", False)),
             # 정수(노선 기본정보 고정값) 또는 출발 시각별 24칸 (이슈 #42 표가 있을 때). fleet.py가 둘 다 받음
             "run_minutes": run or int(round(float(info.get("run_minutes") or 0))),
+            # 시각별 운행시간 출처 (응답에 남김. 표는 커밋 제외라 PC마다 다를 수 있음, PR #45 리뷰)
+            "run_source": ([("table" if m else "table_filled") for m in profile.measured] if profile
+                           else ["fixed"] * HOURS_PER_DAY),
+            "run_asof": f"{profile.asof:%Y-%m-%d}" if profile else None,
         }
     return out
 
@@ -280,6 +286,8 @@ def build_result(inputs: dict, plan: dict, weights: dict, method: str, status: s
                 "upper_congestion_after": round(upper_after, 3),
                 "level_after": congestion_level(upper_after),
                 "limited_by": limited_by,
+                "run_minutes": int(run_at(r["run_minutes"], hour)),
+                "run_source": r.get("run_source", ["fixed"] * HOURS_PER_DAY)[hour],
             })
 
     def crowded(key: str) -> int:
@@ -305,6 +313,10 @@ def build_result(inputs: dict, plan: dict, weights: dict, method: str, status: s
             "total_trips_after": sum(item["recommended_trips"] for item in items),
         },
         "binding": binding,
+        "runtime": {
+            "asof": next((r["run_asof"] for r in inputs["routes"].values() if r.get("run_asof")), None),
+            "routes_with_table": sorted(route for route, r in inputs["routes"].items() if r.get("run_asof")),
+        },
         "skipped": inputs["skipped"],
         "assumption": ASSUMPTION,
         "cut_notice": CUT_NOTICE if any(item["change"] < 0 for item in items) else None,
