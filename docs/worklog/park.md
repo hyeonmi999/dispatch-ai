@@ -3,6 +3,28 @@
 최근 기록이 위에 있습니다. 형식과 규칙은 [README.md](README.md)를 봅니다.
 작업을 끝낼 때마다 이 줄 바로 아래에 새 기록을 추가합니다.
 
+## 2026-12-02 · PR #46 리뷰 반영 — 실시간 수집 잠금·기한, 해제 예정 시각, v-html 없앰
+
+- **브랜치 / PR**: `feat/park-traffic-alert` · PR #46 (ohjungs APPROVED, MEDIUM 3 · LOW 4)
+- **계획서 Task**: `docs/plans/park-next.md` Task P-9
+
+**한 일**
+- #45 리뷰 반영분(af65d2e) 위로 합침. `_traffic_plan`은 `RunProfile`의 이름 있는 값으로 읽고, 표에 실측이 없는 시간대는 근거 문장에 "고정 운행시간"으로 적음
+- 실시간 수집: 잠금으로 한 번에 하나(겹친 요청은 끝난 결과를 씀), 전체 기한 30초(`TOPIS_FETCH_DEADLINE`)
+- 돌발 시각: 해제 예정이 지나도 TOPIS 목록에 있으면 진행 중 + `overdue`, 해제 시각이 비면 그날 끝 + `clear_time_unknown`. 좌표 `nan`·`inf`·숫자 아님은 버림, `list_total_count`가 숫자가 아니면 받은 행 수
+- 키 가리기: `mask(url, key)`로 키 문자열 자체를 지움, httpx 예외는 `from None`으로 끊음
+- 화면: `v-html` 없앰(`traffic.js` 정의 한 곳 + `IncidentIcon.vue`), 기준값은 응답 `criteria`, 늦게 온 응답 무시, "해제 예정 지남"·"시각 미정" 표시
+
+**바뀐 것** (남이 영향받는 부분)
+- API: 2-4절 응답에 `criteria`, 돌발에 `overdue`·`clear_time_unknown` (기존 필드 그대로). 해제 예정이 지난 돌발이 이제 목록에 남음
+- 설정: `TOPIS_FETCH_DEADLINE`·`TOPIS_LINK_MAX_ANGLE`·`TOPIS_BAND_TIERS` (`app/config.py`, `.env` 변수 아님)
+- 화면 테스트: `npm run test:api`가 `tests/traffic.test.mjs`도 돌림
+
+**확인한 것**
+- `pytest` 374개 (새 테스트 9개: 해제 예정 지남·빈 해제 시각·아직 시작 전·잘못된 좌표·숫자 아닌 개수·수집 잠금·기한·키 가리기·예외 원인 없음), `npm run build`, `npm run test:api` 9개
+- API 8011번(실제 키): 동시 3번 실시간 호출 → 수집 1번(6.5초, 기록 1개 늘어남, 세 응답 같은 기록 이름). 18:29 기록 다시 보기 → `criteria` 값·⅔ 아래 31곳·272번 +30분 그대로
+- 화면 5175번: 돌발 그림 4곳(실시간 표시 상자·범례·카드·지도 표식)이 같은 정의로 그려짐, 확인용 기록(해제 예정 18:00으로 바꾼 것 + 시각 빈 것)에서 "해제 예정 지남"·"11/28 (시각 미정)", 실시간을 받는 중(약 6.5초)에 기록 다시 보기로 바꿔도 늦게 온 실시간이 덮지 않음, 콘솔 오류 없음. 확인용 기록은 지움
+
 ## 2026-12-02 · PR #45 리뷰 반영 — 시간대별 운행시간을 그날 실측으로 검증, 응답에 운행시간 출처
 
 - **브랜치 / PR**: `feat/park-traffic-runtime` · PR #45 (ohjungs 변경 요청)

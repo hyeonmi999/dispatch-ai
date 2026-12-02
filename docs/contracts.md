@@ -145,7 +145,8 @@ GET /api/bus/traffic/alerts?mode=replay&snapshot=20261128_140000
        "routes": [{"route": "143",
                    "incidents": [{"acc_id": "1112960", "type": "A01", "type_name": "교통사고", "dtype_name": "추돌사고",
                                   "info": "…", "start": "2026-11-28T13:57:00+09:00", "expected_clear": "2026-11-28T18:00:00+09:00",
-                                  "lat": 37.5, "lng": 127.0, "distance_m": 40, "near_stop": {"seq": 31, "name": "…"}, "long_term": false}],
+                                  "lat": 37.5, "lng": 127.0, "distance_m": 40, "near_stop": {"seq": 31, "name": "…"}, "long_term": false,
+                                  "clear_time_unknown": false, "overdue": false}],
                    "long_term": [...incidents와 같은 모양, 해제 예정이 7일보다 먼 것],
                    "traffic": {"hour": 14, "links_total": 120, "links_used": 110, "coverage": 0.93,
                                "live_minutes": 186.0, "usual_minutes": 141.0, "extra_minutes": 45.0,
@@ -156,7 +157,9 @@ GET /api/bus/traffic/alerts?mode=replay&snapshot=20261128_140000
                                    "live_kmh": 7.3, "usual_kmh": 16.5, "extra_seconds": 153}],
                    "messages": ["143번 경로에 추돌사고, 31번째 정류장(…) 근처", "평소보다 한 바퀴 약 45분 더 걸릴 수 있음 (차량 소통 기준)",
                                 "도로 위 버스 53대 필요 > 인가대수 50대 → 인가대수 부족 가능", "배차는 바꾸지 않았습니다. 담당자 검토 필요"]}],
-       "warnings": [], "ready": {"route_links": true, "link_speed": true, "route_segments": true, "api_key": true}, "needs_review": true}
+       "warnings": [], "ready": {"route_links": true, "link_speed": true, "route_segments": true, "api_key": true},
+       "criteria": {"warn_ratio": 0.15, "acc_near_m": 150, "slow_ratio": 0.67, "band_tiers": [0.85, 0.67, 0.5]},
+       "needs_review": true}
 
 GET /api/bus/traffic/snapshots?limit=50
 응답: {"items": [{"name": "20261128_140000", "fetched_at": "2026-11-28T14:00:00+09:00", "incidents": 212, "links": 480}]}
@@ -164,7 +167,9 @@ GET /api/bus/traffic/snapshots?limit=50
 
 - **배차는 바꾸지 않습니다.** 알림만 하고 `needs_review: true`. 3주 앞 계획(최적화·권고)에는 들어가지 않습니다.
 - `mode=live`: TOPIS(서울 열린데이터광장)에서 받음. 5분(`TOPIS_CACHE_SECONDS`) 안에는 직전 결과를 다시 쓰고, 받을 때마다 기록(`snapshot`)을 남깁니다. `mode=replay`: 받아 둔 기록을 읽음(`snapshot`이 없으면 가장 최근). 키가 없어도 됩니다. 화면은 `source: "replay"`이면 "지금 상황 아님"을 표시합니다.
-- `incidents`: 진행 중(발생 ≤ 받은 시각 ≤ 해제 예정)이고 경로에서 150m(`TOPIS_ACC_NEAR_M`) 안이거나 노선 링크 위인 돌발, 가까운 순.
+- `incidents`: 진행 중이고 경로에서 150m(`TOPIS_ACC_NEAR_M`) 안이거나 노선 링크 위인 돌발, 가까운 순. **진행 중 = 이미 발생했고 TOPIS 목록(`AccInfo`)에 있음** (2026-12-02, PR #46 리뷰): 해제 예정 시각은 예정이라 지나도 목록에 있으면 남기고 `overdue: true`(화면 "해제 예정 지남"). TOPIS가 해제 시각을 비우면 그날 23:59:59로 두고 `clear_time_unknown: true`(예전에는 0시로 읽어 이미 끝난 것으로 처리됨). 발생 시각이 비면 그날 0시. 좌표가 숫자가 아니거나 `nan`·`inf`인 돌발은 버림.
+- `criteria` (2026-12-02): 화면이 쓰는 기준값을 `app/config.py`에서 그대로 보냄 — 경고 비율 `warn_ratio`, 경로 거리 `acc_near_m`, 많이 느린 도로 `slow_ratio`, 지도 띠 단계 `band_tiers`. 화면은 이 값으로 그리고 숫자를 따로 두지 않습니다.
+- 수집 (2026-12-02): 실시간 수집은 한 번에 하나(겹친 요청은 끝난 결과를 다시 씀). 전체 기한 30초(`TOPIS_FETCH_DEADLINE`)를 넘으면 남은 링크는 빼고 계산하고 `warnings`에 개수를 적음 (받은 비율이 70% 아래면 `extra_minutes: null`).
 - `traffic`: 노선 ↔ 링크 표·평소 링크 속도 표가 없으면 `null`(`warnings`에 이유). `extra_minutes` = 받은 링크의 (지금 − 평소) 차량 통행시간 합, 0 이상. 링크 길이의 70%(`TOPIS_MIN_COVERAGE`) 미만만 받았으면 `null`. `usual_run`은 지금 계획이 가정한 P-7 시간대별 한 바퀴(없으면 고정 운행시간). "평소보다 한 바퀴 약 N분 더" 문장은 `extra_minutes`가 `usual_run`의 15%(`TOPIS_EXTRA_WARN_RATIO`) 이상일 때만. `fleet_short`는 추가 시간을 더한 도로 위 버스 대수가 인가대수를 넘을 때 `true`.
 - `segments` (2026-11-28 추가, 지도 도로 교통 띠): 정류장 구간(`/routes/{route}/geometry`의 `segments[].seq`, 상·하행 모두)마다 `ratio` = 지금 차량 속도 ÷ 평소 같은 요일유형·시간대 속도. 그 구간에 걸친 링크 길이(× 구간 비율)로 가중하고, 지금·평소 값을 모두 받은 링크 길이가 50m(`TOPIS_SEGMENT_MIN_M`) 미만인 구간은 빠집니다. 링크 ↔ 구간 표(`route_link_segments.parquet`, `scripts/build_topis_links.sh`)가 없으면 빈 목록이고 `warnings`에 이유. 화면은 0.85·0.67·0.5 아래를 노랑·주황·빨강 띠로 그리고, 상·하행 중 더 느린 쪽을 씁니다.
 - `slow_links` (2026-11-28 추가): 지금 속도가 평소의 ⅔(`TOPIS_SLOW_RATIO`) 아래인 노선 링크, 평소보다 더 걸리는 초(`extra_seconds`)가 큰 순으로 최대 5개(`TOPIS_SLOW_LINKS_TOP`). 표가 없으면 빈 목록.
