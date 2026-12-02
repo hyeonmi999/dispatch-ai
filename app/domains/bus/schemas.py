@@ -171,12 +171,24 @@ class BusIntervalBounds(BaseModel):
     max_interval: float
 
 
+RUN_SOURCE_DESC = ("운행시간 출처. table: 출발 시각별 운행시간 표의 실측 중앙값 / "
+                   "table_filled: 표는 있으나 이 시각 칸이 비어 노선 기본정보 고정값 / fixed: 표 없음, 노선 기본정보 고정값")
+
+
+class BusRuntimeUsed(BaseModel):
+    minutes: int = Field(..., description="이 시각 출발 버스의 한 바퀴 운행시간(분). 버스 대수 계산에 쓴 값")
+    fixed_minutes: int = Field(..., description="노선 기본정보의 고정 운행시간(분)")
+    source: str = Field(..., description=RUN_SOURCE_DESC)
+    asof: str | None = Field(None, description="쓴 운행시간 표의 기준일 (날짜 − 21일 이전). 표를 안 썼으면 null")
+
+
 class BusFleetNeed(BaseModel):
     buses_needed_before: int = Field(..., description="지금 운행에서 도로 위 버스가 가장 많은 순간의 대수")
     buses_needed: int = Field(..., description="이 시간대만 바꿨을 때의 대수 (나머지 시간대는 지금대로)")
     authorized_buses: int | None = Field(None, description="인가대수. 모르면 null")
     authorized_estimated: bool = Field(False, description="True면 원본에 없어 보완한 인가대수")
     over: bool = Field(..., description="True면 바꾼 뒤 필요한 대수가 인가대수를 넘음")
+    runtime: BusRuntimeUsed = Field(..., description="버스 대수 계산에 쓴 운행시간과 출처")
 
 
 class BusPeakSegment(BaseModel):
@@ -250,6 +262,8 @@ class BusOptimizePlanItem(BaseModel):
     upper_congestion_after: float = Field(..., description="권고 후 최대 혼잡도 (승객 수 상한 기준)")
     level_after: str = Field(..., description="권고 후 혼잡 단계 (승객 수 상한 기준)")
     limited_by: str | None = Field(None, description="과밀이 남았는데 더 늘리지 못한 이유")
+    run_minutes: int = Field(..., description="이 시각 출발 버스의 한 바퀴 운행시간(분). buses_needed 계산에 쓴 값")
+    run_source: str = Field(..., description=RUN_SOURCE_DESC)
 
 
 class BusOptimizeKpi(BaseModel):
@@ -269,6 +283,11 @@ class BusOptimizeSkipped(BaseModel):
     reason: str
 
 
+class BusOptimizeRuntime(BaseModel):
+    asof: str | None = Field(None, description="쓴 운행시간 표의 기준일 (날짜 − 21일 이전). 표가 없으면 null")
+    routes_with_table: list[str] = Field(..., description="표 값을 쓴 노선. 나머지는 노선 기본정보 고정 운행시간")
+
+
 class BusOptimizeResponse(BaseModel):
     date: str
     daytype: str
@@ -280,6 +299,7 @@ class BusOptimizeResponse(BaseModel):
     plan: list[BusOptimizePlanItem]
     kpi: BusOptimizeKpi
     binding: list[str] = Field(..., description="과밀이 남았는데 제약에 걸려 더 늘리지 못한 곳")
+    runtime: BusOptimizeRuntime = Field(..., description="버스 대수 계산에 쓴 운행시간 표")
     skipped: list[BusOptimizeSkipped] = Field(..., description="운행 데이터가 없어 뺀 노선·시간")
     assumption: str
     cut_notice: str | None = Field(None, description="감차 권고가 하나라도 있을 때의 안내")

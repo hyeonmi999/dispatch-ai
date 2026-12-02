@@ -17,7 +17,7 @@
 # 가정: 승객 수는 그대로. 배차가 잦아지면 승객이 늘어나는 효과는 근거 수치가 없어 넣지 않았습니다.
 
 from app.core.domain import InvalidRequest
-from app.domains.bus.advisor import BusAdvisor, congestion_level, departures_by_hour
+from app.domains.bus.advisor import BusAdvisor, congestion_level, departures_by_hour, runtime_source
 from app.domains.bus.fleet import peak_on_road, run_at
 
 ASSUMPTION = "그 시각에 기점을 출발하는 버스 기준. 승객 수는 그대로라고 가정 (배차가 잦아져 늘어나는 승객은 반영하지 않음)"
@@ -41,6 +41,7 @@ def fleet_need(state: dict, hour: int, new_trips: float) -> dict:
         "authorized_buses": authorized if known else None,
         "authorized_estimated": bool(info.get("buses_estimated", False)),
         "over": bool(known and after > authorized),
+        "runtime": runtime_source(state, hour),
     }
 
 

@@ -218,25 +218,129 @@ def test_optimize_same_with_flat_table_and_more_buses_with_slow_table(client, bu
     use(_service_table(adapter, date, extra=60))
     slow = adapter.optimize(body)
 
-    for key in ("plan", "kpi", "binding"):
+    without_source = lambda plan: [{k: v for k, v in i.items() if k != "run_source"} for i in plan]  # noqa: E731
+    assert without_source(flat["plan"]) == without_source(before["plan"])
+    for key in ("kpi", "binding"):
         assert flat[key] == before[key]
     need = lambda r: {(i["route"], i["hour"]): i["buses_needed"] for i in r["plan"]}  # noqa: E731
     assert all(need(slow)[k] >= v for k, v in need(before).items() if k in need(slow))
     assert any(need(slow)[k] > v for k, v in need(before).items() if k in need(slow))
 
 
-def test_profile_fills_empty_hours_with_fixed_and_shows_in_rationale(client, bus):
+def test_profile_marks_filled_hours_and_rationale_does_not_call_them_measured(client, bus):
+    """표에 그 시각 칸이 없어 고정값으로 채운 시각은 '실측 중앙값'이라고 쓰지 않음 (PR #45 리뷰 MEDIUM 2)"""
     adapter, use = bus
     meta = client.get("/api/bus/meta").json()
     date, route = meta["dates"]["max_date"], meta["routes"][0]["route"]
     table = _service_table(adapter, date, extra=30)
-    table = table[~((table["route"] == route) & (table["hour"] == 5))]
+    table = table[~((table["route"] == route) & (table["hour"] == 8))]
     use(table)
 
     daytype = adapter.advisor.analyze_day(route, date)["daytype"]
     fixed = float(adapter.dataset.route_info_for(route, daytype)["run_minutes"])
-    run, _ = adapter.dataset.run_profile(route, daytype, date, fixed)
-    assert run[5] == round(fixed) and run[8] == round(fixed + 30)
+    got = adapter.dataset.run_profile(route, daytype, date, fixed)
+    assert got.minutes[8] == round(fixed) and got.minutes[9] == round(fixed + 30)
+    assert got.measured[8] is False and got.measured[9] is True
 
-    advice = client.post("/api/bus/advise", json={"route": route, "date": date, "hour": 8, "use_llm": False}).json()
-    assert any("한 바퀴 운행시간" in line for line in advice["rationale"])
+    def rationale(hour):
+        body = {"route": route, "date": date, "hour": hour, "use_llm": False}
+        lines = client.post("/api/bus/advise", json=body).json()["rationale"]
+        return next(line for line in lines if "한 바퀴 운행시간" in line)
+
+    assert "실측 중앙값" in rationale(9)
+    filled = rationale(8)
+    assert "실측 중앙값" not in filled and "노선 기본정보" in filled
+
+
+# ==================================================
+# 5. 응답에 운행시간 출처 (PR #45 리뷰 MEDIUM 3)
+# ==================================================
+
+def test_simulate_and_optimize_report_runtime_source(client, bus):
+    adapter, use = bus
+    meta = client.get("/api/bus/meta").json()
+    date, route = meta["dates"]["max_date"], meta["routes"][0]["route"]
+    hour = 8
+    interval = client.post("/api/bus/simulate", json={"route": route, "date": date, "hour": hour, "interval": 10})
+    body = {"route": route, "date": date, "hour": hour, "interval": interval.json()["current"]["interval"]}
+
+    use(None)
+    sim = client.post("/api/bus/simulate", json=body).json()["fleet"]["runtime"]
+    opt = client.post("/api/bus/optimize", json={"date": date, "hours": [hour]}).json()
+    assert sim["source"] == "fixed" and sim["asof"] is None and sim["minutes"] == sim["fixed_minutes"]
+    assert opt["runtime"] == {"asof": None, "routes_with_table": []}
+    assert {i["run_source"] for i in opt["plan"]} == {"fixed"}
+
+    table = _service_table(adapter, date, extra=30)
+    use(table)
+    asof = f"{table['asof'].iloc[0]:%Y-%m-%d}"
+    sim = client.post("/api/bus/simulate", json=body).json()["fleet"]["runtime"]
+    opt = client.post("/api/bus/optimize", json={"date": date, "hours": [hour]}).json()
+    assert sim["source"] == "table" and sim["asof"] == asof and sim["minutes"] == sim["fixed_minutes"] + 30
+    assert opt["runtime"]["asof"] == asof and route in opt["runtime"]["routes_with_table"]
+    item = next(i for i in opt["plan"] if i["route"] == route)
+    assert item["run_source"] == "table" and item["run_minutes"] == sim["minutes"]
+
+    use(table[~((table["route"] == route) & (table["hour"] == hour))])
+    sim = client.post("/api/bus/simulate", json=body).json()["fleet"]["runtime"]
+    assert sim["source"] == "table_filled" and sim["minutes"] == sim["fixed_minutes"]
+
+
+def test_backtest_without_table_does_not_overwrite_committed_result():
+    """표 없는 PC에서 성능 비교를 돌려도 backtest.json(시간대별 결과)을 고정값 결과로 덮지 않음"""
+    from app.config import BACKTEST_RESULT_PATH
+    from app.domains.bus.backtest import result_path
+
+    assert result_path(has_runtime_table=True, fixed_runtime=False) == BACKTEST_RESULT_PATH
+    with pytest.raises(SystemExit):
+        result_path(has_runtime_table=False, fixed_runtime=False)
+    other = result_path(has_runtime_table=False, fixed_runtime=True)
+    assert other != BACKTEST_RESULT_PATH and other.parent == BACKTEST_RESULT_PATH.parent
+
+
+# ==================================================
+# 6. 빈틈 (PR #45 리뷰 LOW)
+# ==================================================
+
+def test_daily_trips_fills_missing_last_segment_from_earlier_day():
+    """그날 마지막 구간 행이 빠져도 한 바퀴를 짧게 재지 않음: 앞 날짜까지 본 가장 큰 순서까지 채움"""
+    raw = pd.concat([
+        _raw("20261005", "r1", [600.0] * 10),
+        _raw("20261006", "r1", [600.0] * 9),          # 10번(마지막) 구간 행 없음
+    ])
+    trips = daily_trips(raw)
+    day = trips[(trips["date"] == "2026-10-06") & (trips["hour"] == 8)].iloc[0]
+    assert day["minutes"] == pytest.approx(100) and day["fill"] == pytest.approx(0.1)
+
+
+def test_runtime_table_reads_real_parquet_and_ignores_broken_file(tmp_path, caplog):
+    from app.domains.bus.data import BusDataset
+    table = pd.DataFrame({"asof": [pd.Timestamp("2026-10-04")] * 24, "route": "r1", "daytype": "weekday",
+                          "hour": range(24), "minutes": [150.0 + h for h in range(24)], "days": 8})
+    table.to_parquet(tmp_path / "runtime_table.parquet", index=False)
+
+    ds = BusDataset("sample")
+    ds.dir = tmp_path
+    got = ds.run_profile("r1", "weekday", "2026-10-26", 140)
+    assert got is not None and got.asof == pd.Timestamp("2026-10-04") and got.minutes[8] == 158
+
+    (tmp_path / "runtime_table.parquet").write_bytes(b"not a parquet file")
+    broken = BusDataset("sample")
+    broken.dir = tmp_path
+    assert broken.runtime_table is None and broken.run_profile("r1", "weekday", "2026-10-26", 140) is None
+    assert "운행시간 표를 읽지 못했습니다" in caplog.text
+
+
+@pytest.mark.parametrize("hour", [22, 23])
+def test_late_departures_cross_midnight_in_bus_count(hour):
+    """22·23시 출발 버스는 자정을 넘겨 돌아옴: 자정 뒤 시각까지 확인하고, 분 단위 전수 계산과 같아야 함"""
+    import math
+    trips = [0.0] * 24
+    trips[20:24] = [6.0, 6.0, 8.0, 10.0]
+    run = [120] * 24
+    run[22], run[23] = 150, 170
+
+    assert max(checkpoints(run, [hour])) == (hour + 1) * 60 + run[hour] > 24 * 60
+    assert on_road(trips, run, 24 * 60 + 60) > 0       # 1시에도 23시 출발 버스가 도로 위
+    brute = max(math.ceil(on_road(trips, run, m) - 1e-6) for m in range(hour * 60 + 1, (hour + 1) * 60 + run[hour] + 1))
+    assert peak_on_road(trips, run, hour) == brute

@@ -107,6 +107,7 @@
             <dt>도로 위 버스 / 인가대수{{ picked.fleet_estimated ? ' (추정값)' : '' }}</dt>
             <dd class="num">{{ picked.buses_needed }} / {{ picked.fleet }}<small>대</small></dd>
             <span class="meter"><i :class="picked.buses_needed >= picked.fleet ? 'b3' : 'b0'" :style="{ width: fleetPct }"></i></span>
+            <small v-if="picked.run_minutes" class="run-basis">{{ runBasis(picked) }}</small>
           </div>
         </dl>
       </div>
@@ -202,6 +203,13 @@ const byKey = computed(() => new Map((result.value?.plan ?? []).map((i) => [`${i
 const cell = (route, h) => byKey.value.get(`${route}|${h}`)
 const picked = computed(() => cell(props.selectedRoute, props.hour) ?? null)
 const fleetPct = computed(() => (picked.value?.fleet ? `${Math.min(100, (picked.value.buses_needed / picked.value.fleet) * 100)}%` : '0%'))
+// 버스 대수 계산에 쓴 한 바퀴 운행시간과 출처 (표는 PC마다 있을 수도 없을 수도 있어 화면에 밝힘)
+function runBasis(c) {
+  const asof = result.value?.runtime?.asof
+  if (c.run_source === 'table') return `한 바퀴 ${c.run_minutes}분 · ${asof} 기준 최근 8주 실측 중앙값`
+  if (c.run_source === 'table_filled') return `한 바퀴 ${c.run_minutes}분 · 노선 기본값 (시간대별 표에 이 시각 값 없음)`
+  return `한 바퀴 ${c.run_minutes}분 · 노선 기본값 (시간대별 표 없음)`
+}
 
 const cellText = (c) => (c.change === 0 ? `${c.current_trips}` : `${c.current_trips}→${c.recommended_trips}`)
 function cellLabel(c) {
@@ -333,6 +341,7 @@ dd small { font-size: 11px; font-weight: 400; color: var(--ink3); margin-left: 3
 .kv dd { font-size: 15px; }
 .kv dd small .chip { margin-right: 2px; }
 .pick-hint { margin: 6px 0; }
+.run-basis { display: block; margin-top: 2px; font-size: 11px; color: var(--ink3); }
 .cut { margin-top: 8px; }
 .bind { margin-top: 8px; }
 .bind ul { margin: 2px 0 0; padding-left: 16px; font-size: 12px; color: var(--ink2); }

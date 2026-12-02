@@ -26,6 +26,7 @@ import pandas as pd
 from app.config import (
     BUS_CAPACITY,
     BUS_DEPARTURE_STOPS,
+    BUS_RUNTIME_MIN_DAYS,
     BUS_RUNTIME_WEEKS,
     CONGESTION_HIGH,
     CONGESTION_LEVELS,
@@ -71,6 +72,27 @@ def departures_by_hour(day: dict) -> list[float]:
     """하루 24시간의 기점 출발 횟수 (출발이 없는 시간대는 0)"""
     trips = day["hourly"].set_index("hour")["trips"]
     return [float(trips[h]) if h in trips.index and pd.notna(trips[h]) else 0.0 for h in range(HOURS_PER_DAY)]
+
+
+RUN_SOURCES = {
+    "table": "출발 시각별 운행시간 표의 실측 중앙값",
+    "table_filled": "표에 이 시각 칸이 없어 노선 기본정보 고정값",
+    "fixed": "노선 기본정보 고정값 (시간대별 표 없음)",
+}
+
+
+def runtime_source(state: dict, hour: int) -> dict:
+    """hour 시 출발 버스 대수 계산에 쓴 한 바퀴 운행시간과 그 출처 (응답·근거 문장용, PR #45 리뷰)
+
+    source: table(표의 실측 중앙값) / table_filled(표는 있으나 이 시각 칸이 비어 고정값) / fixed(표 없음)
+    asof: 쓴 표의 기준일 (표를 안 썼으면 None). 표는 커밋 제외라 PC마다 다를 수 있어 응답에 남깁니다.
+    """
+    fixed = int(round(float(state["info"].get("run_minutes") or 0)))
+    profile = state.get("run_profile")
+    if profile is None:
+        return {"minutes": fixed, "fixed_minutes": fixed, "source": "fixed", "asof": None}
+    return {"minutes": int(profile.minutes[hour]), "fixed_minutes": fixed,
+            "source": "table" if profile.measured[hour] else "table_filled", "asof": f"{profile.asof:%Y-%m-%d}"}
 
 
 def _num(x, digits=1):
@@ -199,8 +221,9 @@ class BusAdvisor(Advisor):
         return {
             "day": day, "segments": seg, "hourly": hrow, "top": top, "info": info,
             "cur_trips": cur_trips,
-            "run": run[0] if run else None,
-            "run_asof": run[1] if run else None,
+            "run": run.minutes if run else None,
+            "run_asof": run.asof if run else None,
+            "run_profile": run,
             "min_interval": float(info.get("min_interval") or 3),
             "max_interval": float(info.get("max_interval") or 20),
         }
@@ -280,10 +303,14 @@ class BusAdvisor(Advisor):
             f"현재 기점 출발 {cur_trips:.0f}회/시간 (약 {cur_interval:.1f}분 간격), 노선 기준 배차 {min_iv:.0f}~{max_iv:.0f}분",
             f"목표 혼잡도 {CONGESTION_TARGET} 기준 필요 운행 {needed}회/시간",
         ]
-        if state["run"]:
-            rationale.append(f"{hour}시 출발 버스의 한 바퀴 운행시간 약 {state['run'][hour]}분 "
+        source = runtime_source(state, hour)
+        if source["source"] == "table":
+            rationale.append(f"{hour}시 출발 버스의 한 바퀴 운행시간 약 {source['minutes']}분 "
                              f"({state['run_asof']:%m/%d}까지 최근 {BUS_RUNTIME_WEEKS}주 같은 요일유형 실측 중앙값, "
                              f"노선 기본정보 {run_minutes:.0f}분) → 필요 버스 대수에 반영")
+        elif source["source"] == "table_filled":
+            rationale.append(f"{hour}시 출발 버스의 한 바퀴 운행시간 {source['minutes']}분 = 노선 기본정보 고정값 "
+                             f"({state['run_asof']:%m/%d} 기준 운행시간 표에 이 시각 실측이 {BUS_RUNTIME_MIN_DAYS}일보다 적어 비어 있음)")
         if limited_by == "인가대수":
             rationale.append(f"필요한 만큼 늘리면 버스가 인가대수({authorized}대)를 넘어, 그 안에서 가능한 만큼만 권고"
                              if action == "increase" else

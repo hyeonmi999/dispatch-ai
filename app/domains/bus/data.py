@@ -19,6 +19,7 @@ import json
 import logging
 from functools import cached_property
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -47,12 +48,19 @@ def wide_to_long(df: pd.DataFrame, columns: list[str], id_cols: dict[str, str], 
     return pd.DataFrame(out)
 
 
+class RunProfile(NamedTuple):
+    """한 날짜·노선·요일유형에 쓸 기점 출발 시각별 한 바퀴 운행시간"""
+    minutes: list[int]          # 24칸 (분)
+    asof: pd.Timestamp          # 쓴 표의 기준일 (≤ 날짜 − 21일)
+    measured: list[bool]        # 칸마다 True = 표의 실측 중앙값, False = 표에 칸이 없어 노선 기본정보 고정값으로 채움
+
+
 class BusDataset:
     def __init__(self, mode: str | None = None):
         self.mode = mode or resolve_data_mode()
         self.dir: Path = INTERIM_DIR if self.mode == "real" else SAMPLE_DIR
         self.routes = BUS_ROUTES if self.mode == "real" else BUS_SAMPLE_ROUTES
-        self._run_profiles: dict[tuple, list[int]] = {}
+        self._run_profiles: dict[tuple, RunProfile | None] = {}
 
     def exists(self) -> bool:
         return all((self.dir / f).exists() for f in ["boarding.parquet", "dispatch.parquet", "weather.parquet"])
@@ -227,10 +235,11 @@ class BusDataset:
             logger.warning("운행시간 표를 읽지 못했습니다 (%s): %s", path, e)
             return None
 
-    def run_profile(self, route: str, daytype: str, date, fixed) -> tuple[list[int], pd.Timestamp] | None:
-        """date의 계획에 쓸 기점 출발 시각별 한 바퀴 운행시간(분, 24칸)과 그 표의 기준일
+    def run_profile(self, route: str, daytype: str, date, fixed) -> RunProfile | None:
+        """date의 계획에 쓸 기점 출발 시각별 한 바퀴 운행시간(분, 24칸)과 그 표의 기준일, 칸별 실측 여부
 
-        기준일 ≤ date − 21일인 표만 씁니다(예측 시점 규칙). 빈 칸은 fixed(노선 기본정보 운행시간)로 채웁니다.
+        기준일 ≤ date − 21일인 표만 씁니다(예측 시점 규칙). 빈 칸은 fixed(노선 기본정보 운행시간)로 채우고
+        measured에 False로 표시합니다 (근거 문장·응답에서 실측이라고 쓰지 않게).
         표·맞는 기준일·그 노선의 값이 없거나 fixed를 모르면 None → 부르는 쪽이 지금처럼 고정 운행시간을 씀.
         """
         table = self.runtime_table
@@ -241,7 +250,8 @@ class BusDataset:
         key = (route, daytype, asof, fixed)
         if key not in self._run_profiles:
             values = runtime.profile(table, route, daytype, asof)
-            self._run_profiles[key] = (None if all(v is None for v in values)
-                                       else [int(round(v if v is not None else fixed)) for v in values])
-        minutes = self._run_profiles[key]
-        return (minutes, asof) if minutes is not None else None
+            self._run_profiles[key] = (
+                None if all(v is None for v in values)
+                else RunProfile(minutes=[int(round(v if v is not None else fixed)) for v in values], asof=asof,
+                                measured=[v is not None for v in values]))
+        return self._run_profiles[key]
