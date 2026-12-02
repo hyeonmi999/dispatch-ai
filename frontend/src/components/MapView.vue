@@ -5,17 +5,22 @@
     <span><i class="chip b1"></i>보통 ~0.80</span>
     <span><i class="chip b2"></i>혼잡 ~1.00</span>
     <span><i class="chip b3"></i>매우혼잡 1.00~</span>
-    <span><i class="lg-dot"></i>혼잡 지점 0.8~</span>
+    <span title="테두리 = 노선색 (여러 노선이면 나눠 칠함), 숫자 = 묶인 혼잡 구간 수, 깜빡임 = 노선마다 가장 혼잡한 곳">
+      <i class="lg-ring" aria-hidden="true"></i>혼잡 지점 0.8~ <small>테두리 노선색 · 숫자 = 묶인 구간 수</small>
+    </span>
   </div>
 </template>
 
 <script setup>
-// 서울 지도 위 노선도: 정류장 구간마다 혼잡도 색, 혼잡 구간은 점 깜빡임
+// 서울 지도 위 노선도 (이슈 #47 채택안: 혼잡 지점 B안 + 노선 ② 나란한 줄)
+// - 노선: 같은 도로를 함께 지나는 노선은 지하철 노선도처럼 나란한 줄로 붙여 그림 (routeLanes.js). 줄마다 정류장 구간 혼잡도 색
+// - 혼잡 지점: 혼잡도 0.8 이상 구간을 노선마다 이어진 것끼리 묶어 점 하나 + 묶인 구간 수. 테두리는 노선색
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import L from 'leaflet'
-import { fmtCongestion, levelColor } from '../api'
+import { fmtCongestion, HOT_CONGESTION, levelColor } from '../api'
 import { busSvg } from '../busIcon'
 import { routeShape } from '../routeShape'
+import { createRouteLanes } from '../routeLanes'
 import { isNight, palette } from '../theme'
 
 const props = defineProps({
@@ -35,6 +40,16 @@ let tagLayer = null
 let guideLayer = null
 let fitted = false
 
+// ---- 설정값 ----
+const CASING = '#18181B' // 노선 테두리 (주간·야간 모두 검정: 띠 바깥 테두리 하나로 묶여 보이게)
+const DIM_LINE = 0.55 // 다른 노선을 골랐을 때 흐린 노선의 색 비율 (바탕색과 섞음)
+const DIM_CASING = 0.45
+const HOT_MERGE_PX = 14 // 혼잡 점끼리 화면에서 이 거리 안이면 한 점으로 (점 지름)
+const HOT_SPAN_PX = 70 // 혼잡 묶음 점 하나가 맡는 화면 반경 (확대하면 긴 묶음이 여러 점으로 나뉨)
+const SAME_STOP_M = 15 // 다른 노선의 혼잡 정류장이 이 거리 안이면 같은 정류장으로 보고 한 점으로
+const TAG_AVOID_PX = 30 // 번호표가 혼잡 점·합류·분기 지점에서 떨어질 거리
+const ROUTE_PANE = 'routeLines' // 노선 선 칸 (overlayPane 400 바로 아래)
+
 // 노선별 상·하행 구조는 좌표가 바뀔 때만 다시 계산
 const shapes = new Map()
 function shapeOf(route) {
@@ -42,26 +57,61 @@ function shapeOf(route) {
   if (shapes.get(route)?.geo !== geo) shapes.set(route, { geo, shape: routeShape(geo) })
   return shapes.get(route).shape
 }
+const lanes = createRouteLanes(() => map, () => props.geometries, shapeOf)
 
 function segmentLookup(route) {
   const r = props.overview?.routes.find((x) => x.route === route)
   return new Map((r?.segments || []).map((s) => [s.seq, s]))
 }
 
-function draw() {
-  if (!map) return
-  routeLayer.clearLayers()
-  hotspotLayer.clearLayers()
-  const bounds = []
+// 툴팁은 HTML 문자열로 들어가므로, 서버에서 온 이름은 글자 그대로 보이게 바꿔서 넣음
+const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+// 색 a를 바탕색 b와 섞음 (k = a의 비율). 흐린 노선도 불투명하게 그려야 선 이음매에 점이 찍히지 않음
+function mixHex(a, b, k) {
+  const h = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+  const A = h(a)
+  const B = h(b)
+  return '#' + A.map((v, i) => Math.round(v * k + B[i] * (1 - k)).toString(16).padStart(2, '0')).join('')
+}
 
-  // 선택 노선을 마지막에 그려 위로 올림
-  const routes = Object.keys(props.geometries).sort((a, b) => (a === props.selected) - (b === props.selected))
-  for (const route of routes) {
+let laneStops = new Map() // 노선별 정류장의 줄 위 자리 (배율마다 바뀜)
+let nodeMarks = [] // 합류·분기 지점 (번호표가 피함)
+let hotMarks = [] // 혼잡 점 자리 (번호표가 피함)
+
+let drawing = false
+function draw() {
+  if (!map || drawing) return
+  // 처음 한 번 노선 전체에 맞춤 (줄 간격이 배율에 따라 달라지므로 맞춘 뒤에 그림)
+  if (!fitted) {
+    const all = Object.keys(props.geometries).flatMap((r) => lanes.flat(r))
+    if (all.length) {
+      fitted = true
+      routeBounds = all
+      drawing = true // 맞추면서 나는 zoomend로 다시 그리지 않게
+      fitRoutes()
+      drawing = false
+    }
+  }
+  routeLayer.clearLayers()
+  const bounds = []
+  // 노선 선은 길안내 점선(overlayPane)보다 아래 칸에: 확대·축소마다 다시 그려도 길안내를 덮지 않게
+  const round = { pane: ROUTE_PANE, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 }
+  const lw = lanes.laneWidths()
+  const pieces = []
+  nodeMarks = []
+  laneStops = new Map()
+  let stopDraw = null
+
+  for (const route of Object.keys(props.geometries)) {
     const geo = props.geometries[route]
+    const lane = lanes.laneOf(route)
+    if (!lane) continue
     const active = route === props.selected
+    const dim = !!props.selected && !active
     const segs = segmentLookup(route)
     const shape = shapeOf(route)
     const names = new Map(geo.stops.map((s) => [s.seq, s.name]))
+    const seqs = lanes.seqs(route)
 
     // 상행·하행 구간 혼잡도를 지도에 그리는 상행 구간 하나로 모음
     const merged = new Map(shape.outbound.map((o) => [o.seq, { up: null, down: null }]))
@@ -73,68 +123,213 @@ function draw() {
       if (!target[side] || s.congestion > target[side].congestion) target[side] = s
     }
 
-    // 바탕 경로 (테두리 효과) - 상행 경로 하나만. 주간은 검은색, 야간은 어두운 지도에 묻히지 않게 밝은색
-    // smoothFactor 0: Leaflet이 선마다 점을 따로 줄이면 테두리와 색선이 어긋나 테두리 두께가 들쭉날쭉해짐
-    const outPath = shape.outbound.flatMap((o) => o.coords)
-    L.polyline(outPath, { color: palette.value.ink, weight: active ? 11 : 7, opacity: active ? 1 : 0.6, smoothFactor: 0 }).addTo(routeLayer)
+    laneStops.set(route, new Map(seqs.map((seq, i) => [seq, lane.ll[lane.idx[i]]])))
+    for (let k = 1; k < lane.ll.length; k++) if (lane.size[k] !== lane.size[k - 1]) nodeMarks.push(lane.ll[k])
 
-    for (const seg of shape.outbound) {
-      const { up, down } = merged.get(seg.seq)
-      const worst = [up, down].filter(Boolean).sort((a, b) => b.congestion - a.congestion)[0]
-      const level = worst?.level || '정보없음'
-      const line = L.polyline(seg.coords, {
-        color: levelColor(level),
-        weight: active ? 7 : 4,
-        opacity: 1, // 반투명이면 검은 테두리가 비쳐 혼잡도 색이 탁해짐
-        smoothFactor: 0,
-      })
+    const segLine = (pts, seq) => {
+      const m = merged.get(seq)
+      const worst = [m.up, m.down].filter(Boolean).sort((a, b) => b.congestion - a.congestion)[0]
+      const color = levelColor(worst?.level || '정보없음')
+      const line = L.polyline(pts, { color: dim ? mixHex(color, palette.value.panel, DIM_LINE) : color, weight: lw.line, opacity: 1, ...round })
       const fmt = (x) => (x ? `${fmtCongestion(x.congestion)} (${x.level})` : '-')
       line.bindTooltip(
-        `<b>${route}번</b> ${names.get(seg.seq) || ''} 부근<br/>` +
-          `→ ${shape.directions.up || '상행'}: ${fmt(up)}<br/>` +
-          `→ ${shape.directions.down || '하행'}: ${fmt(down)}`,
+        `<b>${escapeHtml(route)}번</b> ${escapeHtml(names.get(seq) || '')} 부근<br/>` +
+          `→ ${escapeHtml(shape.directions.up || '상행')}: ${fmt(m.up)}<br/>` +
+          `→ ${escapeHtml(shape.directions.down || '하행')}: ${fmt(m.down)}`,
         { sticky: true },
       )
       line.on('click', () => emit('select', route))
-      line.addTo(routeLayer)
+      return line
     }
-    outPath.forEach((p) => bounds.push(p))
+
+    // 정류장 구간마다, 그리고 묶음/혼자/줄 옮김(ramp)이 바뀌는 곳마다 조각으로 나눔 → 아래에서 겹 순서대로 그림
+    shape.outbound.forEach((seg, i) => {
+      const from = lane.idx[i]
+      const to = Math.max(lane.idx[i + 1], from + 1)
+      let cur = null
+      let prev = from
+      for (let k = from + 1; k <= to && k < lane.ll.length; k++) {
+        if (!lane.keep[k]) continue
+        const ramp = Math.max(lane.ramp[prev], lane.ramp[k])
+        const alone = Math.min(lane.size[prev], lane.size[k]) === 1 && !ramp
+        if (!cur || cur.ramp !== ramp || cur.alone !== alone) pieces.push((cur = { ramp, alone, active, dim, pts: [lane.ll[prev]], make: null }))
+        cur.pts.push(lane.ll[k])
+        if (!cur.make) {
+          const c = cur
+          c.make = () => segLine(c.pts, seg.seq)
+        }
+        prev = k
+      }
+    })
+    lanes.flat(route).forEach((p) => bounds.push(p))
 
     if (active) {
-      for (const st of geo.stops.filter((s) => s.seq <= shape.turn)) {
-        L.circleMarker([st.lat, st.lng], { radius: 3, color: palette.value.ink2, weight: 1, fillColor: palette.value.panel, fillOpacity: 1 })
-          .bindTooltip(`${st.name} (${st.seq})`)
-          .addTo(routeLayer)
+      stopDraw = () => {
+        for (const st of geo.stops.filter((s) => s.seq <= shape.turn)) {
+          L.circleMarker(laneStops.get(route).get(st.seq) || [st.lat, st.lng], { pane: ROUTE_PANE, radius: 3.5, color: palette.value.ink2, weight: 1.5, fillColor: palette.value.panel, fillOpacity: 1 })
+            .bindTooltip(`${escapeHtml(st.name)} (${st.seq})`)
+            .addTo(routeLayer)
+        }
       }
     }
   }
 
-  // 혼잡 지점(혼잡도 0.8 이상) 깜빡임 - 하행 지점도 지도에 그린 상행 선 위로 옮김
-  for (const r of props.overview?.routes || []) {
-    const geo = props.geometries[r.route]
-    if (!geo) continue
-    const shape = shapeOf(r.route)
-    const drawn = new Map(shape.outbound.map((o) => [o.seq, o]))
-    for (const h of r.hotspots) {
-      const seg = drawn.get(shape.mapTo.get(h.seq))
-      const pos = seg ? seg.coords[Math.floor(seg.coords.length / 2)] : h.lat != null ? [h.lat, h.lng] : null
-      if (!pos) continue
-      L.marker(pos, {
-        icon: L.divIcon({ className: '', html: '<div class="hotspot-pulse"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }),
-        zIndexOffset: 1000,
-      })
-        .bindTooltip(`<b>${r.route}번 혼잡</b><br/>${h.name}<br/>혼잡도 ${fmtCongestion(h.congestion)}`)
-        .on('click', () => emit('select', r.route))
-        .addTo(hotspotLayer)
-    }
+  // 겹 순서: ① 묶음(띠): 모든 테두리 → 색 줄 (줄끼리 틈 없이 붙어 띠 하나처럼)
+  //         ② 혼자 가는 구간  ③ 묶음에서 혼자 빠지거나 들어오는 줄 옮김: 맨 위 (교차하는 곳에서 갈라지는 노선이 보이게)
+  //         선택한 노선은 각 겹 안에서 나중에(위에)
+  const casingOf = (x, cap) => ({ color: x.dim ? mixHex(CASING, palette.value.panel, DIM_CASING) : CASING, weight: lw.casing, opacity: 1, interactive: false, ...round, ...(cap ? { lineCap: cap } : {}) })
+  const group = (list, cap) => {
+    for (const x of list) L.polyline(x.pts, casingOf(x, cap)).addTo(routeLayer)
+    for (const x of list) x.make().addTo(routeLayer)
   }
+  const ok = pieces.filter((x) => x.pts.length > 1)
+  const byActive = (a, b) => a.active - b.active
+  group(ok.filter((x) => !x.alone && x.ramp !== 1).sort((a, b) => (a.ramp ? 1 : 0) - (b.ramp ? 1 : 0) || byActive(a, b)))
+  group(ok.filter((x) => x.alone).sort(byActive), 'butt')
+  for (const x of ok.filter((x) => x.ramp === 1).sort(byActive)) group([x], 'butt')
+  stopDraw?.()
 
   routeBounds = bounds
-  if (!fitted && bounds.length) {
-    fitRoutes()
-    fitted = true
-  }
+  drawHotspots()
   placeTags()
+}
+
+// ---- 혼잡 지점 (혼잡도 0.8 이상 구간 전부 = 제목의 "혼잡 구간 N곳"과 같은 기준) ----
+// 서버의 hotspots는 노선마다 상위 5개뿐이라 지도와 제목 수가 어긋나므로 segments에서 직접 고름
+// 하행 구간도 지도에 그린 상행 구간 자리로 옮기고, 같은 자리에 겹치면 한 점으로 묶고 구간 수는 더함
+function hotspotsOf(route) {
+  const r = props.overview?.routes.find((x) => x.route === route)
+  const geo = props.geometries[route]
+  if (!r || !geo) return []
+  const shape = shapeOf(route)
+  const order = new Map(shape.outbound.map((o, i) => [o.seq, i]))
+  const stops = new Map(geo.stops.map((st) => [st.seq, st]))
+  const bySeg = new Map()
+  for (const x of r.segments || []) {
+    if (x.congestion == null || x.congestion < HOT_CONGESTION) continue
+    const seq = shape.mapTo.get(x.seq)
+    const i = order.get(seq)
+    const st = stops.get(x.seq)
+    // 자리: 그 구간이 시작하는 정류장 (= 여기서 타서 다음 정류장까지 혼잡)
+    const pos = i != null ? shape.outbound[i].coords[0] : st ? [st.lat, st.lng] : null
+    if (!pos) continue
+    const key = i ?? `x${x.seq}`
+    const prev = bySeg.get(key)
+    const count = (prev?.count ?? 0) + 1
+    if (!prev || x.congestion > prev.congestion) bySeg.set(key, { route, seq, i: i ?? Infinity, pos, name: st?.name ?? '', congestion: x.congestion, count })
+    else prev.count = count
+  }
+  return [...bySeg.values()].sort((a, b) => a.i - b.i)
+}
+
+// 같은 노선에서 이어진 혼잡 구간은 한 묶음 (예: 272번 연속 3정류장 → 점 하나)
+function hotRuns(route) {
+  const runs = []
+  for (const h of hotspotsOf(route)) {
+    const r = runs[runs.length - 1]
+    if (r && h.i === r[r.length - 1].i + 1) r.push(h)
+    else runs.push([h])
+  }
+  return runs
+}
+
+// 빨간 원 + 노선색 테두리(4px). 노선이 여럿이면 테두리를 그 수만큼 나눠 칠함 (12시 방향부터 시계 방향, 노선 번호 순)
+// count > 1이면 묶인 혼잡 구간 수를 숫자로 (발표 화면처럼 마우스를 못 올려도 몇 곳인지 보이게)
+function ringIcon(routes, pulse, count) {
+  const R = 7.5
+  const core = 3.8 // 테두리와 빨간 속 사이에 바탕색 틈을 둬 분홍·빨강 노선색도 구분
+  const sw = 4
+  const n = routes.length
+  const half = R + sw / 2 + 1.5
+  const gap = n > 1 ? 0.06 : 0
+  // 노선 번호는 서버가 주는 값이라 CSS 변수 이름에 넣기 전에 숫자·영문만 남김
+  const safe = (r) => String(r).replace(/[^0-9A-Za-z-]/g, '')
+  const arcs = routes
+    .map((r, k) => `<circle r="${R}" fill="none" style="stroke:var(--r${safe(r)}, var(--ink2))" stroke-width="${sw}" pathLength="${n}" stroke-dasharray="${n > 1 ? `${1 - gap} ${n - 1 + gap}` : '1 0'}" stroke-dashoffset="${-k}" transform="rotate(-90)"/>`)
+    .join('')
+  const size = half * 2
+  const html =
+    `<div class="hs-ring${pulse ? ' pulse' : ''}" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}" viewBox="${-half} ${-half} ${size} ${size}">` +
+    `<circle r="${R + sw / 2 + 1}" style="fill:var(--panel)"/>${arcs}<circle r="${core}" style="fill:var(--c3)"/></svg>` +
+    (count > 1 ? `<span class="hs-n">${count}</span>` : '') +
+    '</div>'
+  return L.divIcon({ className: '', html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] })
+}
+
+const M_LAT = 110540
+const M_LNG = 111320 * Math.cos((37.55 * Math.PI) / 180)
+const meters = (a, b) => Math.hypot((a[0] - b[0]) * M_LAT, (a[1] - b[1]) * M_LNG)
+
+// ① 노선마다 이어진 혼잡 구간을 한 묶음으로 ② 다른 노선 묶음과 정류장을 같이 쓰면 합침
+// ③ 묶음이 화면에서 길면 HOT_SPAN_PX 반경씩 나눠 점을 여러 개로(축소하면 하나, 확대하면 나뉨)
+// ④ 서로 다른 점이 화면에서 겹치면(HOT_MERGE_PX 안) 하나로. 깜빡임은 노선마다 가장 혼잡한 곳이 든 점만
+function drawHotspots() {
+  if (!map || !hotspotLayer) return
+  hotspotLayer.clearLayers()
+  hotMarks = []
+  const items = []
+  for (const r of props.overview?.routes || []) {
+    const runs = hotRuns(r.route)
+    if (!runs.length) continue
+    const worst = runs.flat().reduce((a, b) => (b.congestion > a.congestion ? b : a))
+    for (const run of runs) items.push({ route: r.route, spots: run, pulse: run.includes(worst), worst })
+  }
+  const parent = items.map((_, i) => i)
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])))
+  for (let x = 0; x < items.length; x++)
+    for (let y = x + 1; y < items.length; y++)
+      if (items[x].route !== items[y].route && items[x].spots.some((h) => items[y].spots.some((g) => meters(h.pos, g.pos) < SAME_STOP_M))) parent[find(y)] = find(x)
+  const byRoot = new Map()
+  items.forEach((it, i) => {
+    const k = find(i)
+    if (!byRoot.has(k)) byRoot.set(k, [])
+    byRoot.get(k).push(it)
+  })
+  const groups = []
+  for (const its of byRoot.values()) {
+    const pool = its.flatMap((it) => it.spots.map((h) => ({ h, it, p: map.latLngToLayerPoint(h.pos) })))
+    while (pool.length) {
+      const c = pool.reduce((a, b) => (b.h.congestion > a.h.congestion ? b : a))
+      const take = pool.filter((x) => x.p.distanceTo(c.p) <= HOT_SPAN_PX)
+      for (const x of take) pool.splice(pool.indexOf(x), 1)
+      const byItem = new Map()
+      for (const x of take) {
+        if (!byItem.has(x.it)) byItem.set(x.it, [])
+        byItem.get(x.it).push(x.h)
+      }
+      const parts = [...byItem].map(([it, hs]) => ({ route: it.route, spots: hs.sort((m, n) => m.i - n.i), pulse: it.pulse && hs.includes(it.worst) }))
+      const near = groups.find((g) => g.p.distanceTo(c.p) <= HOT_MERGE_PX)
+      if (near) near.items.push(...parts)
+      else groups.push({ p: c.p, top: c.h, items: parts })
+    }
+  }
+  const order = Object.keys(props.geometries).sort()
+  const byOrder = (a, b) => order.indexOf(a.route) - order.indexOf(b.route)
+  for (const g of groups) {
+    const routes = [...new Set(g.items.map((it) => it.route))].sort((a, b) => order.indexOf(a) - order.indexOf(b))
+    const pulse = g.items.some((it) => it.pulse)
+    const count = g.items.reduce((n, it) => n + it.spots.reduce((m, h) => m + h.count, 0), 0)
+    const tip = g.items
+      .slice()
+      .sort(byOrder)
+      .map((it) => {
+        const top = it.spots.reduce((a, b) => (b.congestion > a.congestion ? b : a))
+        const nSeg = it.spots.reduce((m, h) => m + h.count, 0)
+        const where =
+          it.spots.length > 1
+            ? `${escapeHtml(it.spots[0].name)} → ${escapeHtml(it.spots[it.spots.length - 1].name)} <small>연속 ${it.spots.length}정류장 · 혼잡 구간 ${nSeg}곳</small>`
+            : `${escapeHtml(top.name)}${nSeg > 1 ? ` <small>(상·하행 ${nSeg}곳)</small>` : ''}`
+        return `<span class="rno r${escapeHtml(it.route)}">${escapeHtml(it.route)}</span> ${where} · 최고 <b>${fmtCongestion(top.congestion)}</b>${it.pulse ? ' <small>(노선 최고)</small>' : ''}`
+      })
+      .join('<br/>')
+    // 노선 하나뿐이면 그 노선 줄 위에, 여럿이면 묶음 가운데에
+    const pos = routes.length === 1 ? laneStops.get(routes[0])?.get(g.top.seq) || g.top.pos : g.top.pos
+    hotMarks.push(pos)
+    L.marker(pos, { icon: ringIcon(routes, pulse, count), zIndexOffset: pulse ? 1100 : 1000 })
+      .bindTooltip(`<b>혼잡 구간 ${count}곳</b> <small>(혼잡도 ${HOT_CONGESTION}~)</small><br/>${tip}`, { direction: 'top', offset: [0, -10] })
+      .on('click', () => emit('select', g.top.route))
+      .addTo(hotspotLayer)
+  }
 }
 
 // 노선 전체가 패널에 꽉 차게 맞춤. 사용자가 직접 확대·이동한 뒤에는 그 화면을 유지
@@ -150,16 +345,21 @@ function fitRoutes() {
 
 // 노선 번호표: 처음 맞춘 화면에서 다른 노선·번호표와 가장 떨어진 지점을 노선별 기본 자리로 정함
 // 확대·축소·이동해도 기본 자리에 고정. 화면 밖으로 나가거나 다른 번호표와 겹칠 때만 그 번호표를 옮기고,
-// 다시 들어갈 수 있게 되면 기본 자리로 돌아옴
+// 다시 들어갈 수 있게 되면 기본 자리로 돌아옴. 혼잡 점과 합류·분기 지점은 가리지 않게 피함
 const TAG_W = 60
 const TAG_H = 24
 const tagHomes = new Map()
 const tagSpots = new Map()
 
+// 번호표 후보 자리: 다른 노선과 함께 가지 않는 구간(mine)을 우선, 거기에 자리가 없으면 노선 전체(all)
 function samplePath(route) {
-  const coords = shapeOf(route).outbound.flatMap((o) => o.coords)
-  const step = Math.max(1, Math.floor(coords.length / 80))
-  return coords.filter((_, i) => i % step === 0)
+  const lane = lanes.laneOf(route)
+  if (!lane) return { mine: [], all: [] }
+  const pick = (coords) => {
+    const step = Math.max(1, Math.floor(coords.length / 80))
+    return coords.filter((_, i) => i % step === 0)
+  }
+  return { mine: pick(lane.ll.filter((_, k) => lane.keep[k] && lane.size[k] === 1)), all: pick(lane.ll.filter((_, k) => lane.keep[k])) }
 }
 
 function placeTags() {
@@ -168,11 +368,20 @@ function placeTags() {
   const size = map.getSize()
 
   const routes = Object.keys(props.geometries).sort()
-  const paths = new Map(routes.map((r) => [r, samplePath(r).map((ll) => ({ ll, p: map.latLngToContainerPoint(ll) }))]))
+  const toPts = (list) => list.map((ll) => ({ ll, p: map.latLngToContainerPoint(ll) }))
+  const samples = new Map(routes.map((r) => [r, samplePath(r)]))
+  const paths = new Map(routes.map((r) => [r, toPts(samples.get(r).mine)]))
+  const fulls = new Map(routes.map((r) => [r, toPts(samples.get(r).all)]))
+  const hots = hotMarks.map((ll) => map.latLngToContainerPoint(ll))
+  const avoid = [...hots, ...nodeMarks.map((ll) => map.latLngToContainerPoint(ll))]
+  // 혼잡 점(숫자 배지)을 가리는 자리는 피할 곳이 없을 때도 고르지 않음
+  const onHot = (p) => hots.some((h) => Math.abs(h.x - p.x) < TAG_W / 2 + 12 && Math.abs(h.y - p.y) < TAG_H / 2 + 12)
 
-  // 지도 안쪽, 확대 버튼·출처 표기를 가리지 않는 자리만 후보
-  const usable = (p) =>
+  // 지도 안쪽, 확대 버튼·출처 표기를 가리지 않는 자리만 후보. 혼잡 점·합류 지점 가까이는 피함(피할 곳이 없으면 겹쳐도 표시)
+  const inside = (p) =>
     p.x > TAG_W / 2 + 4 && p.x < size.x - TAG_W / 2 - 4 && p.y > TAG_H / 2 + 4 && p.y < size.y - TAG_H / 2 - 24 && !(p.x < 60 && p.y < 90)
+  const clear = (p) => !avoid.some((h) => Math.abs(h.x - p.x) < TAG_W / 2 + TAG_AVOID_PX && Math.abs(h.y - p.y) < TAG_H / 2 + TAG_AVOID_PX)
+  const usable = (p) => inside(p) && clear(p)
   // 새 자리를 고를 때는 여유를 두고, 이미 있는 자리는 실제로 겹칠 때만 옮김 (자주 움직이지 않게)
   const clashes = (a, b, gap = 6) => Math.abs(a.x - b.x) < TAG_W + gap && Math.abs(a.y - b.y) < TAG_H + gap
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -183,19 +392,34 @@ function placeTags() {
   }
 
   const placed = []
-  for (const route of routes) {
-    const candidates = paths.get(route).filter((c) => usable(c.p))
+  // 자리를 고를 수 있는 곳이 적은 노선부터 (먼저 놓인 번호표가 그 노선의 몇 안 되는 자리를 차지하지 않게)
+  const room = (r) => fulls.get(r).filter((c) => inside(c.p) && !onHot(c.p)).length
+  const byRoom = [...routes].sort((a, b) => room(a) - room(b) || (a < b ? -1 : 1))
+  for (const route of byRoom) {
+    // 혼자 가는 구간 → 노선 전체 → (피할 곳이 없으면) 혼잡 점만 피해서 → 화면 안 아무 데나.
+    // 각 단계에서 다른 번호표와 겹치지 않는 자리를 먼저
+    const tiers = [
+      paths.get(route).filter((c) => usable(c.p)),
+      fulls.get(route).filter((c) => usable(c.p)),
+      fulls.get(route).filter((c) => inside(c.p) && !onHot(c.p)),
+      fulls.get(route).filter((c) => inside(c.p)),
+    ]
+    const free = (list) => list.filter((c) => !placed.some((q) => clashes(c.p, q)))
+    // 혼잡 점(숫자)을 가리는 것이 번호표끼리 겹치는 것보다 나쁨 → 혼잡 점을 피하는 단계(1~3)를 다 본 뒤에만 4단계
+    const order = [free(tiers[0]), free(tiers[1]), free(tiers[2]), tiers[2], free(tiers[3]), tiers[3]]
+    let candidates = order.find((t) => t.length) || []
     if (!candidates.length) continue // 이 노선이 화면 밖
 
     let spot = stay(tagHomes.get(route), placed) || stay(tagSpots.get(route), placed)
 
     if (!spot) {
-      const others = routes.filter((r) => r !== route).flatMap((r) => paths.get(r))
+      const others = routes.filter((r) => r !== route).flatMap((r) => fulls.get(r))
       let best = -Infinity
       for (const c of candidates) {
         const fromLines = Math.min(60, ...others.map((o) => dist(c.p, o.p)))
         const fromTags = Math.min(160, ...placed.map((q) => dist(c.p, q)))
-        const score = fromLines * 2 + fromTags - (placed.some((q) => clashes(c.p, q)) ? 10000 : 0)
+        const fromMarks = Math.min(90, ...avoid.map((h) => dist(c.p, h)))
+        const score = fromLines * 2 + fromTags + fromMarks * 3 - (placed.some((q) => clashes(c.p, q)) ? 10000 : 0) - (onHot(c.p) ? 5000 : 0)
         if (score > best) {
           best = score
           spot = c
@@ -210,7 +434,7 @@ function placeTags() {
     L.marker(spot.ll, {
       icon: L.divIcon({
         className: '',
-        html: `<div class="rno route-tag r${route} ${active ? 'on' : ''}">${busSvg(14)}${route}</div>`,
+        html: `<div class="rno route-tag r${escapeHtml(route)} ${active ? 'on' : ''}">${busSvg(14)}${escapeHtml(route)}</div>`,
         iconSize: [TAG_W, TAG_H],
         iconAnchor: [TAG_W / 2, TAG_H / 2],
       }),
@@ -220,9 +444,6 @@ function placeTags() {
       .addTo(tagLayer)
   }
 }
-
-// 툴팁은 HTML 문자열로 들어가므로, 서버에서 온 이름은 글자 그대로 보이게 바꿔서 넣음
-const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 // 길안내 경로: 타는 구간을 점선으로, 승차·환승·도착 지점과 현재 위치를 표시
 function drawGuide() {
@@ -290,18 +511,23 @@ function setTiles() {
   labelTiles = L.tileLayer(tileUrl('Reference'), { maxZoom: 16, maxNativeZoom: LAST_REAL_ZOOM }).addTo(map)
 }
 
+// 줄 간격·원호·혼잡 점 묶음은 화면 px 기준이라 확대·축소가 끝나면 다시 그림 (선 모양 자체는 고정이라 흔들리지 않음)
+const onZoomEnd = () => draw()
+
 onMounted(() => {
   // zoomSnap을 잘게 해야 정수 확대에 묶이지 않고 패널에 꽉 차게 맞음
   map = L.map(el.value, { zoomControl: true, preferCanvas: false, zoomSnap: 0.25, zoomDelta: 1 }).setView([37.5665, 126.978], 12)
   map.on('dragstart zoomstart', () => {
     if (!fitting) userMoved = true
   })
+  map.createPane(ROUTE_PANE).style.zIndex = 390
   setTiles()
   routeLayer = L.layerGroup().addTo(map)
   hotspotLayer = L.layerGroup().addTo(map)
   tagLayer = L.layerGroup().addTo(map)
   guideLayer = L.layerGroup().addTo(map)
-  map.on('zoomend moveend resize', placeTags)
+  map.on('moveend resize', placeTags)
+  map.on('zoomend', onZoomEnd)
   draw()
   drawGuide()
   // 패널 크기를 바꾸면 지도도 다시 맞춤
@@ -323,8 +549,9 @@ watch(isNight, () => {
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
-  // 확대 애니메이션 중에 패널을 닫아도 번호표 계산이 호출되지 않게 먼저 해제
-  map?.off('zoomend moveend resize', placeTags)
+  // 확대 애니메이션 중에 패널을 닫아도 다시 그리기·번호표 계산이 호출되지 않게 먼저 해제
+  map?.off('moveend resize', placeTags)
+  map?.off('zoomend', onZoomEnd)
   map?.remove()
   map = null
 })
@@ -341,5 +568,24 @@ onBeforeUnmount(() => {
 .gpin.me { width: 16px; height: 16px; margin: 6px; background: var(--baseline, #1668a8); border: 3px solid var(--panel); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink2); align-items: center; flex: none; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.lg-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c3); }
+.legend small { color: var(--ink3); font-size: 10px; }
+/* 혼잡 지점: 빨간 원 + 노선색 테두리 + 묶인 구간 수 */
+.hs-ring { position: relative; border-radius: 50%; }
+.hs-ring svg { display: block; overflow: visible; }
+.hs-ring.pulse { animation: hs-pulse 1.6s infinite; }
+@keyframes hs-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(208, 59, 59, 0.55); }
+  70% { box-shadow: 0 0 0 12px rgba(208, 59, 59, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(208, 59, 59, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .hs-ring.pulse { animation: none; } }
+.hs-n {
+  position: absolute; left: 62%; top: -7px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box;
+  background: var(--c3); color: #fff; border: 1.5px solid var(--panel); border-radius: 8px;
+  font: 700 10px/12px var(--mono, inherit); text-align: center; pointer-events: none;
+}
+.lg-ring {
+  display: inline-block; width: 11px; height: 11px; border-radius: 50%;
+  background: radial-gradient(circle, var(--c3) 0 3px, var(--panel) 3px 3.7px, transparent 3.7px), conic-gradient(var(--r143) 0 50%, var(--r272) 50% 100%);
+}
 </style>

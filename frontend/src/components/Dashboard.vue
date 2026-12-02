@@ -267,7 +267,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NDatePicker, NPopover, NSelect, NSlider, NSpin, useMessage } from 'naive-ui'
-import { api, errorMessage, fmtCongestion, levelClass } from '../api'
+import { api, errorMessage, fmtCongestion, HOT_CONGESTION, levelClass } from '../api'
 import {
   CUSTOM_TAB_MAX, CUSTOM_TAB_NAME_MAX, PRESETS, TITLES, fillLayout, layoutWith, loadCustomTabs, loadSaved, makeLayout, placePanel,
   resolve, saveCustomTabs, saveLayout,
@@ -525,7 +525,7 @@ const routeRows = computed(() =>
   }),
 )
 const hotspotCount = computed(() =>
-  (overview.value?.routes || []).reduce((n, r) => n + r.segments.filter((s) => s.congestion >= 0.8).length, 0),
+  (overview.value?.routes || []).reduce((n, r) => n + r.segments.filter((s) => s.congestion != null && s.congestion >= HOT_CONGESTION).length, 0),
 )
 const metas = computed(() => ({
   routes: `${hour.value}시 출발 버스 · 최대 혼잡도`,
