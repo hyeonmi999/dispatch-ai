@@ -5,7 +5,7 @@
     <div v-if="traffic" class="layers">
       <div class="lt">실시간 표시</div>
       <label title="노선 선 아래 띠: 평소 같은 시간 대비 도로 속도"><input v-model="layers.band" type="checkbox" /><i class="band-g" aria-hidden="true"></i>도로 교통</label>
-      <label><input v-model="layers.acc" type="checkbox" /><span class="acc-g" aria-hidden="true" v-html="ICON.event"></span>돌발<span class="n">{{ incidents.length }}</span></label>
+      <label><input v-model="layers.acc" type="checkbox" /><span class="acc-g" aria-hidden="true"><IncidentIcon kind="event" :size="10" /></span>돌발<span class="n">{{ incidents.length }}</span></label>
     </div>
   </div>
   <!-- 범례: 1줄 승객 혼잡, 2줄 도로 교통·돌발 (실시간 표시가 켜졌을 때만) -->
@@ -21,13 +21,11 @@
     <div v-if="bandShown || accShown" class="lg-row">
       <template v-if="bandShown">
         <span class="lg-t" title="노선 선 아래 띠: 평소 같은 시간 대비 도로 속도">도로 교통</span>
-        <span><i class="tband-chip t1"></i>조금 느림 <small>85%↓</small></span>
-        <span><i class="tband-chip t2"></i>느림 <small>⅔↓</small></span>
-        <span><i class="tband-chip t3"></i>매우 느림 <small>절반↓</small></span>
+        <span v-for="(t, k) in tiers" :key="t"><i class="tband-chip" :class="`t${k + 1}`"></i>{{ BAND[k + 1]?.name }} <small>{{ tierLabel(t) }}</small></span>
         <span><small>띠 없음 평소대로</small></span>
       </template>
       <span v-if="bandShown && accShown" class="lg-sep" aria-hidden="true"></span>
-      <span v-if="accShown" title="숫자 = 걸친 노선 수"><span class="acc-g" aria-hidden="true" v-html="ICON.event"></span>돌발</span>
+      <span v-if="accShown" title="숫자 = 걸친 노선 수"><span class="acc-g" aria-hidden="true"><IncidentIcon kind="event" :size="10" /></span>돌발</span>
     </div>
   </div>
 </template>
@@ -41,6 +39,8 @@ import { fmtCongestion, levelColor } from '../api'
 import { busSvg } from '../busIcon'
 import { routeShape } from '../routeShape'
 import { isNight, palette } from '../theme'
+import { cleanInfo, criteriaOf, iconSvg, kindOf, speedTier, tierLabel } from '../traffic'
+import IncidentIcon from './IncidentIcon.vue'
 
 const props = defineProps({
   geometries: { type: Object, default: () => ({}) },
@@ -77,11 +77,12 @@ const DIM = { casing: 0.4, line: 0.55, band: 0.45 }
 
 // ---- 도로 교통 띠 색: 주간·야간 같은 색. 노랑 → 주황 → 빨강 순으로 밝기도 달라 겹쳐도 구분됨 ----
 const BAND = {
-  1: { fill: '#FACC15', edge: '#CA8A04', name: '조금 느림' }, // 평소 속도의 85% 아래
-  2: { fill: '#F97316', edge: '#C2410C', name: '느림' }, // ⅔ 아래
-  3: { fill: '#B91C1C', edge: '#7F1D1D', name: '매우 느림' }, // 절반 아래
+  1: { fill: '#FACC15', edge: '#CA8A04', name: '조금 느림' }, // 평소 속도의 band_tiers[0] 아래
+  2: { fill: '#F97316', edge: '#C2410C', name: '느림' }, // band_tiers[1] 아래
+  3: { fill: '#B91C1C', edge: '#7F1D1D', name: '매우 느림' }, // band_tiers[2] 아래
 }
-const speedTier = (r) => (r >= 0.85 ? 0 : r >= 0.67 ? 1 : r >= 0.5 ? 2 : 3)
+// 단계 기준(0.85·0.67·0.5)은 응답의 criteria.band_tiers (app/config.py TOPIS_BAND_TIERS)
+const tiers = computed(() => criteriaOf(props.traffic).band_tiers)
 
 // ---- 실시간 표시 켜고 끄기 (이 브라우저에 저장) ----
 const LAYER_KEY = 'dispatch-traffic-layers'
@@ -117,15 +118,6 @@ const incidents = computed(() => {
   }
   return [...byId.values()]
 })
-
-// 돌발 종류별 그림 (사고·고장 / 공사 / 행사·통제)
-const ICON = {
-  crash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg>',
-  work: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4h5l4 15h-13z"/><path d="M7.6 11.5h8.8M6.3 16h11.4"/><path d="M3 20h18"/></svg>',
-  event: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="6" rx="1"/><path d="M7 7l-3 6M13 7l-3 6M19 7l-3 6"/><path d="M5 13v7M19 13v7"/></svg>',
-}
-// A01 교통사고 · A02 차량고장 · A03 보행사고 / A06·A10 행사·집회 / 그 밖(A04 공사 등)은 공사 그림
-const kindOf = (t) => (['A01', 'A02', 'A03'].includes(t) ? 'crash' : ['A06', 'A10'].includes(t) ? 'event' : 'work')
 
 // 노선별 상·하행 구조와 다듬은 선은 좌표가 바뀔 때만 다시 계산
 const shapes = new Map()
@@ -284,7 +276,7 @@ function draw() {
       }
       shape.outbound.forEach((seg, i) => {
         const w = worstSpeed(merged.get(seg.seq))
-        const tier = w == null ? 0 : speedTier(w)
+        const tier = w == null ? 0 : speedTier(w, tiers.value)
         if (!tier) return flush()
         if (run && run.tier !== tier) flush()
         if (!run) run = { tier, pts: [] }
@@ -363,6 +355,7 @@ function draw() {
 
 // ---- 돌발 표식 ----
 const pad = (n) => String(n).padStart(2, '0')
+const dayText = (s) => { const d = new Date(s); return `${d.getMonth() + 1}/${d.getDate()}` }
 const dayOf = (s) => (s ? s.slice(0, 10) : '')
 function when(s) {
   if (!s) return '-'
@@ -370,7 +363,6 @@ function when(s) {
   const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`
   return dayOf(s) === dayOf(props.traffic?.fetched_at) ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`
 }
-const cleanInfo = (s) => String(s || '').replace(/^\[[^\]]+\]\s*/, '')
 
 function popupHtml(i) {
   const hits = i.hits
@@ -378,7 +370,8 @@ function popupHtml(i) {
     .join('')
   return `<div class="acc-pop"><h3>${escapeHtml(i.dtype_name || i.type_name)} <span class="sm">· ${i.hits.length}개 노선 경로</span></h3>
     <div>${escapeHtml(cleanInfo(i.info))}</div>
-    <div class="when">${when(i.start)} 시작 → <b>${when(i.expected_clear)}</b> 해제 예정</div>
+    <div class="when">${when(i.start)} 시작 → <b>${i.clear_time_unknown ? `${dayText(i.expected_clear)} (시각 미정)` : when(i.expected_clear)}</b> 해제 예정${i.overdue ? ' <b class="late">· 해제 예정 지남</b>' : ''}</div>
+    <p class="sm">${escapeHtml(i.info)}</p>
     <ul>${hits}</ul>
     <p class="sm">배차는 바꾸지 않았습니다. 담당자 검토</p></div>`
 }
@@ -401,7 +394,7 @@ function drawIncidents() {
         iconSize: [34, 40],
         iconAnchor: [17, 41],
         popupAnchor: [0, -40],
-        html: `<div class="acc ${accOn === i.acc_id ? 'on' : ''}"><span class="pin">${ICON[kindOf(i.type)]}</span>${i.hits.length > 1 ? `<span class="cnt">${i.hits.length}</span>` : ''}</div>`,
+        html: `<div class="acc ${accOn === i.acc_id ? 'on' : ''}"><span class="pin">${iconSvg(kindOf(i.type))}</span>${i.hits.length > 1 ? `<span class="cnt">${i.hits.length}</span>` : ''}</div>`,
       }),
     })
       .bindPopup(popupHtml(i), { maxWidth: 320, autoPanPadding: [40, 40], className: 'acc-popup' })
@@ -715,4 +708,6 @@ onBeforeUnmount(() => {
 .acc-pop .rno { min-width: 38px; height: 20px; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
 .acc-pop p { margin: 6px 0 0; }
 .tt-sub { color: var(--ink3); font-size: 11px; }
+.acc-pop .late { color: var(--c2); }
+.acc-g svg { display: block; }
 </style>

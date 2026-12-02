@@ -38,7 +38,7 @@
           </div>
           <div>
             <div class="v">{{ slowSegments }}</div>
-            <div class="k">평소 속도 ⅔ 아래 정류장 구간</div>
+            <div class="k">평소 속도 {{ tierLabel(slowTier).replace('↓', '') }} 아래 정류장 구간</div>
           </div>
         </div>
       </section>
@@ -81,7 +81,7 @@
         <p v-if="!incidents.length" class="empty-note">{{ data.source === 'live' ? '지금' : '이 기록에서' }} {{ data.routes.length }}개 노선 경로에 걸친 돌발이 없습니다</p>
         <article v-for="i in incidents" :key="i.acc_id" class="inc" :class="{ on: i.acc_id === focusedIncident }">
           <div class="inc-h">
-            <span class="glyph" aria-hidden="true" v-html="ICON[kindOf(i.type)]"></span>
+            <span class="glyph" aria-hidden="true"><IncidentIcon :kind="kindOf(i.type)" /></span>
             <div class="tt">
               <div class="kind">{{ i.dtype_name || i.type_name }} · {{ i.hits.length }}개 노선 경로에 걸침</div>
               <div class="name">{{ cleanInfo(i.info) }}</div>
@@ -90,7 +90,8 @@
           <div class="when">
             <span class="num">{{ at(i.start) }}</span>
             <span class="tl" :title="`지금까지 ${Math.round(progress(i) * 100)}%`"><i :style="{ width: `${progress(i) * 100}%` }"></i></span>
-            <span class="num">{{ at(i.expected_clear) }}</span><span class="sm">해제 예정</span>
+            <span class="num">{{ i.clear_time_unknown ? `${md(i.expected_clear)} (시각 미정)` : at(i.expected_clear) }}</span><span class="sm">해제 예정</span>
+            <span v-if="i.overdue" class="flag">해제 예정 지남</span>
           </div>
           <ul class="hits">
             <li v-for="h in i.hits" :key="h.route">
@@ -121,6 +122,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, errorMessage } from '../api'
+import { cleanInfo, criteriaOf, kindOf, tierLabel } from '../traffic'
+import IncidentIcon from './IncidentIcon.vue'
 
 defineProps({
   selectedRoute: { type: String, default: null },
@@ -128,9 +131,7 @@ defineProps({
 })
 const emit = defineEmits(['select-route', 'loaded', 'focus-incident'])
 
-const WARN = 0.15 // app/config.py TOPIS_EXTRA_WARN_RATIO와 같은 값
-const NEAR_M = 150 // app/config.py TOPIS_ACC_NEAR_M
-const MAXR = 0.25 // 막대 끝 = 평소보다 25% 더
+const MAXR = 0.25 // 막대 끝 = 평소보다 25% 더 (그림 크기일 뿐 기준값 아님)
 
 const mode = ref('live')
 const data = ref(null)
@@ -142,18 +143,24 @@ const snapshot = ref('')
 // 받은 자료(또는 실패하면 null)를 지도로 넘김
 watch(data, (v) => emit('loaded', v))
 
+// 기준값은 서버 응답(app/config.py)에서: 경고 비율·경로 거리·느린 구간 기준
+const crit = computed(() => criteriaOf(data.value))
+const WARN = computed(() => crit.value.warn_ratio)
+const NEAR_M = computed(() => crit.value.acc_near_m)
+const slowTier = computed(() => crit.value.band_tiers[1] ?? crit.value.slow_ratio)
+
 const runs = computed(() =>
   (data.value?.routes ?? [])
     .map((r) => {
       const t = r.traffic
       const base = t?.usual_run || t?.usual_minutes
       const ratio = t?.extra_minutes != null && base ? t.extra_minutes / base : null
-      return { route: r.route, t, ratio, hot: ratio != null && ratio >= WARN, slow: r.slow_links ?? [] }
+      return { route: r.route, t, ratio, hot: ratio != null && ratio >= WARN.value, slow: r.slow_links ?? [] }
     })
     .sort((a, b) => (b.ratio ?? -1) - (a.ratio ?? -1)),
 )
 const warned = computed(() => runs.value.filter((r) => r.hot))
-const slowSegments = computed(() => (data.value?.routes ?? []).reduce((n, r) => n + (r.segments ?? []).filter((s) => s.ratio < 0.67).length, 0))
+const slowSegments = computed(() => (data.value?.routes ?? []).reduce((n, r) => n + (r.segments ?? []).filter((s) => s.ratio < slowTier.value).length, 0))
 
 // 같은 돌발이 여러 노선 경로에 걸치므로 돌발 기준으로 묶음
 function group(key) {
@@ -169,18 +176,11 @@ function group(key) {
 const incidents = computed(() => group('incidents'))
 const longTerm = computed(() => group('long_term'))
 
-const ICON = {
-  crash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg>',
-  work: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4h5l4 15h-13z"/><path d="M7.6 11.5h8.8M6.3 16h11.4"/><path d="M3 20h18"/></svg>',
-  event: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="6" rx="1"/><path d="M7 7l-3 6M13 7l-3 6M19 7l-3 6"/><path d="M5 13v7M19 13v7"/></svg>',
-}
-const kindOf = (t) => (['A01', 'A02', 'A03'].includes(t) ? 'crash' : ['A06', 'A10'].includes(t) ? 'event' : 'work')
-const cleanInfo = (s) => String(s || '').replace(/^\[[^\]]+\]\s*/, '').replace(/\s*\((월|화|수|목|금|토|일)\).*$/, '')
-
 const pad = (n) => String(n).padStart(2, '0')
 const asDate = (s) => (s ? new Date(s) : null)
 const hm = (s) => { const d = asDate(s); return d ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : '-' }
 const day = (s) => { const d = asDate(s); return d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : '-' }
+const md = (s) => { const d = asDate(s); return d ? `${d.getMonth() + 1}/${d.getDate()}` : '-' }
 const when = (s) => { const d = asDate(s); return d ? `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${hm(s)}` : '-' }
 // 받은 날과 같은 날이면 시각만, 다른 날(전날 발생·다음 날 해제)이면 날짜도
 const at = (s) => (s && data.value && day(s) !== day(data.value.fetched_at) ? when(s) : hm(s))
@@ -192,36 +192,48 @@ function progress(i) {
   return Math.max(0, Math.min(1, (now - s) / (e - s)))
 }
 
-async function loadSnapshots() {
+// 늦게 온 응답이 화면을 덮지 않게: 마지막에 보낸 요청의 결과만 반영 (실시간을 기다리는 중 "기록 다시 보기" 등)
+let requestNo = 0
+
+async function loadSnapshots(no) {
   try {
-    snapshots.value = (await api.trafficSnapshots())?.items ?? []
+    const items = (await api.trafficSnapshots())?.items ?? []
+    if (no !== requestNo) return
+    snapshots.value = items
     if (!snapshots.value.some((s) => s.name === snapshot.value)) snapshot.value = snapshots.value[0]?.name ?? ''
   } catch (e) {
+    if (no !== requestNo) return
     snapshots.value = []
     error.value = errorMessage(e)
   }
 }
 
 async function load() {
+  const no = ++requestNo
   loading.value = true
   error.value = ''
   try {
+    let result
     if (mode.value === 'replay') {
-      await loadSnapshots()
+      await loadSnapshots(no)
+      if (no !== requestNo) return
       if (!snapshot.value) {
         data.value = null
         error.value = '받아 둔 기록이 없습니다. 실시간으로 한 번 받거나 scripts/record_topis.sh를 실행하세요.'
         return
       }
-      data.value = await api.trafficAlerts({ mode: 'replay', snapshot: snapshot.value })
+      result = await api.trafficAlerts({ mode: 'replay', snapshot: snapshot.value })
     } else {
-      data.value = await api.trafficAlerts({ mode: 'live' })
+      result = await api.trafficAlerts({ mode: 'live' })
     }
+    if (no !== requestNo) return
+    data.value = result
   } catch (e) {
+    if (no !== requestNo) return
     data.value = null
     error.value = errorMessage(e)
   } finally {
-    loading.value = false
+    if (no === requestNo) loading.value = false
   }
 }
 
