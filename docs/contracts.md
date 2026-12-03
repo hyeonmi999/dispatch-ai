@@ -285,7 +285,7 @@ GET  /api/bus/chat/feedback?helpful=false&limit=20
        "start": "도봉산역광역환승센터", "end": "온수동종점", "first_bus": "03:57", "last_bus": "22:10",
        "interval_weekday": 8.0, "min_interval": 6.0, "max_interval": 13.0, "run_minutes": 261.0,
        "run_by_hour": {"date": "2026-11-20", "asof": "2026-10-25", "daytype": "weekday", "weeks": 8,
-                       "minutes": [null, null, null, null, 248, 255, ...]},
+                       "minutes": [null, null, null, null, 248, 255, ...], "filled_hours": [22]},
        "authorized_buses": 33.0, "authorized_estimated": true, "distance_km": 70.0,
        "stops_count": 120, "key_stops": ["도봉산역광역환승센터", "...", "온수동종점"], "predicted": true}
 ```
@@ -298,9 +298,12 @@ GET  /api/bus/chat/feedback?helpful=false&limit=20
   - `date` = 오늘과 예측 범위 끝(`meta.dates.max_forecast_date`) 중 이른 날부터 거슬러 올라간 가장 가까운 평일(공휴일·`missing_dates` 제외). 예측 범위 밖의 날짜는 시뮬레이션·최적화를 돌릴 수 없어 범위 안으로 당깁니다(길안내와 같은 이유). 그래서 오늘이 범위 밖이면 `date`가 오늘보다 앞입니다.
   - 시뮬레이션 `fleet.runtime`·최적화 `plan[].run_minutes`와 같은 함수(`BusDataset.run_profile`)·같은 규칙(기준일 ≤ 날짜 − 21일)으로 `date`의 표를 읽습니다. 그래서 **`date`로 시뮬레이션·최적화하면 그 시각 값이 같습니다.** 다른 날짜는 다른 기준일의 표를 쓸 수 있습니다.
   - 표에 실측이 없는 시각은 `null`입니다. 출발이 있는 시각이면 시뮬레이션·최적화는 그 시각에 고정값을 쓰고 `source: table_filled`라고 밝힙니다(출발이 없는 시각은 시뮬레이션이 422).
+  - `filled_hours` (2026-12-04 추가, PR #61 리뷰 LOW 1): 그 가운데 **출발이 있는데** 실측이 없어 계획이 노선 기본값을 쓰는 시각입니다. 출발 여부는 그날 계획의 기점 출발 횟수(시뮬레이션·최적화와 같은 `departures_by_hour`)로 봅니다. 버스가 없는 시각(새벽 등)은 넣지 않습니다. 그날 계획을 읽지 못하면 `null`입니다.
+  - `date`의 '오늘': API는 실제 오늘을 씁니다. 챗봇은 대화의 '지금'(`agent.run(now=…)`, 채점 `--today`)을 넘겨, 다른 기능과 같은 날을 기준으로 고릅니다 (2026-12-04, PR #61 리뷰 LOW 2).
   - `run_by_hour`가 `null`인 경우: `date`에 쓸 수 있는 표가 없음(표는 커밋 제외라 PC마다 다름) · 이 노선 값이 없음 · 예측 모델이 없어 계획을 돌릴 수 없음 · 14일(`ROUTE_INFO_PLAN_LOOKBACK_DAYS`)을 거슬러 올라가도 계획할 평일이 없음.
   - 챗봇은 `run_by_hour`가 있으면 "🚏 한 바퀴 약 N분 (노선 기본값)" 다음 줄에 "⏳ 평일 출발 시각별 한 바퀴: 약 A~B분, 가장 긴 때 H시 출발 (MM/DD 계획에 쓰는 값 · MM/DD 기준 최근 `weeks`주 실측 중앙값)"을 붙입니다. 없으면 예전처럼 고정값 한 줄만 씁니다.
-    - 범위와 가장 긴 시각은 실측이 있는 시각만 봅니다. 실측이 없는 시각이 있으면 괄호 끝에 ", 실측 없는 시각은 노선 기본값"을 붙이고, 모든 실측 값이 같으면 "약 A분"만 씁니다.
+    - 범위와 가장 긴 시각은 실측이 있는 시각만 봅니다. 모든 실측 값이 같으면 "약 A분"만 씁니다.
+    - `filled_hours`가 있으면 괄호 끝에 ", 실측 없는 22시는 노선 기본값"처럼 그 시각을 적습니다. 빈 목록이면 붙이지 않고, `null`(모름)이면 ", 실측 없는 시각은 노선 기본값"이라고 씁니다.
 
 ## 4. `eval/agent_eval.json` — 챗봇 채점 문제집 (F-33)
 
