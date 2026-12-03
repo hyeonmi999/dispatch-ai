@@ -86,13 +86,15 @@ def runtime_source(state: dict, hour: int) -> dict:
 
     source: table(표의 실측 중앙값) / table_filled(표는 있으나 이 시각 칸이 비어 고정값) / fixed(표 없음)
     asof: 쓴 표의 기준일 (표를 안 썼으면 None). 표는 커밋 제외라 PC마다 다를 수 있어 응답에 남깁니다.
+    weeks: 표 한 칸이 기준일까지 최근 몇 주의 중앙값인지 (BUS_RUNTIME_WEEKS, 표를 안 썼으면 None). 화면 글자용
     """
     fixed = int(round(float(state["info"].get("run_minutes") or 0)))
     profile = state.get("run_profile")
     if profile is None:
-        return {"minutes": fixed, "fixed_minutes": fixed, "source": "fixed", "asof": None}
+        return {"minutes": fixed, "fixed_minutes": fixed, "source": "fixed", "asof": None, "weeks": None}
     return {"minutes": int(profile.minutes[hour]), "fixed_minutes": fixed,
-            "source": "table" if profile.measured[hour] else "table_filled", "asof": f"{profile.asof:%Y-%m-%d}"}
+            "source": "table" if profile.measured[hour] else "table_filled", "asof": f"{profile.asof:%Y-%m-%d}",
+            "weeks": BUS_RUNTIME_WEEKS}
 
 
 def _num(x, digits=1):

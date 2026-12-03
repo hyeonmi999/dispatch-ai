@@ -125,7 +125,7 @@ const fleetOver = computed(() => result.value.fleet.authorized_buses != null && 
 const runBasis = computed(() => {
   const r = result.value?.fleet?.runtime
   if (!r) return ''
-  if (r.source === 'table') return `한 바퀴 ${r.minutes}분 · ${r.asof} 기준 최근 8주 실측 중앙값 (기본 ${r.fixed_minutes}분)`
+  if (r.source === 'table') return `한 바퀴 ${r.minutes}분 · ${r.asof} 기준 ${r.weeks ? `최근 ${r.weeks}주 ` : ''}실측 중앙값 (기본 ${r.fixed_minutes}분)`
   if (r.source === 'table_filled') return `한 바퀴 ${r.minutes}분 · 노선 기본값 (시간대별 표에 이 시각 값 없음)`
   return `한 바퀴 ${r.minutes}분 · 노선 기본값 (시간대별 표 없음)`
 })
