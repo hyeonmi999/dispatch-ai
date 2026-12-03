@@ -30,7 +30,8 @@
        "simulated": {"interval": 5.0, "trips_per_hour": 12.0, "max_congestion": 0.49, "level": "보통"},
        "bounds": {"min_interval": 4, "max_interval": 12},
        "fleet": {"buses_needed_before": 38, "buses_needed": 44, "authorized_buses": 50,
-                 "authorized_estimated": false, "over": false},
+                 "authorized_estimated": false, "over": false,
+                 "runtime": {"minutes": 242, "fixed_minutes": 230, "source": "table", "asof": "2026-10-04"}},
        "peak_segment": {"seq": 31, "from_name": "..."},
        "segments": [{"seq": 1, "from_name": "...", "congestion_before": 0.21, "level_before": "여유",
                      "congestion": 0.12, "level": "여유"}],
@@ -39,6 +40,11 @@
 
 - `interval`이 `bounds` 밖이면 400입니다.
 - 챗봇이 쓰는 필드: `current`, `simulated`, `fleet.buses_needed_before`·`buses_needed`·`authorized_buses`·`over`, `peak_segment.from_name`.
+- **버스 대수(`buses_needed`)의 운행시간** (2026-11-28, 이슈 #42): 시간대별 운행시간 표(`data/interim/runtime_table.parquet`)가 있으면 기점 출발 시각별 한 바퀴 운행시간(그날 − 21일까지의 최근 8주 실측 중앙값)으로, 없으면 노선 기본정보의 고정 운행시간으로 셉니다. 표를 썼으면 권고(`POST /api/bus/advise`)의 `rationale`에 "N시 출발 버스의 한 바퀴 운행시간 약 M분 …" 한 줄이 붙습니다.
+- **`fleet.runtime`** (2026-12-02 추가, PR #45 리뷰): 버스 대수 계산에 쓴 그 시각 출발 버스의 한 바퀴 운행시간과 출처. 표는 커밋하지 않아 PC마다 `buses_needed`가 다를 수 있어서 응답에 남깁니다.
+  - `minutes`: 쓴 값(분), `fixed_minutes`: 노선 기본정보 고정값(분), `asof`: 쓴 표의 기준일(표를 안 썼으면 `null`)
+  - `source`: `table`(표의 실측 중앙값) · `table_filled`(표는 있으나 그 시각 칸이 비어 고정값, 실측이 3일보다 적은 칸) · `fixed`(표 없음)
+  - `table_filled`이면 권고 `rationale`도 "실측 중앙값"이 아니라 "노선 기본정보 고정값"이라고 씁니다.
 - 챗봇과 API는 같은 메서드(`BusAdapter.simulate`)를 부릅니다. 범위 밖의 간격은 챗봇에서 오류가 아니라 이유를 담은 답변으로 나옵니다.
 - 위 숫자는 형식을 보여 주는 예시입니다.
 
@@ -53,16 +59,20 @@
                  "action": "increase", "interval": 6.7, "buses_needed": 41, "fleet": 50,
                  "fleet_estimated": false, "max_congestion_before": 0.85, "max_congestion_after": 0.66,
                  "upper_congestion_before": 0.93, "upper_congestion_after": 0.72,
-                 "level_after": "보통", "limited_by": null}],
+                 "level_after": "보통", "limited_by": null, "run_minutes": 242, "run_source": "table"}],
        "kpi": {"overcrowded_before": 6, "overcrowded_after": 1, "extra_trips": 9, "changed": 8,
                "increased": 6, "decreased": 2, "total_trips_before": 120, "total_trips_after": 129},
-       "binding": [], "skipped": [{"route": "160", "hour": 6, "reason": "..."}],
+       "binding": [], "runtime": {"asof": "2026-10-04", "routes_with_table": ["143", "150", "160", "271", "272"]},
+       "skipped": [{"route": "160", "hour": 6, "reason": "..."}],
        "assumption": "...", "cut_notice": null, "needs_review": true,
        "run_id": 7, "db_saved": true}
 ```
 
 - `action`: `increase` · `decrease` · `keep`.
 - 승객 수 상한 비율표가 없으면 503입니다 (`python scripts/calibrate_p90.py` 먼저 실행).
+- `plan[].buses_needed`·인가대수 제약의 운행시간은 1번(시뮬레이션)의 "버스 대수의 운행시간"과 같습니다.
+- `plan[].run_minutes`·`run_source`, `runtime` (2026-12-02 추가, PR #45 리뷰): 그 시각 출발 버스의 한 바퀴 운행시간(분)과 출처(1번 `fleet.runtime.source`와 같은 값), 쓴 표의 기준일과 표 값을 쓴 노선. 표가 없으면 `runtime.asof`가 `null`, `routes_with_table`이 빈 목록입니다.
+- 인가대수 제약은 표(3주 전까지의 중앙값)로 잰 값입니다. 그날 실제 운행시간으로 다시 재면 넘는 날이 있습니다(평가 구간 160 노선·일 중 23일, 그중 16일은 1대 이하). `eval/results/runtime_compare_2.json`.
 - 챗봇이 쓰는 필드: `kpi` 전체, `plan[].route·hour·current_trips·recommended_trips·change·action`, `binding`, `cut_notice`.
 - 챗봇과 API는 같은 메서드(`BusAdapter.optimize`)를 부릅니다. 챗봇은 "7시부터 9시", "출근 시간"(7~9시), "퇴근 시간"(17~19시)을 `hours`로 바꿉니다.
 - 이력 테이블 `optimization_run`에는 요청(`date`, `hours`, `weights`)과 `plan`, `kpi`, `binding`, `solve_seconds`를 저장합니다.

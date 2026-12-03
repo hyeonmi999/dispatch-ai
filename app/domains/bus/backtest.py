@@ -23,13 +23,31 @@ from pathlib import Path
 
 import pandas as pd
 
-from app.config import BACKTEST_RESULT_PATH, CONGESTION_HIGH
+from app.config import BACKTEST_RESULT_PATH, CONGESTION_HIGH, EVAL_RESULTS_DIR
 from app.domains.bus.advisor import BusAdvisor
 from app.domains.bus.optimizer import HOURS_PER_DAY, _checkpoints, _fleet_limits, _on_road, solve_cpsat, solve_greedy
 
 ALL_HOURS = list(range(HOURS_PER_DAY))
 METHOD_LABELS = {"current": "현행", "rule": "규칙", "greedy": "그리디", "cpsat": "최적화"}
 EPS = 1e-6
+
+
+FIXED_RUNTIME_RESULT_PATH = EVAL_RESULTS_DIR / "backtest_fixed_runtime.json"
+
+
+def result_path(has_runtime_table: bool, fixed_runtime: bool) -> Path:
+    """실데이터 비교표를 저장할 곳
+
+    커밋된 backtest.json은 출발 시각별 운행시간 표로 잰 결과입니다. 표가 없는 PC(표는 커밋 제외)에서 돌리면
+    고정 운행시간 결과로 덮지 않도록 멈추고, --fixed-runtime을 주면 따로 저장합니다 (PR #45 리뷰).
+    """
+    if has_runtime_table:
+        return BACKTEST_RESULT_PATH
+    if fixed_runtime:
+        return FIXED_RUNTIME_RESULT_PATH
+    raise SystemExit("운행시간 표(data/interim/runtime_table.parquet)가 없어 고정 운행시간으로 계산됩니다. "
+                     "backtest.json을 덮지 않도록 멈춥니다. 먼저 bash scripts/build_runtime_table.sh 를 실행하거나, "
+                     f"고정 운행시간 결과를 보려면 --fixed-runtime 을 주세요 (저장: {FIXED_RUNTIME_RESULT_PATH.name}).")
 
 
 # ==================================================
