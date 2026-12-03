@@ -26,6 +26,7 @@ from app.domains.bus.features import daytype_of, kr_holidays
 HOURS_PER_DAY = 24
 HOUR_COLS = [f"운행시간_{h:02d}시" for h in range(HOURS_PER_DAY)]
 TABLE_COLUMNS = ["asof", "route", "daytype", "hour", "minutes", "days"]
+TAIL_LOOKBACK_DAYS = 7   # 그날 마지막 구간 순서가 앞 7일(기록 있는 날) 중앙값보다 작으면 끝 구간 행이 빠진 날로 봄
 
 
 # ==================================================
@@ -58,16 +59,21 @@ def daily_trips(segments: pd.DataFrame, route_col: str = "노선명") -> pd.Data
 
     그날 구간 행이 몇 개 빠졌으면(150번은 약 4일에 1일 1~4개) 그 구간은 앞 날짜 중 가장 가까운 날의
     같은 순서 구간 하루 평균으로 채우고 '채운 구간'으로 셉니다. 앞 날짜에도 없으면 그날은 뺍니다.
-    마지막 구간은 그날까지 본 가장 큰 순서로 잡습니다. 끝 구간 행이 빠진 날도 한 바퀴를 짧게 재지 않게
-    (2026-05-04 ~ 11-15 실데이터에서는 그런 날이 없었음, PR #45 리뷰).
+    마지막 구간은 그날 가장 큰 순서로 잡되, 앞 TAIL_LOOKBACK_DAYS일 마지막 순서의 중앙값보다 작으면 중앙값까지
+    (끝 구간 행이 빠진 날도 한 바퀴를 짧게 재지 않게, PR #45 리뷰). 전에는 그날까지 본 가장 큰 순서(누적 최대)를
+    써서, 한 번 큰 순서가 섞이거나 노선이 짧아지면 그 뒤 모든 날이 끝 구간이 빠진 날로 처리됐음 (PR #45 재리뷰 LOW).
+    끝 구간을 그렇게 채운 날 수는 결과의 attrs["tail_filled_days"] = {노선: 날 수}.
     """
-    rows = []
+    rows, tail_filled = [], {}
     for route, r in segments.groupby(route_col, sort=True):
         # 구간 순서별 하루 평균을 날짜순으로 앞에서 채운 값: 빠진 구간 행의 대체값 (그날보다 앞 날짜 값만 씀)
         daily_by_seq = r.pivot_table(index="기준_날짜", columns="출발_정류장_순서", values="운행시간", aggfunc="first")
         daily_by_seq = daily_by_seq.where(daily_by_seq > 0).sort_index()
         earlier = daily_by_seq.ffill().shift(1)
-        last_seq = r.groupby("기준_날짜")["출발_정류장_순서"].max().sort_index().cummax()   # 그날까지의 값만
+        day_max = r.groupby("기준_날짜")["출발_정류장_순서"].max().sort_index()
+        usual = day_max.shift(1).rolling(TAIL_LOOKBACK_DAYS, min_periods=1).median()   # 앞 날짜 값만
+        last_seq = np.maximum(day_max, np.floor(usual.fillna(0) + 0.5)).astype(int)
+        tail_filled[str(route)] = int((last_seq > day_max).sum())
         for date, g in r.groupby("기준_날짜", sort=True):
             g = g.drop_duplicates("출발_정류장_순서").set_index("출발_정류장_순서")
             last = int(last_seq.loc[date])
@@ -79,7 +85,9 @@ def daily_trips(segments: pd.DataFrame, route_col: str = "노선명") -> pd.Data
                 past = earlier.loc[date].reindex(seqs).to_numpy(dtype=float)
                 daily = np.where(missing, past, daily)
             rows += _day_rows(date, str(route), seconds, daily)
-    return pd.DataFrame(rows, columns=["date", "route", "hour", "minutes", "fill"])
+    out = pd.DataFrame(rows, columns=["date", "route", "hour", "minutes", "fill"])
+    out.attrs["tail_filled_days"] = tail_filled
+    return out
 
 
 def _day_rows(date, route: str, seconds: np.ndarray, daily: np.ndarray) -> list[dict]:
