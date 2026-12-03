@@ -131,6 +131,9 @@ class BusRouteRunByHour(BaseModel):
     daytype: str = Field(..., description="요일유형. 노선 정보는 평일(weekday) 기준")
     weeks: int = Field(..., description="표 한 칸 = 기준일까지 최근 몇 주의 같은 요일유형·출발 시각 실측 중앙값")
     minutes: list[int | None] = Field(..., description="기점 출발 시각(0~23시)별 한 바퀴 운행시간(분). 표에 실측이 없는 시각은 null")
+    filled_hours: list[int] | None = Field(
+        None, description="출발이 있는데 표에 실측이 없어 계획이 노선 기본값을 쓰는 시각 (그날 계획의 기점 출발 횟수 기준). "
+                          "버스가 없는 시각은 넣지 않음. 그날 계획을 읽지 못하면 null")
 
 
 class BusRouteInfoResponse(BaseModel):

@@ -183,7 +183,7 @@ class BusAdapter(DomainAdapter):
         rules = {"mae_ratio": DRIFT_MAE_RATIO, "p90_coverage_min": DRIFT_P90_COVERAGE_MIN, "min_days": DRIFT_MIN_DAYS}
         return {"rules": rules, "items": drift.list_checks(limit)}
 
-    def route_info(self, payload: dict) -> dict:
+    def route_info(self, payload: dict, today: dt.date | None = None) -> dict:
         req = BusRouteInfoRequest(**payload)
         if req.route not in self.dataset.routes:
             return self._other_route_info(req.route)
@@ -196,7 +196,7 @@ class BusAdapter(DomainAdapter):
         key_stops = outbound[::step][:ROUTE_INFO_KEY_STOPS - 1] + outbound[-1:] if outbound else []
         return {
             **self._route_row(req.route),
-            "run_by_hour": self._run_by_hour(req.route, info),
+            "run_by_hour": self._run_by_hour(req.route, info, today or dt.date.today()),
             "authorized_estimated": bool(info.get("buses_estimated")),
             "distance_km": _num(info.get("distance_km")),
             "stops_count": len(stops),
@@ -204,7 +204,7 @@ class BusAdapter(DomainAdapter):
             "predicted": True,
         }
 
-    def _run_by_hour(self, route: str, info: dict) -> dict | None:
+    def _run_by_hour(self, route: str, info: dict, today: dt.date) -> dict | None:
         """평일 출발 시각별 한 바퀴 운행시간: 계획 날짜(date)의 시뮬레이션·최적화가 쓰는 시간대별 표의 값 (PR #45 후속)
 
         시뮬레이션·최적화와 같은 함수·규칙(기준일 ≤ 날짜 − 21일)으로 읽으므로, 같은 날짜로 시뮬레이션하면 같은 값입니다.
@@ -212,13 +212,27 @@ class BusAdapter(DomainAdapter):
         """
         if self.dataset.runtime_table is None:
             return None       # 표가 없는 PC: 계획 날짜(예측 범위 계산, 실데이터 0.2초)를 구하지 않음 (PR 리뷰)
-        date = self._plan_weekday(dt.date.today())
+        date = self._plan_weekday(today)
         profile = self.dataset.run_profile(route, "weekday", date, info.get("run_minutes")) if date else None
         if profile is None:
             return None
         return {"date": f"{date:%Y-%m-%d}", "asof": f"{profile.asof:%Y-%m-%d}", "daytype": "weekday",
                 "weeks": BUS_RUNTIME_WEEKS,
-                "minutes": [m if ok else None for m, ok in zip(profile.minutes, profile.measured)]}
+                "minutes": [m if ok else None for m, ok in zip(profile.minutes, profile.measured)],
+                "filled_hours": self._filled_hours(route, date, profile.measured)}
+
+    def _filled_hours(self, route: str, date: dt.date, measured: list[bool]) -> list[int] | None:
+        """출발이 있는데 표에 실측이 없어, 그날 계획이 노선 기본값을 쓰는 시각 (PR #61 리뷰 LOW 1)
+
+        출발 여부는 시뮬레이션·최적화와 같은 그날 계획의 기점 출발 횟수(departures_by_hour)로 봅니다.
+        버스가 없는 시각(새벽 등)은 넣지 않습니다. 그날 계획을 읽지 못하면 None.
+        """
+        try:
+            trips = departures_by_hour(self.advisor.analyze_day(route, pd.Timestamp(date)))
+        except Exception as e:      # 그날 제외된 노선·자료 없음 등
+            logger.debug("%s번 %s 운행횟수를 읽지 못함: %s", route, date, e)
+            return None
+        return [h for h, n in enumerate(trips) if n > 0 and not measured[h]]
 
     def _plan_weekday(self, today: dt.date) -> dt.date | None:
         """노선 정보가 시간대별 한 바퀴를 읽을 계획 날짜: 오늘과 예측 범위 끝 중 이른 날부터 거슬러 올라간 가장 가까운 평일

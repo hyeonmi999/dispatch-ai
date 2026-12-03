@@ -834,12 +834,12 @@ def _hourly_run(by_hour: dict | None) -> dict | None:
     peak_hour, longest = max(measured, key=lambda x: (x[1], -x[0]))     # 같은 값이면 이른 시각
     month_day = {k: f"{by_hour[k][5:7]}/{by_hour[k][8:10]}" for k in ("date", "asof")}   # "2026-11-08" → "11/08"
     return {"min": min(m for _, m in measured), "max": longest, "peak_hour": peak_hour, **month_day,
-            "weeks": by_hour["weeks"], "has_gap": len(measured) < len(by_hour["minutes"])}
+            "weeks": by_hour["weeks"], "filled_hours": by_hour.get("filled_hours")}
 
 
-def _route_info(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[dict], dict]:
+def _route_info(adapter: DomainAdapter, slots: dict, today: dt.date | None = None, **_) -> tuple[dict, str, list[dict], dict]:
     args = {"route": slots["route"]}
-    r = adapter.route_info(dict(args))
+    r = adapter.route_info(dict(args), today=today)     # 대화의 '지금'으로 계획 날짜를 고름 (PR #61 리뷰 LOW 2)
     facts = dict(r)
     # 시간대별 운행시간 표가 있으면 출발 시각별 한 바퀴도 알림: 그 계획 날짜의 시뮬레이션·최적화 화면 "한 바퀴 N분"과 같은 값 (PR #45 후속)
     hourly = _hourly_run(r.get("run_by_hour"))
@@ -866,8 +866,11 @@ def _route_info(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, li
         facts["run_range"] = hourly        # 답변 숫자 확인(verify_numbers)의 근거
         span = (f"약 {hourly['min']}분" if hourly["min"] == hourly["max"]
                 else f"약 {hourly['min']}~{hourly['max']}분, 가장 긴 때 {hourly['peak_hour']}시 출발")
-        # 범위·가장 긴 시각은 실측이 있는 시각만 봄. 계획은 실측이 없는 시각(출발이 있으면)에 노선 기본값을 씀 (PR 리뷰)
-        gap = ", 실측 없는 시각은 노선 기본값" if hourly["has_gap"] else ""
+        # 범위·가장 긴 시각은 실측이 있는 시각만 봄. 출발이 있는데 실측이 없는 시각은 계획이 노선 기본값을 씀.
+        # 버스가 없는 시각(새벽)은 세지 않음 (PR #61 리뷰 LOW 1). 그날 계획을 못 읽어 모르면(None) 일반 안내
+        filled = hourly["filled_hours"]
+        gap = (", 실측 없는 시각은 노선 기본값" if filled is None
+               else f", 실측 없는 {'·'.join(str(h) for h in filled)}시는 노선 기본값" if filled else "")
         lines.append(f"⏳ 평일 출발 시각별 한 바퀴: {span} ({hourly['date']} 계획에 쓰는 값 · "
                      f"{hourly['asof']} 기준 최근 {hourly['weeks']}주 실측 중앙값{gap})")
     if r.get("key_stops"):
@@ -1115,7 +1118,7 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         return done("clarify", question)
     try:
         args, answer, sources, facts = HANDLERS[intent](
-            adapter, slots=slots, message=message, llm=llm, embedding=embedding, use_llm=use_llm, role=role)
+            adapter, slots=slots, message=message, llm=llm, embedding=embedding, use_llm=use_llm, role=role, today=today)
     except (HTTPException, InvalidRequest, ValidationError) as error:
         # 없는 노선·범위를 벗어난 날짜 등: 기능이 알려 준 이유를 그대로 답함
         keys = REQUIRED.get(intent) or ("origin", "destination", "lat", "lng", "date", "hour")
