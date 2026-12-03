@@ -31,6 +31,14 @@ def test_judge_passes_when_error_is_like_evaluation():
     assert result["needs_review"] is True
 
 
+def test_metrics_report_wape_alongside_mae():
+    """WAPE = Σ|오차| ÷ Σ실제 (점검표 #23). 판정 기준은 그대로라 verdict는 MAE로만 정함"""
+    m = drift.judge(_rows(err=1.0), kind="forward", reference_mae=1.0, table=TABLE)["metrics"]
+    assert m["stop_hour_wape_pct"] == 5.0                            # 1 ÷ 20
+    assert m["baseline_wape_pct"] == 15.0 and m["model_wape_on_baseline_rows"] == 5.0
+    assert m["route_hour_wape_pct"] == 5.0                           # 합계도 (2×1) ÷ (2×20)
+
+
 def test_judge_recommends_retrain_when_error_grows():
     result = drift.judge(_rows(err=1.3), kind="forward", reference_mae=1.0, table=TABLE)
     assert result["verdict"] == "retrain" and result["recommend"] is True

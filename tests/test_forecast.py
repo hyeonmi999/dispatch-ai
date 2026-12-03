@@ -39,6 +39,14 @@ def test_metrics_saved_with_baseline_and_improvement():
     assert m["stop_hour"]["model_mae"] < m["stop_hour"]["baseline_mae"]
 
 
+def test_evaluate_mae_reports_wape_on_same_rows():
+    from app.core.forecaster import evaluate_mae, wape_pct
+    m = evaluate_mae([10, 30], [12, 27], [15, 30])
+    assert m["model_mae"] == 2.5 and m["model_wape_pct"] == 12.5     # (2+3) ÷ 40
+    assert m["baseline_wape_pct"] == 12.5                             # (5+0) ÷ 40
+    assert wape_pct([0, 0], [1, 1]) is None and wape_pct([], []) is None
+
+
 def test_blank_source_day_is_missing_not_zero():
     """승차 값이 하루 통째로 빈 날(버스는 정상 운행)은 0명이 아니라 결측으로 분류"""
     import numpy as np
