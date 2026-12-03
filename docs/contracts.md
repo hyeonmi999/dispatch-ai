@@ -10,6 +10,7 @@
 | `GET /api/bus/optimize/runs` | 박성훈 | 최적화 화면 | 구현됨 (park-next P-2) |
 | `GET /api/bus/backtest` | 박성훈 | 성능 비교 화면, 발표 | 구현됨 (park-next P-4) |
 | `GET /api/bus/traffic/alerts` · `/traffic/snapshots` | 박성훈 | 관제 화면 (챗봇은 아직) | 구현됨 (park-next P-9) |
+| `POST /api/bus/advise` · `/advise/all`의 `past_reviews` | 박성훈 | 권고 카드, 챗봇(아직) | 구현됨 (feat/park-presubmit, 점검표 #9). 아래 8번 |
 | `POST /api/bus/chat` | 오정훈 | 채팅 화면 | 구현됨 (예측·권고·규정·길안내·노선 정보·시뮬레이션·최적화) |
 | `POST /api/bus/guide` · `GET /api/bus/stops/search` | 오정훈 | 챗봇, 길안내 팝업 | 구현됨 |
 | `GET /api/bus/routes/{route}/info` | 오정훈 | 챗봇 | 구현됨 |
@@ -359,3 +360,27 @@ GET /api/bus/traffic/snapshots?limit=50
 - --retrieval-only는 정훈님 PR #27의 검색 전용 채점 기능과 같은 인터페이스를 유지합니다. --check-only는 모델 없이 형식만 검사하며 normalized 답변 채점과 검색 적중률은 별도 결과입니다.
 - 중복 문서 관리 409 오류의 파일명은 관리자에게만 표시합니다. 서버 경고는 중복 이름 조합이 바뀔 때 한 번 출력하며 해소 후 재발하면 다시 출력합니다. 충돌한 양쪽 파일을 검색에서 제외하는 동작은 유지합니다.
 - 외부 전송 정책 결정과 아직 구현하지 않은 차단 기준은 docs/requests/2026-11-24-kim.md에 있습니다. 정책 문서 작성만으로 서버가 차단된다고 간주하면 안 됩니다.
+
+
+## 8. 권고의 `past_reviews` — 지난 검토 이력 (점검표 #9, P5)
+
+`POST /api/bus/advise`와 `POST /api/bus/advise/all`의 각 권고에 붙습니다. 같은 노선·같은 시간대·같은 요일유형(평일·토·일/공휴일)의 지난 권고 중 담당자가 승인·보류·반려한 것을 모읍니다 (`advisory_log`, 최근 검토부터 최대 `PAST_REVIEW_LIMIT`=20건 조회). DB가 없거나 이력이 없으면 `null`.
+
+```json
+"past_reviews": {
+  "basis": "...", "n": 2,
+  "counts": {"approved": 1, "held": 0, "rejected": 1},
+  "same_action": {"action": "keep", "n": 0, "counts": {...}},
+  "hindsight": {"increase_with_actual": 2, "declined_but_crowded": 0, "approved_not_crowded": 0},
+  "items": [{"id": 80, "date": "2026-10-27", "action": "increase", "review_status": "rejected",
+             "reviewer_note": "기사 수급 어려움", "actual_congestion": 0.709, "actual_crowded": false}],
+  "notes": ["같은 노선·시간대·요일유형의 지난 검토 2건: 승인 1 · 반려 1", "최근 사유 (2026-10-27 반려): 기사 수급 어려움"]
+}
+```
+
+- **권고 숫자(운행횟수·간격·신뢰도)는 바꾸지 않습니다.** 판단 재료로만 보여 줍니다. 반려가 쌓였다고 증차를 자동으로 줄이면 실제로 붐비는데도 권고가 사라지는 되먹임이 생기기 때문입니다.
+- 같은 날 권고를 여러 번 만들어 검토했으면 그날의 마지막 검토 하나만 셉니다.
+- `same_action`: 이번 권고와 같은 종류(증차·감차·유지. `increase_limited`는 증차로 셈)의 지난 검토.
+- `actual_congestion`: 그날 그 시간대 실측 최대 혼잡도. 실측이 아직 없으면 `null`(화면에 "실측 전"). `actual_crowded`는 0.8(`CONGESTION_HIGH`) 이상.
+- `hindsight`: 실측이 있는 지난 증차 권고 중 반려·보류했는데 실제로 과밀이었던 날, 승인했는데 과밀이 아니었던 날의 수.
+- `items`는 최대 5건, `notes`는 화면에 그대로 보여 줄 문장입니다. 검토 사유는 `POST /api/advisories/{id}/review`의 `note`로 남깁니다 (권고 카드에 입력칸).
