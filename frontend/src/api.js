@@ -61,4 +61,6 @@ export const levelColor = (level) => palette.value[`c${levelIndex(level)}`]
 export const levelClass = (level) => `b${levelIndex(level)}`
 
 // 혼잡도 표시: 반올림하면 0.798이 "0.80 보통"처럼 단계와 어긋나 보여서 소수 둘째 자리에서 버림
+// 혼잡 지점·"혼잡 구간 N곳" 기준 혼잡도 (지도와 제목이 같은 기준을 쓰게 한 곳에)
+export const HOT_CONGESTION = 0.8
 export const fmtCongestion = (v) => (v == null ? '-' : (Math.floor(v * 100) / 100).toFixed(2))
