@@ -42,9 +42,10 @@ from app.domains.bus.forecaster import BusForecaster
 from app.domains.bus.guide import BusGuide, GuideError
 from app.db import database as db
 from app.db import repository as repo
+from app.core.history import past_reviews_for
 from app.domains.bus.calibration import load_ratios
 from app.domains.bus.backtest import backtest_summary
-from app.domains.bus import drift
+from app.domains.bus import drift, review_history
 from app.domains.bus.features import daytype_of
 from app.domains.bus.topis import TopisError, list_snapshots
 from app.domains.bus.traffic import TrafficAlerts, plan_from
@@ -300,6 +301,22 @@ class BusAdapter(DomainAdapter):
         result["domain"] = "bus"
         return result
 
+    def review_history(self, advice: dict, items: list[dict]) -> dict | None:
+        """지난 검토 이력 → 다음 권고 카드 (점검표 #9). 같은 요일유형만 남기고, 실측이 있는 날은 실제 최대 혼잡도를 붙임"""
+        if advice.get("status", "ok") != "ok" or "recommendation" not in advice:
+            return None
+        daytype = advice.get("daytype")
+        same = [it for it in items if daytype_of(pd.Timestamp(it["date"])) == daytype]
+
+        def actual_at(date: str, hour: int) -> float | None:
+            try:
+                value = self.advisor.hour_state(advice["route"], pd.Timestamp(date), hour)["segments"]["congestion_actual"].max()
+            except (ValueError, KeyError):
+                return None                       # 예측 범위 밖·운행 없음
+            return None if pd.isna(value) else float(value)
+
+        return review_history.summarize(advice["recommendation"]["action"], same, actual_at)
+
     # ------------------------------------------------
     # 실시간 사고·정체 알림 (이슈 #42 방법 2, Task P-9). 배차는 바꾸지 않음
     # ------------------------------------------------
@@ -467,6 +484,7 @@ class BusAdapter(DomainAdapter):
             for item in items:
                 if item.get("status") == "ok":
                     item["domain"] = "bus"
+                    item["past_reviews"] = await past_reviews_for(self, "bus", item)    # 점검표 #9
                     item["advisory_id"] = await repo.save_advisory("bus", item, req.llm)
                     item["db_saved"] = item["advisory_id"] is not None
             ok = [i for i in items if i.get("status") == "ok"]

@@ -4,12 +4,15 @@
 # 저장 실패는 서비스 응답을 막지 않습니다 (None 반환 → 응답에 db_saved: false).
 
 import datetime as dt
+import logging
 
 from sqlalchemy import select
 
-from app.config import LIST_LIMIT_MAX
+from app.config import LIST_LIMIT_MAX, PAST_REVIEW_LIMIT
 from app.db import database as db
 from app.db.database import AdvisoryBatch, AdvisoryLog, ChatLog, OptimizationRun, PredictionLog, QALog, RetrainReview
+
+logger = logging.getLogger(__name__)
 
 
 async def _add(row):
@@ -236,6 +239,31 @@ async def list_advisories(domain: str | None, limit: int = 20) -> list[dict]:
         "review_status": r.review_status, "reviewer": r.reviewer, "reviewer_note": r.reviewer_note,
         "created_at": f"{r.created_at}", "reviewed_at": f"{r.reviewed_at}" if r.reviewed_at else None,
     } for r in rows]
+
+
+async def past_reviews(domain: str, target: str, hour: int | None, limit: int = PAST_REVIEW_LIMIT) -> list[dict]:
+    """같은 대상(노선)·같은 시간대의 지난 권고 중 담당자가 검토한 것 (최근 검토부터). 다음 권고 카드에 보여 줌 (점검표 #9)
+
+    DB가 없거나 읽기에 실패하면 빈 목록 (권고 자체는 막지 않음).
+    """
+    if not db.state["available"] or not target or hour is None:
+        return []
+    try:
+        async with db.SessionLocal() as session:
+            q = (select(AdvisoryLog)
+                 .where(AdvisoryLog.domain == domain, AdvisoryLog.target == target, AdvisoryLog.hour == hour,
+                        AdvisoryLog.review_status != "pending")
+                 .order_by(AdvisoryLog.reviewed_at.desc(), AdvisoryLog.id.desc())
+                 .limit(min(max(limit, 1), LIST_LIMIT_MAX)))
+            rows = (await session.execute(q)).scalars().all()
+    except Exception as e:  # noqa: BLE001 — 이력은 참고용이라 실패해도 권고는 냄
+        logger.warning("지난 검토 이력을 읽지 못했습니다: %s", e)
+        return []
+    return [{"id": r.id, "date": f"{r.target_date}", "hour": r.hour, "action": r.action,
+             "congestion": r.congestion, "current_interval": r.current_interval,
+             "recommended_interval": r.recommended_interval, "review_status": r.review_status,
+             "reviewer": r.reviewer, "reviewer_note": r.reviewer_note,
+             "reviewed_at": f"{r.reviewed_at}" if r.reviewed_at else None} for r in rows]
 
 
 async def get_advisory(advisory_id: int) -> dict | None:
