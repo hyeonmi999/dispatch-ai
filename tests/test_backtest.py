@@ -52,6 +52,14 @@ def test_fleet_check_flags_only_plans_that_go_over():
     assert (over["over"], over["over_new"]) == (True, True) and over["max_on_road"] == pytest.approx(20)
 
 
+def test_fleet_check_scores_against_real_fleet_not_planning_margin():
+    """최적화는 인가대수에서 여유를 빼고 짜지만, 채점(초과 여부)은 진짜 인가대수로 함 (2026-12-04 재점검에서 고침)"""
+    # 준비: 버스 18대, 계획 9회 × 2시간 = 18대 → 진짜 인가대수 안 (여유 2대를 빼면 16대라 넘는 것처럼 보임)
+    inputs = _inputs({h: 8 for h in range(5, 12)}, [7, 8], fleet=18)
+    row = fleet_check(inputs, {("r1", 7): 9, ("r1", 8): 9})[0]
+    assert row["max_on_road"] == pytest.approx(18) and (row["over"], row["over_new"]) == (False, False)
+
+
 def test_current_already_over_is_not_counted_as_new():
     # 준비: 현행이 이미 인가대수(14대)를 넘음 (시간당 8회 × 2시간 = 16대)
     inputs = _inputs({h: 8 for h in range(5, 12)}, [8], fleet=14)

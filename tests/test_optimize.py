@@ -11,12 +11,16 @@ PER_BUS = CONGESTION_TARGET * BUS_CAPACITY      # 버스 1대가 목표 혼잡�
 
 
 def _route(current: dict[int, int], onboard: dict[int, float], fleet: int, run_minutes: int = 120,
-           low: int = 4, high: int = 15) -> dict:
-    """시간별 현행 운행횟수와, 최적화 대상 시간대의 최대 혼잡 구간 재차인원으로 노선 하나를 만듦"""
+           low: int = 4, high: int = 15, fleet_margin: int = 0) -> dict:
+    """시간별 현행 운행횟수와, 최적화 대상 시간대의 최대 혼잡 구간 재차인원으로 노선 하나를 만듦
+
+    fleet_margin 기본 0: 아래 테스트들은 한도 계산 자체를 보므로 서비스 여유(BUS_OPT_FLEET_MARGIN)를 빼지 않음
+    """
     trips = [current.get(h, 0) for h in range(24)]
     cells = {h: {"current": trips[h], "low": min(low, trips[h]), "high": max(high, trips[h]),
                  "onboard": float(load), "ratio": 1.0} for h, load in onboard.items()}
-    return {"current": trips, "cells": cells, "fleet": fleet, "fleet_estimated": False, "run_minutes": run_minutes}
+    return {"current": trips, "cells": cells, "fleet": fleet, "fleet_estimated": False, "run_minutes": run_minutes,
+            "fleet_margin": fleet_margin}
 
 
 def _inputs(**routes) -> dict:
@@ -57,6 +61,23 @@ def test_adds_trips_until_overload_is_gone(solver):
     # 확인: 딱 필요한 만큼(10회)만 늘림
     assert plan["r1", 8] == 10
     assert _overload(inputs["routes"]["r1"]["cells"][8], plan["r1", 8]) == 0
+
+
+@pytest.mark.parametrize("solver", [solve_cpsat, solve_greedy])
+def test_fleet_margin_keeps_spare_buses_but_not_below_current(solver):
+    """인가대수 여유: 서비스 기본값(fleet_margin 없음)이면 BUS_OPT_FLEET_MARGIN대를 남김. 현행이 이미 더 쓰면 현행까지"""
+    from app.config import BUS_OPT_FLEET_MARGIN
+    current = {h: 8 for h in range(5, 12)}                 # 2시간 운행 → 지금 16대 사용
+    r1 = _route(current, {h: PER_BUS * 12 for h in (7, 8, 9)}, fleet=20)
+    del r1["fleet_margin"]
+    plan, _ = solver(_inputs(r1=r1), BUS_OPT_WEIGHTS)
+    assert _max_on_road(r1, plan, "r1") <= 20 - BUS_OPT_FLEET_MARGIN + 1e-6
+    assert r1["fleet"] == 20                                 # 응답·채점용 인가대수는 그대로
+
+    tight = _route(current, {h: PER_BUS * 12 for h in (7, 8, 9)}, fleet=17, fleet_margin=BUS_OPT_FLEET_MARGIN)
+    plan, _ = solver(_inputs(r1=tight), BUS_OPT_WEIGHTS)     # 한도 15 < 현행 16 → 현행 수준까지는 허용, 줄이지 않음
+    assert _max_on_road(tight, plan, "r1") <= 16 + 1e-6
+    assert all(plan["r1", h] >= 8 for h in (7, 8, 9))
 
 
 @pytest.mark.parametrize("solver", [solve_cpsat, solve_greedy])
