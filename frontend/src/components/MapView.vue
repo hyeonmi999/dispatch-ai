@@ -1,13 +1,34 @@
 <template>
-  <div ref="el" class="map"></div>
+  <div class="mapwrap">
+    <div ref="el" class="map"></div>
+    <!-- 실시간 표시 켜고 끄기 (실시간 돌발·정체 자료가 있을 때만) -->
+    <div v-if="traffic" class="layers">
+      <div class="lt">실시간 표시</div>
+      <label title="노선 줄 바깥 띠: 평소 같은 시간 대비 도로 속도"><input v-model="layers.band" type="checkbox" /><i class="band-g" aria-hidden="true"></i>도로 교통</label>
+      <label><input v-model="layers.acc" type="checkbox" /><span class="acc-g" aria-hidden="true"><IncidentIcon kind="event" :size="10" /></span>돌발<span class="n">{{ incidents.length }}</span></label>
+    </div>
+  </div>
+  <!-- 범례: 1줄 승객 혼잡, 2줄 도로 교통·돌발 (실시간 표시가 켜졌을 때만) -->
   <div class="legend">
-    <span><i class="chip b0"></i>여유 ~0.45</span>
-    <span><i class="chip b1"></i>보통 ~0.80</span>
-    <span><i class="chip b2"></i>혼잡 ~1.00</span>
-    <span><i class="chip b3"></i>매우혼잡 1.00~</span>
-    <span title="테두리 = 노선색 (여러 노선이면 나눠 칠함), 숫자 = 묶인 혼잡 구간 수, 깜빡임 = 노선마다 가장 혼잡한 곳">
-      <i class="lg-ring" aria-hidden="true"></i>혼잡 지점 0.8~ <small>테두리 노선색 · 숫자 = 묶인 구간 수</small>
-    </span>
+    <div class="lg-row">
+      <span class="lg-t">승객 혼잡</span>
+      <span><i class="chip b0"></i>여유 ~0.45</span>
+      <span><i class="chip b1"></i>보통 ~0.80</span>
+      <span><i class="chip b2"></i>혼잡 ~1.00</span>
+      <span><i class="chip b3"></i>매우혼잡 1.00~</span>
+      <span title="테두리 = 노선색 (여러 노선이면 나눠 칠함), 숫자 = 묶인 혼잡 구간 수, 깜빡임 = 노선마다 가장 혼잡한 곳">
+        <i class="lg-ring" aria-hidden="true"></i>혼잡 지점 0.8~ <small>테두리 노선색 · 숫자 = 묶인 구간 수</small>
+      </span>
+    </div>
+    <div v-if="bandShown || accShown" class="lg-row">
+      <template v-if="bandShown">
+        <span class="lg-t" title="노선 줄 바깥 띠: 평소 같은 시간 대비 도로 속도">도로 교통</span>
+        <span v-for="(t, k) in tiers" :key="t"><i class="tband-chip" :class="`t${k + 1}`"></i>{{ BAND[k + 1]?.name }} <small>{{ tierLabel(t) }}</small></span>
+        <span><small>띠 없음 평소대로</small></span>
+      </template>
+      <span v-if="bandShown && accShown" class="lg-sep" aria-hidden="true"></span>
+      <span v-if="accShown" title="숫자 = 걸친 노선 수"><span class="acc-g" aria-hidden="true"><IncidentIcon kind="event" :size="10" /></span>돌발</span>
+    </div>
   </div>
 </template>
 
@@ -15,13 +36,16 @@
 // 서울 지도 위 노선도 (이슈 #47 채택안: 혼잡 지점 B안 + 노선 ② 나란한 줄)
 // - 노선: 같은 도로를 함께 지나는 노선은 지하철 노선도처럼 나란한 줄로 붙여 그림 (routeLanes.js). 줄마다 정류장 구간 혼잡도 색
 // - 혼잡 지점: 혼잡도 0.8 이상 구간을 노선마다 이어진 것끼리 묶어 점 하나 + 묶인 구간 수. 테두리는 노선색
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+// 실시간 돌발·정체(이슈 #42 방법 2): 노선 줄 바깥 도로 교통 띠(평소 대비 속도), 경로 위 돌발 표식
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import L from 'leaflet'
 import { fmtCongestion, HOT_CONGESTION, levelColor } from '../api'
 import { busSvg } from '../busIcon'
 import { routeShape } from '../routeShape'
 import { createRouteLanes } from '../routeLanes'
 import { isNight, palette } from '../theme'
+import { cleanInfo, criteriaOf, iconSvg, kindOf, speedTier, tierLabel } from '../traffic'
+import IncidentIcon from './IncidentIcon.vue'
 
 const props = defineProps({
   geometries: { type: Object, default: () => ({}) },
@@ -29,13 +53,19 @@ const props = defineProps({
   selected: { type: String, default: null },
   // 길안내 팝업(GuideModal)에서 고른 경로: { options, index, user: {lat, lng} | null }
   guide: { type: Object, default: null },
+  // 실시간 돌발·정체 응답 (GET /api/bus/traffic/alerts). TrafficPanel이 받아서 넘김. 없으면 지도는 혼잡도만
+  traffic: { type: Object, default: null },
+  // 패널에서 "지도에서 보기"를 누른 돌발: { id, n } (n은 같은 돌발을 다시 눌러도 반응하게)
+  focusIncident: { type: Object, default: null },
 })
-const emit = defineEmits(['select'])
+const emit = defineEmits(['select', 'select-incident'])
 
 const el = ref(null)
 let map = null
 let routeLayer = null
+let bandLayer = null
 let hotspotLayer = null
+let accLayer = null
 let tagLayer = null
 let guideLayer = null
 let fitted = false
@@ -44,11 +74,59 @@ let fitted = false
 const CASING = '#18181B' // 노선 테두리 (주간·야간 모두 검정: 띠 바깥 테두리 하나로 묶여 보이게)
 const DIM_LINE = 0.55 // 다른 노선을 골랐을 때 흐린 노선의 색 비율 (바탕색과 섞음)
 const DIM_CASING = 0.45
+const DIM_BAND = 0.45 // 흐린 노선의 도로 교통 띠 불투명도
 const HOT_MERGE_PX = 14 // 혼잡 점끼리 화면에서 이 거리 안이면 한 점으로 (점 지름)
 const HOT_SPAN_PX = 70 // 혼잡 묶음 점 하나가 맡는 화면 반경 (확대하면 긴 묶음이 여러 점으로 나뉨)
 const SAME_STOP_M = 15 // 다른 노선의 혼잡 정류장이 이 거리 안이면 같은 정류장으로 보고 한 점으로
 const TAG_AVOID_PX = 30 // 번호표가 혼잡 점·합류·분기 지점에서 떨어질 거리
 const ROUTE_PANE = 'routeLines' // 노선 선 칸 (overlayPane 400 바로 아래)
+const BAND_PANE = 'trafficBand' // 도로 교통 띠 칸 (노선 선 칸 바로 아래)
+const ACC_PANE = 'trafficAcc' // 돌발 표식 칸 (번호표·혼잡 점 위)
+const BAND_PAD = 3 // 띠가 노선 줄 테두리 바깥으로 나오는 폭 (한쪽, 화면 px)
+
+// ---- 도로 교통 띠 색: 주간·야간 같은 색. 노랑 → 주황 → 빨강 순으로 밝기도 달라 겹쳐도 구분됨 ----
+const BAND = {
+  1: { fill: '#FACC15', edge: '#CA8A04', name: '조금 느림' }, // 평소 속도의 band_tiers[0] 아래
+  2: { fill: '#F97316', edge: '#C2410C', name: '느림' }, // band_tiers[1] 아래
+  3: { fill: '#B91C1C', edge: '#7F1D1D', name: '매우 느림' }, // band_tiers[2] 아래
+}
+// 단계 기준(0.85·0.67·0.5)은 응답의 criteria.band_tiers (app/config.py TOPIS_BAND_TIERS)
+const tiers = computed(() => criteriaOf(props.traffic).band_tiers)
+
+// ---- 실시간 표시 켜고 끄기 (이 브라우저에 저장) ----
+const LAYER_KEY = 'dispatch-traffic-layers'
+function loadLayers() {
+  try {
+    return { band: true, acc: true, ...JSON.parse(localStorage.getItem(LAYER_KEY) || '{}') }
+  } catch {
+    return { band: true, acc: true }
+  }
+}
+const layers = reactive(loadLayers())
+watch(layers, (v) => {
+  try {
+    localStorage.setItem(LAYER_KEY, JSON.stringify(v))
+  } catch {
+    /* 저장 못 해도 화면은 그대로 */
+  }
+})
+
+// 노선별 정류장 구간 → 지금 속도 ÷ 평소 속도
+const speeds = computed(() => new Map((props.traffic?.routes ?? []).map((r) => [r.route, new Map((r.segments ?? []).map((s) => [s.seq, s.ratio]))])))
+const bandShown = computed(() => !!props.traffic && layers.band && [...speeds.value.values()].some((m) => m.size))
+const accShown = computed(() => !!props.traffic && layers.acc && incidents.value.length > 0)
+
+// 같은 돌발이 여러 노선 경로에 걸치므로 돌발 기준으로 묶음
+const incidents = computed(() => {
+  const byId = new Map()
+  for (const r of props.traffic?.routes ?? []) {
+    for (const i of r.incidents ?? []) {
+      if (!byId.has(i.acc_id)) byId.set(i.acc_id, { ...i, hits: [] })
+      byId.get(i.acc_id).hits.push({ route: r.route, stop: i.near_stop, m: i.distance_m })
+    }
+  }
+  return [...byId.values()]
+})
 
 // 노선별 상·하행 구조는 좌표가 바뀔 때만 다시 계산
 const shapes = new Map()
@@ -66,6 +144,7 @@ function segmentLookup(route) {
 
 // 툴팁은 HTML 문자열로 들어가므로, 서버에서 온 이름은 글자 그대로 보이게 바꿔서 넣음
 const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const pct = (x) => (x == null ? '자료 없음' : `평소의 ${Math.round(x * 100)}% 속도`)
 // 색 a를 바탕색 b와 섞음 (k = a의 비율). 흐린 노선도 불투명하게 그려야 선 이음매에 점이 찍히지 않음
 function mixHex(a, b, k) {
   const h = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
@@ -93,11 +172,14 @@ function draw() {
     }
   }
   routeLayer.clearLayers()
+  bandLayer.clearLayers()
   const bounds = []
   // 노선 선은 길안내 점선(overlayPane)보다 아래 칸에: 확대·축소마다 다시 그려도 길안내를 덮지 않게
   const round = { pane: ROUTE_PANE, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 }
   const lw = lanes.laneWidths()
+  const band = bandShown.value
   const pieces = []
+  const bands = [] // 도로 교통 띠 조각: 같은 단계가 이어지는 정류장 구간은 한 선으로 (이음매 없이)
   nodeMarks = []
   laneStops = new Map()
   let stopDraw = null
@@ -112,16 +194,21 @@ function draw() {
     const shape = shapeOf(route)
     const names = new Map(geo.stops.map((s) => [s.seq, s.name]))
     const seqs = lanes.seqs(route)
+    const sp = band ? speeds.value.get(route) : null
 
-    // 상행·하행 구간 혼잡도를 지도에 그리는 상행 구간 하나로 모음
-    const merged = new Map(shape.outbound.map((o) => [o.seq, { up: null, down: null }]))
+    // 상행·하행 구간 혼잡도와 소통을 지도에 그리는 상행 구간 하나로 모음
+    const merged = new Map(shape.outbound.map((o) => [o.seq, { up: null, down: null, upSpeed: null, downSpeed: null }]))
     for (const seg of geo.segments) {
       const target = merged.get(shape.mapTo.get(seg.seq))
-      const s = segs.get(seg.seq)
-      if (!target || !s || s.congestion == null) continue
+      if (!target) continue
       const side = seg.seq < shape.turn ? 'up' : 'down'
-      if (!target[side] || s.congestion > target[side].congestion) target[side] = s
+      const s = segs.get(seg.seq)
+      if (s && s.congestion != null && (!target[side] || s.congestion > target[side].congestion)) target[side] = s
+      const v = sp?.get(seg.seq)
+      const key = `${side}Speed`
+      if (v != null && (target[key] == null || v < target[key])) target[key] = v
     }
+    const worstSpeed = (m) => [m.upSpeed, m.downSpeed].filter((x) => x != null).sort((a, b) => a - b)[0]
 
     laneStops.set(route, new Map(seqs.map((seq, i) => [seq, lane.ll[lane.idx[i]]])))
     for (let k = 1; k < lane.ll.length; k++) if (lane.size[k] !== lane.size[k - 1]) nodeMarks.push(lane.ll[k])
@@ -132,10 +219,14 @@ function draw() {
       const color = levelColor(worst?.level || '정보없음')
       const line = L.polyline(pts, { color: dim ? mixHex(color, palette.value.panel, DIM_LINE) : color, weight: lw.line, opacity: 1, ...round })
       const fmt = (x) => (x ? `${fmtCongestion(x.congestion)} (${x.level})` : '-')
+      const speedRows = sp?.size
+        ? `<br/><span class="tt-sub">도로 교통 (평소 같은 시간 대비 속도)</span><br/>→ ${escapeHtml(shape.directions.up || '상행')}: ${pct(m.upSpeed)}<br/>→ ${escapeHtml(shape.directions.down || '하행')}: ${pct(m.downSpeed)}`
+        : ''
       line.bindTooltip(
         `<b>${escapeHtml(route)}번</b> ${escapeHtml(names.get(seq) || '')} 부근<br/>` +
           `→ ${escapeHtml(shape.directions.up || '상행')}: ${fmt(m.up)}<br/>` +
-          `→ ${escapeHtml(shape.directions.down || '하행')}: ${fmt(m.down)}`,
+          `→ ${escapeHtml(shape.directions.down || '하행')}: ${fmt(m.down)}` +
+          speedRows,
         { sticky: true },
       )
       line.on('click', () => emit('select', route))
@@ -143,23 +234,33 @@ function draw() {
     }
 
     // 정류장 구간마다, 그리고 묶음/혼자/줄 옮김(ramp)이 바뀌는 곳마다 조각으로 나눔 → 아래에서 겹 순서대로 그림
+    let run = null // 도로 교통 띠: 같은 단계가 이어지는 동안 한 조각
     shape.outbound.forEach((seg, i) => {
       const from = lane.idx[i]
       const to = Math.max(lane.idx[i + 1], from + 1)
       let cur = null
       let prev = from
+      const path = [lane.ll[from]]
       for (let k = from + 1; k <= to && k < lane.ll.length; k++) {
         if (!lane.keep[k]) continue
         const ramp = Math.max(lane.ramp[prev], lane.ramp[k])
         const alone = Math.min(lane.size[prev], lane.size[k]) === 1 && !ramp
         if (!cur || cur.ramp !== ramp || cur.alone !== alone) pieces.push((cur = { ramp, alone, active, dim, pts: [lane.ll[prev]], make: null }))
         cur.pts.push(lane.ll[k])
+        path.push(lane.ll[k])
         if (!cur.make) {
           const c = cur
           c.make = () => segLine(c.pts, seg.seq)
         }
         prev = k
       }
+      if (!sp?.size) return
+      const w = worstSpeed(merged.get(seg.seq))
+      const tier = w == null ? 0 : speedTier(w, tiers.value)
+      if (!tier || (run && run.tier !== tier)) run = null
+      if (!tier) return
+      if (!run) bands.push((run = { tier, dim, active, pts: [] }))
+      run.pts.push(...path)
     })
     lanes.flat(route).forEach((p) => bounds.push(p))
 
@@ -173,6 +274,19 @@ function draw() {
       }
     }
   }
+
+  // 도로 교통 띠: 노선 줄과 같은 좌표로 노선 칸 아래에. 줄 테두리보다 BAND_PAD씩 넓어 묶음 바깥에 띠가 보임
+  // (같은 도로를 함께 가는 노선은 같은 링크라 단계가 거의 같음). 흐린 노선 → 단계 낮은 것 → 높은 것 순으로 위에
+  const bw = lw.casing + BAND_PAD * 2
+  bands
+    .filter((b) => b.pts.length > 1)
+    .sort((a, b) => b.dim - a.dim || a.tier - b.tier || a.active - b.active)
+    .forEach((b) => {
+      const c = BAND[b.tier]
+      const style = { pane: BAND_PANE, opacity: b.dim ? DIM_BAND : 1, interactive: false, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 }
+      L.polyline(b.pts, { ...style, color: c.edge, weight: bw + 2 }).addTo(bandLayer)
+      L.polyline(b.pts, { ...style, color: c.fill, weight: bw }).addTo(bandLayer)
+    })
 
   // 겹 순서: ① 묶음(띠): 모든 테두리 → 색 줄 (줄끼리 틈 없이 붙어 띠 하나처럼)
   //         ② 혼자 가는 구간  ③ 묶음에서 혼자 빠지거나 들어오는 줄 옮김: 맨 위 (교차하는 곳에서 갈라지는 노선이 보이게)
@@ -332,6 +446,99 @@ function drawHotspots() {
   }
 }
 
+// ---- 돌발 표식 ----
+const pad = (n) => String(n).padStart(2, '0')
+const dayText = (s) => { const d = new Date(s); return `${d.getMonth() + 1}/${d.getDate()}` }
+const dayOf = (s) => (s ? s.slice(0, 10) : '')
+function when(s) {
+  if (!s) return '-'
+  const d = new Date(s)
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return dayOf(s) === dayOf(props.traffic?.fetched_at) ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`
+}
+
+function popupHtml(i) {
+  const hits = i.hits
+    .map((h) => `<li><span class="rno r${escapeHtml(h.route)}">${escapeHtml(h.route)}</span><span>${h.stop ? `${h.stop.seq}번째 ${escapeHtml(h.stop.name)}` : '경로 위'} <span class="sm">· ${h.m ?? '-'}m</span></span></li>`)
+    .join('')
+  return `<div class="acc-pop"><h3>${escapeHtml(i.dtype_name || i.type_name)} <span class="sm">· ${i.hits.length}개 노선 경로</span></h3>
+    <div>${escapeHtml(cleanInfo(i.info))}</div>
+    <div class="when">${when(i.start)} 시작 → <b>${i.clear_time_unknown ? `${dayText(i.expected_clear)} (시각 미정)` : when(i.expected_clear)}</b> 해제 예정${i.overdue ? ' <b class="late">· 해제 예정 지남</b>' : ''}</div>
+    <p class="sm">${escapeHtml(i.info)}</p>
+    <ul>${hits}</ul>
+    <p class="sm">배차는 바꾸지 않았습니다. 담당자 검토</p></div>`
+}
+
+const accMarkers = new Map()
+let accOn = null
+function drawIncidents() {
+  if (!map) return
+  accLayer.clearLayers()
+  accMarkers.clear()
+  if (!props.traffic || !layers.acc) return
+  for (const i of incidents.value) {
+    const m = L.marker([i.lat, i.lng], {
+      pane: ACC_PANE,
+      zIndexOffset: 2000,
+      keyboard: true,
+      title: `${i.dtype_name || i.type_name} 돌발`,
+      icon: L.divIcon({
+        className: '',
+        iconSize: [34, 40],
+        iconAnchor: [17, 41],
+        popupAnchor: [0, -40],
+        html: `<div class="acc ${accOn === i.acc_id ? 'on' : ''}"><span class="pin">${iconSvg(kindOf(i.type))}</span>${i.hits.length > 1 ? `<span class="cnt">${i.hits.length}</span>` : ''}</div>`,
+      }),
+    })
+      .bindPopup(popupHtml(i), { maxWidth: 320, autoPanPadding: [40, 40], className: 'acc-popup' })
+      .on('click', () => {
+        markIncident(i.acc_id)
+        emit('select-incident', i.acc_id)
+      })
+    m.addTo(accLayer)
+    accMarkers.set(i.acc_id, m)
+  }
+}
+function markIncident(id) {
+  accOn = id
+  accMarkers.forEach((mk, key) => mk.getElement()?.querySelector('.acc')?.classList.toggle('on', key === id))
+}
+
+// 패널에서 "지도에서 보기": 그 자리로 옮기고 팝업. 이미 그 자리면 바로 팝업
+const FOCUS_ZOOM = 13.5
+function focusIncidentOnMap() {
+  if (props.focusIncident?.fromMap) return // 지도에서 표식을 누른 것: 이미 팝업이 열림
+  const id = props.focusIncident?.id
+  const i = incidents.value.find((x) => x.acc_id === id)
+  if (!map || !i) return
+  if (!layers.acc) layers.acc = true
+  drawIncidents()
+  markIncident(id)
+  const open = () => accMarkers.get(id)?.openPopup()
+  const here = map.getCenter().distanceTo([i.lat, i.lng]) < 30 && Math.abs(map.getZoom() - FOCUS_ZOOM) < 0.01
+  userMoved = true
+  if (here) return open()
+  // 움직임 줄이기 설정이면 바로 옮김. 애니메이션이 끝나지 않으면(백그라운드 탭 등) 1초 뒤 바로 옮겨서 팝업
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    map.setView([i.lat, i.lng], FOCUS_ZOOM, { animate: false })
+    return open()
+  }
+  let done = false
+  const finish = () => {
+    if (done) return
+    done = true
+    clearTimeout(timer)
+    open()
+  }
+  const timer = setTimeout(() => {
+    map.off('moveend', finish)
+    map.setView([i.lat, i.lng], FOCUS_ZOOM, { animate: false })
+    finish()
+  }, 1000)
+  map.once('moveend', finish)
+  map.flyTo([i.lat, i.lng], FOCUS_ZOOM, { duration: 0.6 })
+}
+
 // 노선 전체가 패널에 꽉 차게 맞춤. 사용자가 직접 확대·이동한 뒤에는 그 화면을 유지
 let routeBounds = []
 let fitting = false
@@ -377,9 +584,11 @@ function placeTags() {
   // 혼잡 점(숫자 배지)을 가리는 자리는 피할 곳이 없을 때도 고르지 않음
   const onHot = (p) => hots.some((h) => Math.abs(h.x - p.x) < TAG_W / 2 + 12 && Math.abs(h.y - p.y) < TAG_H / 2 + 12)
 
-  // 지도 안쪽, 확대 버튼·출처 표기를 가리지 않는 자리만 후보. 혼잡 점·합류 지점 가까이는 피함(피할 곳이 없으면 겹쳐도 표시)
+  // 지도 안쪽, 확대 버튼·출처 표기·실시간 표시 상자를 가리지 않는 자리만 후보. 혼잡 점·합류 지점 가까이는 피함(피할 곳이 없으면 겹쳐도 표시)
+  const box = props.traffic ? { w: 140, h: 70 } : { w: 0, h: 0 }
   const inside = (p) =>
-    p.x > TAG_W / 2 + 4 && p.x < size.x - TAG_W / 2 - 4 && p.y > TAG_H / 2 + 4 && p.y < size.y - TAG_H / 2 - 24 && !(p.x < 60 && p.y < 90)
+    p.x > TAG_W / 2 + 4 && p.x < size.x - TAG_W / 2 - 4 && p.y > TAG_H / 2 + 4 && p.y < size.y - TAG_H / 2 - 24 && !(p.x < 60 && p.y < 90) &&
+    !(p.x > size.x - box.w && p.y < box.h)
   const clear = (p) => !avoid.some((h) => Math.abs(h.x - p.x) < TAG_W / 2 + TAG_AVOID_PX && Math.abs(h.y - p.y) < TAG_H / 2 + TAG_AVOID_PX)
   const usable = (p) => inside(p) && clear(p)
   // 새 자리를 고를 때는 여유를 두고, 이미 있는 자리는 실제로 겹칠 때만 옮김 (자주 움직이지 않게)
@@ -511,7 +720,7 @@ function setTiles() {
   labelTiles = L.tileLayer(tileUrl('Reference'), { maxZoom: 16, maxNativeZoom: LAST_REAL_ZOOM }).addTo(map)
 }
 
-// 줄 간격·원호·혼잡 점 묶음은 화면 px 기준이라 확대·축소가 끝나면 다시 그림 (선 모양 자체는 고정이라 흔들리지 않음)
+// 줄 간격·원호·혼잡 점 묶음·띠 굵기는 화면 px 기준이라 확대·축소가 끝나면 다시 그림 (선 모양 자체는 고정이라 흔들리지 않음)
 const onZoomEnd = () => draw()
 
 onMounted(() => {
@@ -520,15 +729,21 @@ onMounted(() => {
   map.on('dragstart zoomstart', () => {
     if (!fitting) userMoved = true
   })
+  // 칸 순서(아래 → 위): 도로 교통 띠 385 → 노선 선 390 → overlayPane 400(길안내) → … → 돌발 표식 640
+  map.createPane(BAND_PANE).style.zIndex = 385
   map.createPane(ROUTE_PANE).style.zIndex = 390
+  map.createPane(ACC_PANE).style.zIndex = 640
   setTiles()
+  bandLayer = L.layerGroup().addTo(map)
   routeLayer = L.layerGroup().addTo(map)
   hotspotLayer = L.layerGroup().addTo(map)
   tagLayer = L.layerGroup().addTo(map)
+  accLayer = L.layerGroup().addTo(map)
   guideLayer = L.layerGroup().addTo(map)
   map.on('moveend resize', placeTags)
   map.on('zoomend', onZoomEnd)
   draw()
+  drawIncidents()
   drawGuide()
   // 패널 크기를 바꾸면 지도도 다시 맞춤
   resizeObserver = new ResizeObserver(() => {
@@ -539,7 +754,9 @@ onMounted(() => {
   resizeObserver.observe(el.value)
 })
 
-watch(() => [props.geometries, props.overview, props.selected], draw)
+watch(() => [props.geometries, props.overview, props.selected, props.traffic, layers.band], draw)
+watch(() => [props.traffic, layers.acc], drawIncidents)
+watch(() => props.focusIncident, focusIncidentOnMap)
 watch(() => props.guide, drawGuide)
 watch(isNight, () => {
   setTiles()
@@ -558,6 +775,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
+.mapwrap { position: relative; flex: 1; min-height: 0; display: flex; }
 .map { width: 100%; flex: 1; min-height: 0; }
 .route-tag { width: 60px; height: 24px; font-size: 13px; line-height: 20px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px; color: var(--rc, var(--ink)); }
 .route-tag.on { color: var(--on); }
@@ -566,9 +784,13 @@ onBeforeUnmount(() => {
 .gpin.board { background: var(--accent); color: var(--on); }
 .gpin.xfer { background: var(--panel); color: var(--ink); border-color: var(--ink); }
 .gpin.me { width: 16px; height: 16px; margin: 6px; background: var(--baseline, #1668a8); border: 3px solid var(--panel); }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 10px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink2); align-items: center; flex: none; }
-.legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.legend small { color: var(--ink3); font-size: 10px; }
+.legend { display: flex; flex-direction: column; gap: 1px; padding: 3px 8px; border-top: 1px solid var(--line); font-size: 10px; line-height: 1.35; color: var(--ink2); flex: none; }
+.lg-row { display: flex; flex-wrap: wrap; gap: 1px 10px; align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.legend small { color: var(--ink3); font-size: 9px; }
+.legend .lg-t { font-weight: 600; color: var(--ink); }
+.legend .lg-sep { width: 1px; height: 10px; background: var(--line); }
+.legend .chip { width: 8px; height: 8px; }
 /* 혼잡 지점: 빨간 원 + 노선색 테두리 + 묶인 구간 수 */
 .hs-ring { position: relative; border-radius: 50%; }
 .hs-ring svg { display: block; overflow: visible; }
@@ -588,4 +810,37 @@ onBeforeUnmount(() => {
   display: inline-block; width: 11px; height: 11px; border-radius: 50%;
   background: radial-gradient(circle, var(--c3) 0 3px, var(--panel) 3px 3.7px, transparent 3.7px), conic-gradient(var(--r143) 0 50%, var(--r272) 50% 100%);
 }
+/* 도로 교통 띠 견본: 주간·야간 같은 색 (MapView BAND와 같은 값) */
+.tband-chip { display: inline-block; width: 16px; height: 8px; border-radius: 4px; }
+.tband-chip.t1 { background: #facc15; box-shadow: inset 0 0 0 1px #ca8a04; }
+.tband-chip.t2 { background: #f97316; box-shadow: inset 0 0 0 1px #c2410c; }
+.tband-chip.t3 { background: #b91c1c; box-shadow: inset 0 0 0 1px #7f1d1d; }
+.band-g { display: inline-block; width: 16px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #facc15 0 33%, #f97316 33% 66%, #b91c1c 66%); position: relative; flex: none; }
+.band-g::after { content: ''; position: absolute; left: 0; right: 0; top: 3px; height: 2px; background: var(--c0); }
+.acc-g { width: 14px; height: 14px; border-radius: 4px; background: var(--ink); color: var(--panel); display: inline-grid; place-items: center; flex: none; }
+.acc-g svg { width: 10px; height: 10px; display: block; }
+/* 실시간 표시 상자 */
+.layers { position: absolute; top: 8px; right: 8px; z-index: 800; display: flex; flex-direction: column; gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 3px 4px; box-shadow: var(--shadow, 0 2px 8px rgba(0, 0, 0, 0.15)); }
+.layers .lt { font-size: 10px; color: var(--ink3); padding: 1px 4px 0; }
+.layers label { display: flex; align-items: center; gap: 6px; font-size: 11px; padding: 2px 4px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+.layers label:hover { background: var(--panel2); }
+.layers input { accent-color: var(--accent); margin: 0; width: 13px; height: 13px; }
+.layers .n { margin-left: auto; padding-left: 6px; font-family: var(--mono); color: var(--ink3); font-size: 10px; }
+@media (max-width: 820px) { .layers label { min-height: 40px; } }
+/* 돌발 표식 */
+.acc { position: relative; width: 34px; height: 40px; }
+.acc .pin { position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 10px; background: var(--ink); color: var(--panel); display: grid; place-items: center; border: 2px solid var(--panel); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.acc .pin::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; background: var(--ink); border-right: 2px solid var(--panel); border-bottom: 2px solid var(--panel); transform: translateX(-50%) rotate(45deg); z-index: -1; }
+.acc .cnt { position: absolute; right: -8px; top: -7px; min-width: 18px; height: 18px; border-radius: 9px; padding: 0 4px; background: var(--accent-fill, var(--accent)); color: var(--on-accent, var(--on)); font: 600 11px/14px var(--mono); text-align: center; border: 2px solid var(--panel); }
+.acc.on .pin { outline: 3px solid var(--accent); outline-offset: 1px; }
+.acc-popup .leaflet-popup-content-wrapper, .acc-popup .leaflet-popup-tip { background: var(--panel); color: var(--ink); }
+.acc-popup .leaflet-popup-content { margin: 12px 14px; width: 280px !important; font-size: 12px; line-height: 1.5; }
+.acc-pop h3 { margin: 0 0 2px; font-size: 13px; }
+.acc-pop .when { color: var(--ink2); }
+.acc-pop ul { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+.acc-pop li { display: flex; gap: 8px; align-items: center; }
+.acc-pop .rno { min-width: 38px; height: 20px; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+.acc-pop p { margin: 6px 0 0; }
+.tt-sub { color: var(--ink3); font-size: 11px; }
+.acc-pop .late { color: var(--c2); }
 </style>
