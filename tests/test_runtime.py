@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from app.config import BUS_RUNTIME_LAG_DAYS
+from app.config import BUS_RUNTIME_LAG_DAYS, BUS_RUNTIME_WEEKS
 from app.domains.bus.fleet import checkpoints, on_road, peak_on_road
 from app.domains.bus.runtime import HOUR_COLS, build_table, daily_trips, profile, trip_minutes, usable_asof
 
@@ -267,8 +267,8 @@ def test_simulate_and_optimize_report_runtime_source(client, bus):
     use(None)
     sim = client.post("/api/bus/simulate", json=body).json()["fleet"]["runtime"]
     opt = client.post("/api/bus/optimize", json={"date": date, "hours": [hour]}).json()
-    assert sim["source"] == "fixed" and sim["asof"] is None and sim["minutes"] == sim["fixed_minutes"]
-    assert opt["runtime"] == {"asof": None, "routes_with_table": []}
+    assert sim["source"] == "fixed" and sim["asof"] is None and sim["weeks"] is None and sim["minutes"] == sim["fixed_minutes"]
+    assert opt["runtime"] == {"asof": None, "routes_with_table": [], "weeks": None}
     assert {i["run_source"] for i in opt["plan"]} == {"fixed"}
 
     table = _service_table(adapter, date, extra=30)
@@ -278,6 +278,8 @@ def test_simulate_and_optimize_report_runtime_source(client, bus):
     opt = client.post("/api/bus/optimize", json={"date": date, "hours": [hour]}).json()
     assert sim["source"] == "table" and sim["asof"] == asof and sim["minutes"] == sim["fixed_minutes"] + 30
     assert opt["runtime"]["asof"] == asof and route in opt["runtime"]["routes_with_table"]
+    # 화면 "최근 N주"가 쓰는 값 (PR #45 재리뷰 LOW: 화면에 8주가 고정 글자였음)
+    assert sim["weeks"] == opt["runtime"]["weeks"] == BUS_RUNTIME_WEEKS
     item = next(i for i in opt["plan"] if i["route"] == route)
     assert item["run_source"] == "table" and item["run_minutes"] == sim["minutes"]
 
@@ -296,6 +298,21 @@ def test_backtest_without_table_does_not_overwrite_committed_result():
         result_path(has_runtime_table=False, fixed_runtime=False)
     other = result_path(has_runtime_table=False, fixed_runtime=True)
     assert other != BACKTEST_RESULT_PATH and other.parent == BACKTEST_RESULT_PATH.parent
+    # 표가 있어도 --fixed-runtime이면 고정 운행시간 결과 자리에 (PR #45 재리뷰 LOW: 옵션이 무시되던 것)
+    assert result_path(has_runtime_table=True, fixed_runtime=True) == other
+
+
+def test_disable_runtime_table_falls_back_to_fixed_run(tmp_path):
+    """--fixed-runtime: 표가 있는 PC에서도 계획·채점이 고정 운행시간으로 (전에 읽어 둔 값도 버림)"""
+    from app.domains.bus.data import BusDataset
+    table = pd.DataFrame({"asof": [pd.Timestamp("2026-10-04")] * 24, "route": "r1", "daytype": "weekday",
+                          "hour": range(24), "minutes": [150.0 + h for h in range(24)], "days": 8})
+    table.to_parquet(tmp_path / "runtime_table.parquet", index=False)
+    ds = BusDataset("sample")
+    ds.dir = tmp_path
+    assert ds.run_profile("r1", "weekday", "2026-10-26", 140) is not None
+    ds.disable_runtime_table()
+    assert ds.runtime_table is None and ds.run_profile("r1", "weekday", "2026-10-26", 140) is None
 
 
 # ==================================================
@@ -311,6 +328,30 @@ def test_daily_trips_fills_missing_last_segment_from_earlier_day():
     trips = daily_trips(raw)
     day = trips[(trips["date"] == "2026-10-06") & (trips["hour"] == 8)].iloc[0]
     assert day["minutes"] == pytest.approx(100) and day["fill"] == pytest.approx(0.1)
+    assert trips.attrs["tail_filled_days"] == {"r1": 1}
+
+
+def test_daily_trips_one_longer_day_or_shorter_route_does_not_spread():
+    """한 번 큰 순서가 섞인 날·노선이 짧아진 뒤가 그 뒤 모든 날의 끝 구간을 늘리지 않음 (PR #45 재리뷰 LOW)
+
+    전에는 그날까지 본 가장 큰 순서(누적 최대)를 써서 뒤 날이 모두 '끝 구간 빠진 날'이 되어 앞 날짜 값으로
+    채우거나(채운 비율이 크면) 버려졌음
+    """
+    days = [f"202610{d:02d}" for d in range(5, 25)]
+    parts = []
+    for i, d in enumerate(days):
+        if i == 3:
+            parts.append(_raw(d, "r1", [600.0] * 12))        # 하루만 12구간 (섞인 값)
+        elif i >= 10:
+            parts.append(_raw(d, "r1", [600.0] * 8))         # 11일째부터 노선이 8구간으로 짧아짐
+        else:
+            parts.append(_raw(d, "r1", [600.0] * 10))
+    trips = daily_trips(pd.concat(parts))
+    at8 = trips[trips["hour"] == 8].set_index("date")["minutes"]
+    assert at8[pd.Timestamp("2026-10-09")] == pytest.approx(100)   # 섞인 날 다음 날은 10구간 그대로
+    assert at8[pd.Timestamp("2026-10-24")] == pytest.approx(80)    # 짧아진 뒤 7일이 지나면 8구간
+    # 짧아진 직후 몇 날만 앞 날짜 값으로 끝 구간을 채움(그 날 수를 셈). 누적 최대였다면 10일 모두
+    assert 0 < trips.attrs["tail_filled_days"]["r1"] <= 4
 
 
 def test_runtime_table_reads_real_parquet_and_ignores_broken_file(tmp_path, caplog):
