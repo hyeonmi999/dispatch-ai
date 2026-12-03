@@ -171,12 +171,24 @@ class BusIntervalBounds(BaseModel):
     max_interval: float
 
 
+RUN_SOURCE_DESC = ("운행시간 출처. table: 출발 시각별 운행시간 표의 실측 중앙값 / "
+                   "table_filled: 표는 있으나 이 시각 칸이 비어 노선 기본정보 고정값 / fixed: 표 없음, 노선 기본정보 고정값")
+
+
+class BusRuntimeUsed(BaseModel):
+    minutes: int = Field(..., description="이 시각 출발 버스의 한 바퀴 운행시간(분). 버스 대수 계산에 쓴 값")
+    fixed_minutes: int = Field(..., description="노선 기본정보의 고정 운행시간(분)")
+    source: str = Field(..., description=RUN_SOURCE_DESC)
+    asof: str | None = Field(None, description="쓴 운행시간 표의 기준일 (날짜 − 21일 이전). 표를 안 썼으면 null")
+
+
 class BusFleetNeed(BaseModel):
     buses_needed_before: int = Field(..., description="지금 운행에서 도로 위 버스가 가장 많은 순간의 대수")
     buses_needed: int = Field(..., description="이 시간대만 바꿨을 때의 대수 (나머지 시간대는 지금대로)")
     authorized_buses: int | None = Field(None, description="인가대수. 모르면 null")
     authorized_estimated: bool = Field(False, description="True면 원본에 없어 보완한 인가대수")
     over: bool = Field(..., description="True면 바꾼 뒤 필요한 대수가 인가대수를 넘음")
+    runtime: BusRuntimeUsed = Field(..., description="버스 대수 계산에 쓴 운행시간과 출처")
 
 
 class BusPeakSegment(BaseModel):
@@ -250,6 +262,8 @@ class BusOptimizePlanItem(BaseModel):
     upper_congestion_after: float = Field(..., description="권고 후 최대 혼잡도 (승객 수 상한 기준)")
     level_after: str = Field(..., description="권고 후 혼잡 단계 (승객 수 상한 기준)")
     limited_by: str | None = Field(None, description="과밀이 남았는데 더 늘리지 못한 이유")
+    run_minutes: int = Field(..., description="이 시각 출발 버스의 한 바퀴 운행시간(분). buses_needed 계산에 쓴 값")
+    run_source: str = Field(..., description=RUN_SOURCE_DESC)
 
 
 class BusOptimizeKpi(BaseModel):
@@ -269,6 +283,11 @@ class BusOptimizeSkipped(BaseModel):
     reason: str
 
 
+class BusOptimizeRuntime(BaseModel):
+    asof: str | None = Field(None, description="쓴 운행시간 표의 기준일 (날짜 − 21일 이전). 표가 없으면 null")
+    routes_with_table: list[str] = Field(..., description="표 값을 쓴 노선. 나머지는 노선 기본정보 고정 운행시간")
+
+
 class BusOptimizeResponse(BaseModel):
     date: str
     daytype: str
@@ -280,6 +299,7 @@ class BusOptimizeResponse(BaseModel):
     plan: list[BusOptimizePlanItem]
     kpi: BusOptimizeKpi
     binding: list[str] = Field(..., description="과밀이 남았는데 제약에 걸려 더 늘리지 못한 곳")
+    runtime: BusOptimizeRuntime = Field(..., description="버스 대수 계산에 쓴 운행시간 표")
     skipped: list[BusOptimizeSkipped] = Field(..., description="운행 데이터가 없어 뺀 노선·시간")
     assumption: str
     cut_notice: str | None = Field(None, description="감차 권고가 하나라도 있을 때의 안내")
@@ -409,3 +429,108 @@ class BusDriftReviewRequest(BaseModel):
     status: Literal["approved", "held", "rejected"] = Field(..., description="승인 / 보류 / 반려")
     reviewer: str = Field("", max_length=50)
     note: str = Field("", max_length=500)
+
+
+# ==================================================
+# 실시간 사고·정체 알림 (이슈 #42 방법 2, Task P-9)
+# ==================================================
+
+class BusTrafficStop(BaseModel):
+    seq: int = Field(..., description="노선 정류장 순번")
+    name: str
+
+
+class BusTrafficIncident(BaseModel):
+    acc_id: str
+    type: str = Field(..., description="돌발 종류 코드 (A01 교통사고, A02 차량고장, A04 공사 …)")
+    type_name: str
+    dtype_name: str = Field(..., description="세부 종류 이름 (추돌사고 등). 이름을 모르면 코드")
+    info: str = Field(..., description="TOPIS 돌발 내용")
+    start: str | None = Field(None, description="발생 시각 (KST ISO)")
+    expected_clear: str | None = Field(None, description="해제 예정 시각 (KST ISO). 시각을 모르면 그날 23:59:59")
+    clear_time_unknown: bool = Field(False, description="TOPIS가 해제 예정 날짜만 주고 시각은 비움")
+    overdue: bool = Field(False, description="해제 예정 시각이 지났지만 TOPIS 목록에 아직 있음 (진행 중으로 봄)")
+    lat: float
+    lng: float
+    distance_m: int | None = Field(None, description="노선 경로까지 거리(m)")
+    near_stop: BusTrafficStop | None = None
+    long_term: bool = Field(..., description="해제 예정이 TOPIS_LONG_TERM_DAYS보다 먼 돌발 (장기 공사 등)")
+
+
+class BusTrafficRun(BaseModel):
+    hour: int = Field(..., description="받은 시각의 시간대 (평소 속도를 고른 시간대)")
+    links_total: int = Field(..., description="노선 링크 수")
+    links_used: int = Field(..., description="지금·평소 값을 모두 받은 링크 수")
+    coverage: float = Field(..., description="받은 링크 길이 ÷ 노선 링크 길이")
+    live_minutes: float | None = Field(None, description="받은 링크의 지금 차량 통행시간 합(분)")
+    usual_minutes: float | None = Field(None, description="같은 링크의 평소 차량 통행시간 합(분)")
+    extra_minutes: float | None = Field(None, description="한 바퀴 추가 시간(분, 0 이상). 받은 비율이 낮으면 null")
+    usual_run: int | None = Field(None, description="평소 한 바퀴(분): P-7 시간대별 표(지금 계획이 가정한 값) 또는 고정 운행시간")
+    est_run: int | None = Field(None, description="평소 + 추가 시간(분)")
+    buses_usual: int | None = Field(None, description="평소 한 바퀴로 센 도로 위 버스 대수")
+    buses_est: int | None = Field(None, description="추가 시간을 더해 센 도로 위 버스 대수")
+    authorized: int | None = Field(None, description="인가대수")
+    fleet_short: bool = Field(False, description="True면 '인가대수 부족 가능'")
+    basis: str | None = Field(None, description="운행횟수·운행시간을 어디서 가져왔는지")
+
+
+class BusTrafficSegment(BaseModel):
+    seq: int = Field(..., description="정류장 구간 순번 (geometry의 segments[].seq)")
+    ratio: float = Field(..., description="지금 차량 속도 ÷ 평소 속도 (1이면 평소대로, 0.5면 절반)")
+    length_m: int = Field(..., description="이 구간에서 값을 받은 링크 길이 합(m)")
+
+
+class BusTrafficSlowLink(BaseModel):
+    link_id: str
+    road_name: str
+    length_m: int
+    live_kmh: float = Field(..., description="지금 차량 속도")
+    usual_kmh: float = Field(..., description="평소 같은 요일유형·시간대 속도")
+    extra_seconds: int = Field(..., description="이 링크에서 평소보다 더 걸리는 시간(초)")
+
+
+class BusTrafficRoute(BaseModel):
+    route: str
+    incidents: list[BusTrafficIncident] = Field(..., description="경로 위의 진행 중인 돌발 (가까운 순)")
+    long_term: list[BusTrafficIncident] = Field(..., description="경로 위의 장기 공사 등 (평소 운행시간에 이미 들어 있음)")
+    traffic: BusTrafficRun | None = Field(None, description="정체 추정. 링크·평소 속도 표가 없으면 null")
+    segments: list[BusTrafficSegment] = Field(default_factory=list, description="정류장 구간별 소통 (지도 소통 띠). 표가 없으면 빈 목록")
+    slow_links: list[BusTrafficSlowLink] = Field(default_factory=list, description="평소 속도의 ⅔ 아래인 링크, 더 늦어지는 순 (최대 5개)")
+    messages: list[str] = Field(..., description="화면에 보여 줄 알림 문장. 알릴 것이 없으면 빈 목록")
+
+
+class BusTrafficReady(BaseModel):
+    route_links: bool = Field(..., description="노선 ↔ 링크 표가 있음")
+    link_speed: bool = Field(..., description="평소 링크 속도 표가 있음")
+    route_segments: bool = Field(False, description="노선 링크 ↔ 정류장 구간 표가 있음 (지도 소통 띠)")
+    api_key: bool = Field(..., description="SEOUL_OPEN_API_KEY가 있음 (값은 보내지 않음)")
+
+
+class BusTrafficCriteria(BaseModel):
+    warn_ratio: float = Field(..., description="한 바퀴 추가 시간이 평소 한 바퀴의 이 비율 이상이면 경고 (TOPIS_EXTRA_WARN_RATIO)")
+    acc_near_m: int = Field(..., description="돌발이 노선 경로에서 이 거리(m) 안이면 그 노선 경로 위 (TOPIS_ACC_NEAR_M)")
+    slow_ratio: float = Field(..., description="지금 속도가 평소의 이 비율 아래면 '많이 느린 도로' (TOPIS_SLOW_RATIO)")
+    band_tiers: list[float] = Field(..., description="지도 도로 교통 띠 단계: 이 비율 아래면 조금 느림·느림·매우 느림 (TOPIS_BAND_TIERS)")
+
+
+class BusTrafficResponse(BaseModel):
+    source: Literal["live", "replay"] = Field(..., description="live 실시간 / replay 받아 둔 기록")
+    fetched_at: str = Field(..., description="TOPIS에서 받은 시각 (KST ISO). replay면 기록의 시각")
+    snapshot: str | None = Field(None, description="기록 이름 (YYYYMMDD_HHMMSS)")
+    daytype: str
+    routes: list[BusTrafficRoute]
+    warnings: list[str]
+    ready: BusTrafficReady
+    criteria: BusTrafficCriteria = Field(..., description="화면이 쓰는 기준값 (app/config.py)")
+    needs_review: bool = Field(True, description="배차는 자동으로 바꾸지 않음. 항상 true")
+
+
+class BusTrafficSnapshot(BaseModel):
+    name: str
+    fetched_at: str | None
+    incidents: int = Field(..., description="서울 전체 돌발 수")
+    links: int = Field(..., description="소통 정보를 받은 링크 수")
+
+
+class BusTrafficSnapshotList(BaseModel):
+    items: list[BusTrafficSnapshot]

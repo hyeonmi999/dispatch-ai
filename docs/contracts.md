@@ -9,6 +9,7 @@
 | `POST /api/bus/optimize` | 박성훈 | 챗봇, 발표 | 구현됨 (PR #1). 챗봇 연결됨. 실행 이력 저장(`run_id`, `db_saved`) 추가 |
 | `GET /api/bus/optimize/runs` | 박성훈 | 최적화 화면 | 구현됨 (park-next P-2) |
 | `GET /api/bus/backtest` | 박성훈 | 성능 비교 화면, 발표 | 구현됨 (park-next P-4) |
+| `GET /api/bus/traffic/alerts` · `/traffic/snapshots` | 박성훈 | 관제 화면 (챗봇은 아직) | 구현됨 (park-next P-9) |
 | `POST /api/bus/chat` | 오정훈 | 채팅 화면 | 구현됨 (예측·권고·규정·길안내·노선 정보·시뮬레이션·최적화) |
 | `POST /api/bus/guide` · `GET /api/bus/stops/search` | 오정훈 | 챗봇, 길안내 팝업 | 구현됨 |
 | `GET /api/bus/routes/{route}/info` | 오정훈 | 챗봇 | 구현됨 |
@@ -30,7 +31,8 @@
        "simulated": {"interval": 5.0, "trips_per_hour": 12.0, "max_congestion": 0.49, "level": "보통"},
        "bounds": {"min_interval": 4, "max_interval": 12},
        "fleet": {"buses_needed_before": 38, "buses_needed": 44, "authorized_buses": 50,
-                 "authorized_estimated": false, "over": false},
+                 "authorized_estimated": false, "over": false,
+                 "runtime": {"minutes": 242, "fixed_minutes": 230, "source": "table", "asof": "2026-10-04"}},
        "peak_segment": {"seq": 31, "from_name": "..."},
        "segments": [{"seq": 1, "from_name": "...", "congestion_before": 0.21, "level_before": "여유",
                      "congestion": 0.12, "level": "여유"}],
@@ -39,6 +41,11 @@
 
 - `interval`이 `bounds` 밖이면 400입니다.
 - 챗봇이 쓰는 필드: `current`, `simulated`, `fleet.buses_needed_before`·`buses_needed`·`authorized_buses`·`over`, `peak_segment.from_name`.
+- **버스 대수(`buses_needed`)의 운행시간** (2026-11-28, 이슈 #42): 시간대별 운행시간 표(`data/interim/runtime_table.parquet`)가 있으면 기점 출발 시각별 한 바퀴 운행시간(그날 − 21일까지의 최근 8주 실측 중앙값)으로, 없으면 노선 기본정보의 고정 운행시간으로 셉니다. 표를 썼으면 권고(`POST /api/bus/advise`)의 `rationale`에 "N시 출발 버스의 한 바퀴 운행시간 약 M분 …" 한 줄이 붙습니다.
+- **`fleet.runtime`** (2026-12-02 추가, PR #45 리뷰): 버스 대수 계산에 쓴 그 시각 출발 버스의 한 바퀴 운행시간과 출처. 표는 커밋하지 않아 PC마다 `buses_needed`가 다를 수 있어서 응답에 남깁니다.
+  - `minutes`: 쓴 값(분), `fixed_minutes`: 노선 기본정보 고정값(분), `asof`: 쓴 표의 기준일(표를 안 썼으면 `null`)
+  - `source`: `table`(표의 실측 중앙값) · `table_filled`(표는 있으나 그 시각 칸이 비어 고정값, 실측이 3일보다 적은 칸) · `fixed`(표 없음)
+  - `table_filled`이면 권고 `rationale`도 "실측 중앙값"이 아니라 "노선 기본정보 고정값"이라고 씁니다.
 - 챗봇과 API는 같은 메서드(`BusAdapter.simulate`)를 부릅니다. 범위 밖의 간격은 챗봇에서 오류가 아니라 이유를 담은 답변으로 나옵니다.
 - 위 숫자는 형식을 보여 주는 예시입니다.
 
@@ -53,16 +60,20 @@
                  "action": "increase", "interval": 6.7, "buses_needed": 41, "fleet": 50,
                  "fleet_estimated": false, "max_congestion_before": 0.85, "max_congestion_after": 0.66,
                  "upper_congestion_before": 0.93, "upper_congestion_after": 0.72,
-                 "level_after": "보통", "limited_by": null}],
+                 "level_after": "보통", "limited_by": null, "run_minutes": 242, "run_source": "table"}],
        "kpi": {"overcrowded_before": 6, "overcrowded_after": 1, "extra_trips": 9, "changed": 8,
                "increased": 6, "decreased": 2, "total_trips_before": 120, "total_trips_after": 129},
-       "binding": [], "skipped": [{"route": "160", "hour": 6, "reason": "..."}],
+       "binding": [], "runtime": {"asof": "2026-10-04", "routes_with_table": ["143", "150", "160", "271", "272"]},
+       "skipped": [{"route": "160", "hour": 6, "reason": "..."}],
        "assumption": "...", "cut_notice": null, "needs_review": true,
        "run_id": 7, "db_saved": true}
 ```
 
 - `action`: `increase` · `decrease` · `keep`.
 - 승객 수 상한 비율표가 없으면 503입니다 (`python scripts/calibrate_p90.py` 먼저 실행).
+- `plan[].buses_needed`·인가대수 제약의 운행시간은 1번(시뮬레이션)의 "버스 대수의 운행시간"과 같습니다.
+- `plan[].run_minutes`·`run_source`, `runtime` (2026-12-02 추가, PR #45 리뷰): 그 시각 출발 버스의 한 바퀴 운행시간(분)과 출처(1번 `fleet.runtime.source`와 같은 값), 쓴 표의 기준일과 표 값을 쓴 노선. 표가 없으면 `runtime.asof`가 `null`, `routes_with_table`이 빈 목록입니다.
+- 인가대수 제약은 표(3주 전까지의 중앙값)로 잰 값입니다. 그날 실제 운행시간으로 다시 재면 넘는 날이 있습니다(평가 구간 160 노선·일 중 23일, 그중 16일은 1대 이하). `eval/results/runtime_compare_2.json`.
 - 챗봇이 쓰는 필드: `kpi` 전체, `plan[].route·hour·current_trips·recommended_trips·change·action`, `binding`, `cut_notice`.
 - 챗봇과 API는 같은 메서드(`BusAdapter.optimize`)를 부릅니다. 챗봇은 "7시부터 9시", "출근 시간"(7~9시), "퇴근 시간"(17~19시)을 `hours`로 바꿉니다.
 - 이력 테이블 `optimization_run`에는 요청(`date`, `hours`, `weights`)과 `plan`, `kpi`, `binding`, `solve_seconds`를 저장합니다.
@@ -124,6 +135,46 @@ POST /api/bus/drift/{id}/review
 - **결정**: 담당자가 `approved`(승인) · `held`(보류) · `rejected`(반려)로 남기고 `retrain_review` 테이블에 기록합니다(같은 점검을 다시 결정하면 고침). 승인해도 **서버는 학습을 돌리지 않습니다**. 실행할 순서는 `next_steps`에 있습니다(권고일 때만).
 - 오류: 없는 `id` 404 · DB가 꺼져 결정을 못 남기면 503. 목록은 DB가 꺼져도 판정은 보여 주고 `review`만 `null`입니다.
 - 챗봇에서 설명할 때(오정훈): `reasons`가 판정 이유 문장, `metrics`의 숫자는 파일 그대로입니다.
+
+### 2-4. `GET /api/bus/traffic/alerts` · `GET /api/bus/traffic/snapshots` — 실시간 사고·정체 알림 (이슈 #42 방법 2, park-next P-9)
+
+```
+GET /api/bus/traffic/alerts?mode=live&routes=143,150
+GET /api/bus/traffic/alerts?mode=replay&snapshot=20261128_140000
+응답: {"source": "live", "fetched_at": "2026-11-28T14:00:00+09:00", "snapshot": "20261128_140000", "daytype": "saturday",
+       "routes": [{"route": "143",
+                   "incidents": [{"acc_id": "1112960", "type": "A01", "type_name": "교통사고", "dtype_name": "추돌사고",
+                                  "info": "…", "start": "2026-11-28T13:57:00+09:00", "expected_clear": "2026-11-28T18:00:00+09:00",
+                                  "lat": 37.5, "lng": 127.0, "distance_m": 40, "near_stop": {"seq": 31, "name": "…"}, "long_term": false,
+                                  "clear_time_unknown": false, "overdue": false}],
+                   "long_term": [...incidents와 같은 모양, 해제 예정이 7일보다 먼 것],
+                   "traffic": {"hour": 14, "links_total": 120, "links_used": 110, "coverage": 0.93,
+                               "live_minutes": 186.0, "usual_minutes": 141.0, "extra_minutes": 45.0,
+                               "usual_run": 284, "est_run": 329, "buses_usual": 46, "buses_est": 53, "authorized": 50,
+                               "fleet_short": true, "basis": "운행횟수는 그날 계획 … · 한 바퀴는 11/02 기준 시간대별 운행시간 표"},
+                   "segments": [{"seq": 14, "ratio": 0.62, "length_m": 480}],
+                   "slow_links": [{"link_id": "1000019400", "road_name": "창경궁로", "length_m": 560,
+                                   "live_kmh": 7.3, "usual_kmh": 16.5, "extra_seconds": 153}],
+                   "messages": ["143번 경로에 추돌사고, 31번째 정류장(…) 근처", "평소보다 한 바퀴 약 45분 더 걸릴 수 있음 (차량 소통 기준)",
+                                "도로 위 버스 53대 필요 > 인가대수 50대 → 인가대수 부족 가능", "배차는 바꾸지 않았습니다. 담당자 검토 필요"]}],
+       "warnings": [], "ready": {"route_links": true, "link_speed": true, "route_segments": true, "api_key": true},
+       "criteria": {"warn_ratio": 0.15, "acc_near_m": 150, "slow_ratio": 0.67, "band_tiers": [0.85, 0.67, 0.5]},
+       "needs_review": true}
+
+GET /api/bus/traffic/snapshots?limit=50
+응답: {"items": [{"name": "20261128_140000", "fetched_at": "2026-11-28T14:00:00+09:00", "incidents": 212, "links": 480}]}
+```
+
+- **배차는 바꾸지 않습니다.** 알림만 하고 `needs_review: true`. 3주 앞 계획(최적화·권고)에는 들어가지 않습니다.
+- `mode=live`: TOPIS(서울 열린데이터광장)에서 받음. 5분(`TOPIS_CACHE_SECONDS`) 안에는 직전 결과를 다시 쓰고, 받을 때마다 기록(`snapshot`)을 남깁니다. `mode=replay`: 받아 둔 기록을 읽음(`snapshot`이 없으면 가장 최근). 키가 없어도 됩니다. 화면은 `source: "replay"`이면 "지금 상황 아님"을 표시합니다.
+- `incidents`: 진행 중이고 경로에서 150m(`TOPIS_ACC_NEAR_M`) 안이거나 노선 링크 위인 돌발, 가까운 순. **진행 중 = 이미 발생했고 TOPIS 목록(`AccInfo`)에 있음** (2026-12-02, PR #46 리뷰): 해제 예정 시각은 예정이라 지나도 목록에 있으면 남기고 `overdue: true`(화면 "해제 예정 지남"). TOPIS가 해제 시각을 비우면 그날 23:59:59로 두고 `clear_time_unknown: true`(예전에는 0시로 읽어 이미 끝난 것으로 처리됨). 발생 시각이 비면 그날 0시. 좌표가 숫자가 아니거나 `nan`·`inf`인 돌발은 버림.
+- `criteria` (2026-12-02): 화면이 쓰는 기준값을 `app/config.py`에서 그대로 보냄 — 경고 비율 `warn_ratio`, 경로 거리 `acc_near_m`, 많이 느린 도로 `slow_ratio`, 지도 띠 단계 `band_tiers`. 화면은 이 값으로 그리고 숫자를 따로 두지 않습니다.
+- 수집 (2026-12-02): 실시간 수집은 한 번에 하나(겹친 요청은 끝난 결과를 다시 씀). 전체 기한 30초(`TOPIS_FETCH_DEADLINE`)를 넘으면 남은 링크는 빼고 계산하고 `warnings`에 개수를 적음 (받은 비율이 70% 아래면 `extra_minutes: null`).
+- `traffic`: 노선 ↔ 링크 표·평소 링크 속도 표가 없으면 `null`(`warnings`에 이유). `extra_minutes` = 받은 링크의 (지금 − 평소) 차량 통행시간 합, 0 이상. 링크 길이의 70%(`TOPIS_MIN_COVERAGE`) 미만만 받았으면 `null`. `usual_run`은 지금 계획이 가정한 P-7 시간대별 한 바퀴(없으면 고정 운행시간). "평소보다 한 바퀴 약 N분 더" 문장은 `extra_minutes`가 `usual_run`의 15%(`TOPIS_EXTRA_WARN_RATIO`) 이상일 때만. `fleet_short`는 추가 시간을 더한 도로 위 버스 대수가 인가대수를 넘을 때 `true`.
+- `segments` (2026-11-28 추가, 지도 도로 교통 띠): 정류장 구간(`/routes/{route}/geometry`의 `segments[].seq`, 상·하행 모두)마다 `ratio` = 지금 차량 속도 ÷ 평소 같은 요일유형·시간대 속도. 그 구간에 걸친 링크 길이(× 구간 비율)로 가중하고, 지금·평소 값을 모두 받은 링크 길이가 50m(`TOPIS_SEGMENT_MIN_M`) 미만인 구간은 빠집니다. 링크 ↔ 구간 표(`route_link_segments.parquet`, `scripts/build_topis_links.sh`)가 없으면 빈 목록이고 `warnings`에 이유. 화면은 0.85·0.67·0.5 아래를 노랑·주황·빨강 띠로 그리고, 상·하행 중 더 느린 쪽을 씁니다.
+- `slow_links` (2026-11-28 추가): 지금 속도가 평소의 ⅔(`TOPIS_SLOW_RATIO`) 아래인 노선 링크, 평소보다 더 걸리는 초(`extra_seconds`)가 큰 순으로 최대 5개(`TOPIS_SLOW_LINKS_TOP`). 표가 없으면 빈 목록.
+- `ready.route_segments`: 링크 ↔ 구간 표가 있는지.
+- 오류: 키 없음·TOPIS 연결 실패·시간 초과 503(`detail`에 이유) · 없는 노선·기록 404 · 잘못된 `mode` 422.
 
 ## 3. `POST /api/bus/chat` — 배차 상담 챗봇 (F-25)
 
