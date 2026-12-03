@@ -92,10 +92,12 @@ def main():
     parser.add_argument("--mode", choices=["real", "sample"], default=None)
     parser.add_argument("--tune-end", default=None, help="튜닝 구간 마지막 날 (YYYY-MM-DD)")
     parser.add_argument("--fixed-runtime", action="store_true",
-                        help="운행시간 표 없이 고정 운행시간으로 돌림 (backtest.json 대신 backtest_fixed_runtime.json에 저장)")
+                        help="운행시간 표가 있어도 쓰지 않고 고정 운행시간으로 돌림 (backtest.json 대신 backtest_fixed_runtime.json에 저장)")
     args = parser.parse_args()
 
     dataset = BusDataset(args.mode)
+    if args.fixed_runtime:
+        dataset.disable_runtime_table()
     out_path = result_path(dataset.runtime_table is not None, args.fixed_runtime) if dataset.mode == "real" else None
     forecaster = BusForecaster(dataset)
     if not forecaster.load():
