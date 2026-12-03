@@ -305,6 +305,8 @@ class BusForecaster(Forecaster):
             x = m[key]
             print(f"  [{name}] 모델 MAE {x['model_mae']:.3f}명 | 베이스라인 MAE {x['baseline_mae']:.3f}명 "
                   f"| 개선율 {x['improvement_pct']:.1f}% (n={x['n']:,})")
+            if x.get("model_wape_pct") is not None:
+                print(f"  {'':>{len(name) + 2}} WAPE 모델 {x['model_wape_pct']:.1f}% | 베이스라인 {x['baseline_wape_pct']:.1f}%")
         ref = m.get("reference_last_week")
         if ref:
             print(f"  [참고] 전주 같은 요일 MAE: 정류장·시간대 {ref['stop_hour_mae']:.3f}명 | 노선·시간대 {ref['route_hour_mae']:.1f}명")
