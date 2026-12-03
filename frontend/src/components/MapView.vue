@@ -59,7 +59,7 @@ const props = defineProps({
   // 패널에서 "지도에서 보기"를 누른 돌발: { id, n } (n은 같은 돌발을 다시 눌러도 반응하게)
   focusIncident: { type: Object, default: null },
 })
-const emit = defineEmits(['select', 'select-incident'])
+const emit = defineEmits(['select', 'toggle', 'select-incident'])
 
 const el = ref(null)
 let map = null
@@ -230,7 +230,7 @@ function draw() {
           speedRows,
         { sticky: true },
       )
-      line.on('click', () => emit('select', route))
+      line.on('click', () => emit('toggle', route)) // 고른 노선을 다시 누르면 선택 해제
       return line
     }
 
@@ -643,7 +643,7 @@ function placeTags() {
       }),
       zIndexOffset: active ? 900 : 800,
     })
-      .on('click', () => emit('select', route))
+      .on('click', () => emit('toggle', route)) // 고른 노선 번호표를 다시 누르면 선택 해제
       .addTo(tagLayer)
   }
 }
