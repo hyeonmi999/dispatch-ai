@@ -119,7 +119,9 @@ GET /api/bus/drift?limit=20
                   "window": {"start": "2026-10-26", "end": "2026-11-01", "days": 7},
                   "model_version": "xgb-bus-real-202611130102", "reference_mae": 3.897,
                   "metrics": {"rows": 77063, "stop_hour_mae": 3.913, "baseline_mae": 5.472, "model_mae_on_baseline_rows": 3.926,
-                              "route_hour_cells": 795, "p90_coverage_pct": 88.2, "mae_ratio": 1.004},
+                              "route_hour_cells": 795, "p90_coverage_pct": 88.2, "mae_ratio": 1.004,
+                              "stop_hour_wape_pct": …, "baseline_wape_pct": …, "model_wape_on_baseline_rows": …,
+                              "route_hour_wape_pct": …},   // WAPE(%) = Σ|오차| ÷ Σ실제, 2026-12-04 추가. 판정 기준 아님 (옛 점검 파일엔 없음 → null)
                   "by_daytype": {"요일유형": {...metrics와 같은 모양}}, "by_route": {"노선": {...}},
                   "checks": [{"name": "mae_ratio", "label": "오차가 평가 때의 1.2배 이하", "value": 1.004, "limit": 1.2, "failed": false}, ...],
                   "verdict": "ok", "recommend": false, "reasons": ["세 기준을 모두 통과했습니다. ..."],
