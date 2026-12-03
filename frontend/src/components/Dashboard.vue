@@ -168,7 +168,7 @@
       <PanelGrid v-if="meta" v-model:layout="layout" :metas="metas" :allowed-panels="panelIds" @commit="commitLayout" @close="togglePanel">
         <template #routes>
           <div class="routes">
-            <button v-for="r in routeRows" :key="r.route" class="rt" :class="{ on: r.route === selected }" :aria-pressed="r.route === selected" @click="selected = r.route">
+            <button v-for="r in routeRows" :key="r.route" class="rt" :class="{ on: r.route === selected }" :aria-pressed="r.route === selected" :title="r.route === selected ? '다시 누르면 선택 해제' : ''" @click="toggleRoute(r.route)">
               <span class="rno" :class="[`r${r.route}`, { on: r.route === selected }]">{{ r.route }}</span>
               <span class="ell"><span class="sm">{{ r.route_type }}</span><br />{{ r.start }} ↔ {{ r.end }}</span>
               <span class="v num">{{ fmtCongestion(r.max_congestion) }}</span>
@@ -178,26 +178,31 @@
         </template>
 
         <template #map>
-          <MapView :geometries="geometries" :overview="overview" :selected="selected" :traffic="trafficData" :focus-incident="focusAcc" @select="(r) => (selected = r)" @select-incident="(id) => (focusAcc = { id, n: 0, fromMap: true })" />
+          <MapView :geometries="geometries" :overview="overview" :selected="selected" :traffic="trafficData" :focus-incident="focusAcc" @select="(r) => (selected = r)" @toggle="toggleRoute" @select-incident="(id) => (focusAcc = { id, n: 0, fromMap: true })" />
         </template>
 
         <template #forecast>
-          <ForecastChart :hours="timeseries?.hours || []" :hour="hour" @hour="(h) => (hour = h)" />
-          <div class="chart-foot">
-            <template v-if="hourRow">
-              <b>{{ hour }}시</b> · 모델 <b class="num">{{ fmtNum(hourRow.pred) }}</b>명 · 작년 같은 요일 {{ fmtNum(hourRow.baseline) }}명 ·
-              실제 {{ hourRow.actual != null ? fmtNum(hourRow.actual) + '명' : isForecastDate ? '없음 (향후 예측)' : '없음 (원천 결측·이상일)' }}
-            </template>
-            <span v-else class="muted">{{ hour }}시는 운행 데이터가 없습니다</span>
-          </div>
+          <div v-if="!selected" class="empty-note">{{ PICK_NOTE }}</div>
+          <template v-else>
+            <ForecastChart :hours="timeseries?.hours || []" :hour="hour" @hour="(h) => (hour = h)" />
+            <div class="chart-foot">
+              <template v-if="hourRow">
+                <b>{{ hour }}시</b> · 모델 <b class="num">{{ fmtNum(hourRow.pred) }}</b>명 · 작년 같은 요일 {{ fmtNum(hourRow.baseline) }}명 ·
+                실제 {{ hourRow.actual != null ? fmtNum(hourRow.actual) + '명' : isForecastDate ? '없음 (향후 예측)' : '없음 (원천 결측·이상일)' }}
+              </template>
+              <span v-else class="muted">{{ hour }}시는 운행 데이터가 없습니다</span>
+            </div>
+          </template>
         </template>
 
         <template #stops>
-          <StopChart :stops="stops?.stops || []" />
+          <div v-if="!selected" class="empty-note">{{ PICK_NOTE }}</div>
+          <StopChart v-else :stops="stops?.stops || []" />
         </template>
 
         <template #status>
-          <StatusPanel :route="selectedMeta" :hour="hour" :hour-row="hourRow" />
+          <div v-if="!selected" class="empty-note">{{ PICK_NOTE }}</div>
+          <StatusPanel v-else :route="selectedMeta" :hour="hour" :hour-row="hourRow" />
         </template>
 
         <template #advice>
@@ -242,7 +247,7 @@
         </template>
 
         <template #traffic>
-          <TrafficPanel :selected-route="selected" :focused-incident="focusAcc?.id ?? null" @select-route="(r) => (selected = r)" @loaded="(d) => (trafficData = d)" @focus-incident="(id) => (focusAcc = { id, n: (focusAcc?.n ?? 0) + 1 })" />
+          <TrafficPanel :selected-route="selected" :focused-incident="focusAcc?.id ?? null" @select-route="toggleRoute" @loaded="(d) => (trafficData = d)" @focus-incident="(id) => (focusAcc = { id, n: (focusAcc?.n ?? 0) + 1 })" />
         </template>
 
         <template #documents>
@@ -271,7 +276,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NDatePicker, NPopover, NSelect, NSlider, NSpin, useMessage } from 'naive-ui'
-import { api, errorMessage, fmtCongestion, levelClass } from '../api'
+import { api, errorMessage, fmtCongestion, HOT_CONGESTION, levelClass } from '../api'
 import {
   CUSTOM_TAB_MAX, CUSTOM_TAB_NAME_MAX, PRESETS, TITLES, fillLayout, layoutWith, loadCustomTabs, loadSaved, makeLayout, placePanel,
   resolve, saveCustomTabs, saveLayout,
@@ -452,6 +457,11 @@ const stops = ref(null)
 const date = ref(null)
 const hour = ref(7)
 const selected = ref(null)
+const PICK_NOTE = '노선 현황이나 지도에서 노선을 고르세요'
+// 노선 현황·지도·실시간 패널의 노선 버튼: 고른 노선을 다시 누르면 선택 해제 (지도는 모든 노선을 같은 진하기로)
+function toggleRoute(route) {
+  selected.value = selected.value === route ? null : route
+}
 // 실시간 돌발·정체 (TrafficPanel이 받은 자료를 지도와 함께 씀) · 지도에서 보여 줄 돌발
 const trafficData = ref(null)
 const focusAcc = ref(null)
@@ -533,17 +543,17 @@ const routeRows = computed(() =>
   }),
 )
 const hotspotCount = computed(() =>
-  (overview.value?.routes || []).reduce((n, r) => n + r.segments.filter((s) => s.congestion >= 0.8).length, 0),
+  (overview.value?.routes || []).reduce((n, r) => n + r.segments.filter((s) => s.congestion != null && s.congestion >= HOT_CONGESTION).length, 0),
 )
 const metas = computed(() => ({
   routes: `${hour.value}시 출발 버스 · 최대 혼잡도`,
   map: `${hour.value}시 출발 버스 · 혼잡 구간 ${hotspotCount.value}곳`,
-  forecast: `${selected.value}번 노선 전체`,
-  stops: `${selected.value}번 ${hour.value}시 출발 버스`,
+  forecast: selected.value ? `${selected.value}번 노선 전체` : '노선 선택 안 함',
+  stops: selected.value ? `${selected.value}번 ${hour.value}시 출발 버스` : '노선 선택 안 함',
   status: `${date.value} ${hour.value}시`,
   advice: `${date.value} ${hour.value}시`,
   optimize: `${date.value} 전 노선`,
-  whatif: `${selected.value}번 ${hour.value}시`,
+  whatif: selected.value ? `${selected.value}번 ${hour.value}시` : '노선 선택 안 함',
   metrics: '검증 구간',
   backtest: '지난 기록으로 채점',
   drift: '예측 vs 나중 실측 · 결정은 담당자',
@@ -577,10 +587,18 @@ function loadOverview() {
   fetchLatest('overview', overview, () => api.overview(date.value, hour.value), (e) => message.warning(errorMessage(e)))
 }
 function loadTimeseries() {
+  if (!selected.value) {
+    latest.timeseries++ // 해제 전에 보낸 요청의 응답은 버림
+    timeseries.value = null
+  }
   if (!date.value || !selected.value) return
   fetchLatest('timeseries', timeseries, () => api.timeseries(selected.value, date.value), (e) => message.warning(errorMessage(e)))
 }
 function loadStops() {
+  if (!selected.value) {
+    latest.stops++
+    stops.value = null
+  }
   if (!date.value || !selected.value) return
   fetchLatest('stops', stops, () => api.stops(selected.value, date.value, hour.value))
 }
