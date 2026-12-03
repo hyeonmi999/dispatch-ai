@@ -357,6 +357,8 @@ python -m pytest -q      # 합성 데이터 기준: 시간순 분할·lag 누수
 python scripts/download_seoul_bus.py --seqs 261109 --append   # 10/26~11/01 주 → boarding·dispatch·section에 추가
 python scripts/fetch_weather.py --start 2024-08-01
 python scripts/train_bus.py --mode real      # 환산 비율만 다시 만들 때는 --profile-only (수 초)
+                                             # 학습 전 지금 모델을 models/bus/real/previous/로 보존, 끝나면 같은 행으로 비교
+                                             # → eval/results/model_compare_<새 버전>.json. 나빠졌으면 --rollback (한 번 더 하면 원래대로)
 python scripts/calibrate_p90.py              # 재학습하면 상한 비율표도 다시 만듦
 python scripts/backtest.py                   # 배차 방식 성능 비교도 다시 채점
 ```
