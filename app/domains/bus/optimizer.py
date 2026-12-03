@@ -32,6 +32,7 @@
 #   greedy: 과밀이 가장 큰 노선·시간부터 한 회씩 늘림 (비교용 기준선, 줄이지는 않음)
 #
 # 재차인원과 현행 운행횟수는 BusAdvisor.hour_state(), 승객 수 상한 비율은 calibration.ratio_for()를 그대로 씁니다.
+# 비율표는 최대 혼잡 구간 기준(p90.json의 peak, calibration.optimizer_table). 합계 기준은 최대 구간 재차인원을 덜 덮음
 
 import math
 import time
@@ -44,7 +45,7 @@ from app.config import (
 )
 from app.core.domain import InvalidRequest
 from app.domains.bus.advisor import BusAdvisor, congestion_level
-from app.domains.bus.calibration import ratio_for
+from app.domains.bus.calibration import optimizer_table, ratio_for
 from app.domains.bus.fleet import (
     HOURS_PER_DAY, checkpoints as _checkpoints, minutes_on_road as _minutes_on_road, on_road as _on_road, run_at,
 )
@@ -52,7 +53,7 @@ from app.domains.bus.fleet import (
 LOAD_SCALE = 100       # 승객 수를 정수로 다루려고 1/100명 단위로 바꿈
 WEIGHT_SCALE = 10      # 가중치는 소수 첫째 자리까지
 ASSUMPTION = ("시간은 버스가 기점을 출발하는 시각 기준. 승객 수는 그대로라고 가정. "
-              "증차 판단은 승객 수 상한(10번 중 9번은 이보다 적게 탐) 기준. 첫차·막차 시간대는 현행 유지")
+              "증차 판단은 최대 혼잡 구간의 승객 수 상한(10번 중 9번은 이보다 적게 탐) 기준. 첫차·막차 시간대는 현행 유지")
 CUT_NOTICE = ("운행횟수를 줄이는 권고가 포함되어 있습니다. 줄이면 배차간격이 길어져 승객 대기시간이 늘어납니다. "
               "사업계획 변경 절차 대상인지 규정을 확인하고 담당자 검토 후 진행하세요.")
 LIMIT_INTERVAL = "최소 배차간격 한계"
@@ -106,6 +107,7 @@ def trip_bounds(info: dict, hour: int, min_interval: float, max_interval: float,
 def collect_inputs(advisor: BusAdvisor, table: dict, routes: list[str], date, hours: list[int]) -> dict:
     """노선별 현행 운행횟수(24시간)와, 최적화 대상 시간대의 승객 수 상한·범위"""
     out = {"routes": {}, "skipped": [], "daytype": None, "is_forecast": False, "date": pd.Timestamp(date).normalize()}
+    table = optimizer_table(table)          # 최대 혼잡 구간 기준 비율표 (옛 p90.json이면 합계 기준)
     for route in routes:
         current = [0] * HOURS_PER_DAY
         cells, info, run, profile = {}, None, None, None
