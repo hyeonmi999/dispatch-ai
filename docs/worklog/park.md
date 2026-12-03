@@ -3,6 +3,26 @@
 최근 기록이 위에 있습니다. 형식과 규칙은 [README.md](README.md)를 봅니다.
 작업을 끝낼 때마다 이 줄 바로 아래에 새 기록을 추가합니다.
 
+## 2026-12-03 · Task P-7 PR #45 재리뷰 LOW 4개
+
+- **브랜치 / PR**: `fix/park-pr45-low` (`dev` aed5377 위)
+- **계획서 Task**: `docs/plans/park-next.md` Task P-7 (PR #45 재리뷰 LOW 반영)
+
+**한 일**
+- `scripts/backtest.py --fixed-runtime`: 표가 있어도 끄고(`BusDataset.disable_runtime_table`) 고정 운행시간으로 계산해 `backtest_fixed_runtime.json`에 저장. `result_path`는 옵션을 먼저 봄
+- `runtime.daily_trips`: 마지막 구간을 누적 최대 대신 그날 최대(앞 7일 중앙값보다 짧으면 중앙값)로. 채운 날 수를 표 만들 때 노선마다 출력
+- `scripts/compare_runtime.py`: 당일 실측이 없어 timed 값으로 채운 칸 수·비율·노선 × 시각별 날 수를 `actual_coverage`에 기록, `runtime_compare_2.json` 다시 만듦
+- 최적화 `runtime`·시뮬레이션 `fleet.runtime`에 `weeks` 추가 → 화면 "최근 N주"가 응답 값 사용
+
+**확인**
+- 표가 있는 상태에서 `--fixed-runtime` → 참고 행 8.57%·+1.5%(표 전 값), `backtest.json` 그대로. 일반 실행 다시 돌려 같음
+- 표 다시 만들기: 끝 구간 채운 날 0일, 하루 값 17,318행·표 7,369행 기존 파일과 같음
+- `runtime_compare_2.json`: 새 `actual_coverage` 외 값 같음. 채운 칸 163/3,103(5.25%)
+- pytest 377개, `npm run build`, 브라우저로 최적화·시뮬레이션 화면 "최근 8주"(API 응답 `weeks: 8`)
+
+**확인하지 못한 것 · 남은 것**
+- `--fixed-runtime` 실행은 실험 캐시(`data/processed/experiment/backtest/cells_real.parquet`)를 덮음 → 일반 실행을 다시 하면 돌아옴
+
 ## 2026-12-03 · Task P-10 dev 합침 · 교통 띠 D안 · 노선 선택 해제
 
 - **브랜치 / PR**: `feat/park-map-hotspot` (`dev` 0dc6c7d 합침) · PR #57
