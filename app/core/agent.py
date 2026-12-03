@@ -66,11 +66,13 @@ ADVISE_WORDS = ("권고", "증차", "감차", "늘려야", "줄여야", "늘릴�
                 # 2026-12-01 E-3: "운행 대수를 감축", "줄여도 무리가 없을지", "수요에 맞는 수준인지"
                 "감축", "줄여도", "늘려도", "수요에 맞")
 # 2026-12-01 E-3에서 넓힌 흔한 낱말은 조건을 붙여 받음 (PR #53 리뷰, 2026-12-03)
-# '투입'·'운행 대수': 몇 대인지만 묻는 문장이면 노선 정보(인가대수) 질문 — "160번 운행 대수가 몇 대야?"
-# 늘리고 줄이는 말이 함께 있으면 그대로 권고 — "몇 대 더 투입해야 해?"
+# '투입'·'운행 대수': 늘리고 줄이는 말이나 필요를 묻는 말이 함께 있을 때만 권고 — "몇 대 더 투입해야 해?"
+# 그 밖에는 노선 정보·범위 밖 질문 — "160번 운행 대수가 몇 대야?", "272번 투입 차량 알려줘" (PR #59 리뷰 LOW 1, 2026-12-04)
+# 한 글자("늘·줄·빼·넣·더")는 다른 낱말에 섞여 걸려서("줄로 정리", "몇 대 더 있어") 동사 모양으로 묶음
 ADVISE_FLEET_WORDS = ("투입", "운행 대수", "운행대수")
-FLEET_COUNT_WORDS = ("몇 대", "몇대", "인가대수")
-FLEET_CHANGE_WORDS = ("늘", "줄", "빼", "넣", "더", "추가")
+FLEET_CHANGE_WORDS = ("늘려", "늘릴", "늘리", "줄여", "줄일", "줄이", "빼도", "빼야", "빼면", "뺄", "넣어", "넣을",
+                      "더 투입", "더 넣", "추가")
+FLEET_NEED_WORDS = ("필요", "해야", "될까")
 # '알맞': 배차·간격을 말할 때만 — "배차 간격이 알맞아?"는 권고, "기사님 교대 인원 알맞아?"는 아님
 ADVISE_FIT_WORDS = ("알맞",)
 ADVISE_FIT_CONTEXT = ("간격", "배차", "텀", "운행", "횟수", "대수", "차량")
@@ -149,7 +151,7 @@ def classify(message: str, has_route: bool) -> str | None:
     if not has_route and _has(message, ASK_WEAK):
         return "ask"                                   # "혼잡도는 어떻게 구분하나요?"
     if (_has(message, ADVISE_WORDS) or _ADVISE_VEHICLE_RE.search(message)
-            or (_has(message, ADVISE_FLEET_WORDS) and (not _has(message, FLEET_COUNT_WORDS) or _has(message, FLEET_CHANGE_WORDS)))
+            or (_has(message, ADVISE_FLEET_WORDS) and _has(message, FLEET_CHANGE_WORDS + FLEET_NEED_WORDS))
             or (_has(message, ADVISE_FIT_WORDS) and _has(message, ADVISE_FIT_CONTEXT))
             or ("추천" in message and (_has(message, ADVISE_RECOMMEND_CONTEXT) or (
                 has_route and (_has(message, ADVISE_RECOMMEND_TIME) or _HOUR_RE.search(message)))))):
