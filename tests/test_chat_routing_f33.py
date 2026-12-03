@@ -101,3 +101,46 @@ def test_dispatch_word_keeps_vehicle_expression(message, expected):
 def test_recommend_without_route_is_not_dispatch():
     assert classify("2026-10-31 부산 여행 숙소 추천해줘", False) is None
     assert classify("내일 8시 맛집 추천해줘", False) is None
+
+
+# ==================================================
+# PR #53 리뷰(박성훈 MEDIUM)에서 재현한 오분류 (오정훈, 2026-12-03)
+# #53이 넓힌 흔한 낱말이 다른 기능의 질문을 가로챔. 모두 #53 직전(30103c4)에는 맞던 문장
+# ==================================================
+
+@pytest.mark.parametrize("message, has_route, expected", [
+    ("160번 운행 대수가 몇 대야?", True, "route_info"),                          # '운행 대수' → 배차 권고로 갔음
+    ("272번 투입 차량이 몇 대야?", True, "route_info"),                          # '투입' → 배차 권고
+    ("160번 내일 8시에 타고 가면 될까, 붐벼?", True, "predict"),                 # '가면 될' → 길안내
+    ("143번 오늘 저녁 7시에 15분 늦게 출발한다면 혼잡해?", True, "predict"),     # '한다면' + '15분' → 시뮬레이션
+    ("주말에 놀러 가면 될 곳 추천해줘", False, None),                             # '가면 될' → 길안내
+    ("회의를 10분 연장할 경우 어떡해?", False, None),                             # '할 경우' + '10분' → 시뮬레이션
+    ("160번 내일 8시 휠체어 탑승 가능해?", True, None),                           # '탑승' → 예측
+    ("160번 내일 8시 버스가 10분 늦게 도착했을 때 어떻게 해?", True, None),       # '했을 때' + '10분' → 시뮬레이션
+    ("160번 버스 편의시설 뭐 있어?", True, None),                                 # '버스 편' → 길안내
+    ("160번 내일 8시 버스 기사님 교대 인원 알맞아?", True, None),                 # '알맞' → 배차 권고
+])
+def test_broadened_words_do_not_steal_other_questions(message, has_route, expected):
+    assert classify(message, has_route) == expected
+
+
+@pytest.mark.parametrize("message, expected", [
+    # #53이 받아들이려던 표현은 그대로 (좁힌 뒤에도 잃지 않음)
+    ("143번 내일 8시 운행 대수 빼도 될까?", "advise"),          # '운행 대수'는 몇 대를 묻지 않으면 권고 단서
+    ("143번 내일 8시 몇 대 더 투입해야 해?", "advise"),         # 몇 대를 물어도 늘리고 줄이는 말이 있으면 권고
+    ("143번 내일 8시 차량 추가 투입 필요해?", "advise"),
+    ("271번 내일 오후 6시 배차 간격이 알맞아?", "advise"),
+    ("143번 오늘 8시 배차간격을 4분으로 조정하면 어때?", "simulate"),
+])
+def test_intended_broadened_expressions_still_route(message, expected):
+    assert classify(message, True) == expected
+
+
+def test_unrelated_headcount_is_not_a_followup(client):
+    """'인원'이 예측 낱말이면 예측 다음의 "회식 인원은?"이 이어 묻기로 판정돼 예측이 다시 호출됐음"""
+    meta = client.get("/api/bus/meta").json()
+    route, date = meta["routes"][0]["route"], meta["dates"]["max_date"]
+    history = [{"role": "user", "content": f"{route}번 {date} 8시 몇 명 타?"}]
+    body = client.post("/api/bus/chat", json={"message": "회식 인원은?", "history": history}).json()
+    assert body["intent"] == "out_of_scope"
+    assert body["tools"] == []
