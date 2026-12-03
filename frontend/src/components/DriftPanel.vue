@@ -32,8 +32,10 @@
                 <span class="num">{{ shortDate(c.window.start) }}~{{ shortDate(c.window.end) }}</span>
                 <small>{{ c.kind_label }} · {{ c.window.days }}일</small>
               </th>
-              <td class="r num">{{ fmt(c.metrics.stop_hour_mae, 2) }} <small>×{{ fmt(c.metrics.mae_ratio, 2) }}</small></td>
-              <td class="r num">{{ fmt(c.metrics.baseline_mae, 2) }}</td>
+              <td class="r num">{{ fmt(c.metrics.stop_hour_mae, 2) }} <small>×{{ fmt(c.metrics.mae_ratio, 2) }}</small>
+                <small v-if="c.metrics.stop_hour_wape_pct != null">WAPE {{ fmt(c.metrics.stop_hour_wape_pct, 1) }}%</small></td>
+              <td class="r num">{{ fmt(c.metrics.baseline_mae, 2) }}
+                <small v-if="c.metrics.baseline_wape_pct != null">WAPE {{ fmt(c.metrics.baseline_wape_pct, 1) }}%</small></td>
               <td class="r num">{{ c.metrics.p90_coverage_pct == null ? '-' : `${fmt(c.metrics.p90_coverage_pct, 1)}%` }}</td>
               <td>
                 <span class="verdict" :class="c.verdict">{{ VERDICT[c.verdict] }}</span>
