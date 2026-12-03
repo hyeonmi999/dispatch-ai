@@ -10,10 +10,14 @@
 - 키워드 규칙: 서비스가 쓰는 app/core/agent.py 그대로 (agent.run). 기능만 맞으면 정답 (답변 문구는 보지 않음)
 - LLM 분류(--router llm): 채점 스크립트 안에서만 비교. 서비스 코드는 바꾸지 않음.
   LLM에게 기능 목록과 질문을 주고 기능 이름 하나만 고르게 함 (값 뽑기·기능 실행은 하지 않음)
+- 음성 문항(--negatives eval/agent_eval.negative.json, PR #53 리뷰): 넓힌 낱말이 들어 있지만 그 낱말의 기능이 정답이 아닌
+  질문과 대조군. 맞힌 수와 함께 '문장에 든 낱말의 기능으로 잘못 간 수(오탐)'를 냄. 값이 빠져 되물은 경우도
+  되묻기 직전에 고른 기능으로 셈 (어느 기능으로 갔는지가 오탐의 기준). 해시는 negatives_sha256으로 따로 냄
 
 사용 (서버는 끄고 실행)
   python scripts/eval_router.py --name router_1 --today 2026-10-28                 # 키워드 규칙만 (LLM 없음)
   python scripts/eval_router.py --name router_1 --today 2026-10-28 --router llm    # LLM 분류도 함께 (로컬 모델)
+  python scripts/eval_router.py --name router_1 --today 2026-10-28 --paraphrases eval/agent_eval.paraphrase2.json --negatives eval/agent_eval.negative.json
 결과: eval/results/<이름>.json
 """
 
@@ -34,6 +38,7 @@ from scripts.eval_agent import expected_tools  # noqa: E402
 
 BASE_FILES = ("eval/agent_eval.json", "eval/agent_eval_extra.json")
 PARAPHRASE_FILE = "eval/agent_eval.paraphrase.json"
+NEGATIVE_FILE = "eval/agent_eval.negative.json"
 
 from app.core.prompts import CHAT_ROUTER_SYSTEM_MESSAGE as ROUTER_SYSTEM  # noqa: E402
 from app.core.prompts import CHAT_ROUTER_TOOLS as TOOLS  # noqa: E402
@@ -80,6 +85,53 @@ def keyword_label(response: dict) -> str:
     if response["tools"]:
         return response["tools"][0]["name"]
     return "none" if response["intent"] == "out_of_scope" else response["intent"]
+
+
+def load_negatives(path: str = NEGATIVE_FILE) -> tuple[list[dict], str]:
+    """음성 문항과 대조군. 기대 기능(expect)은 서비스 기능 이름, 범위 밖은 'none'.
+    해시는 원래·바꿔 쓴 문항의 dataset_sha256과 따로 냄 (예전 결과와 해시를 그대로 비교할 수 있게)"""
+    data = (ROOT / path).read_bytes()
+    return json.loads(data.decode("utf-8"))["items"], hashlib.sha256(data).hexdigest()
+
+
+def picked_label(response: dict, clarified_for: str | None) -> str:
+    """규칙이 고른 기능. 값이 빠져 되물었으면 되묻기 직전에 고른 기능 (오탐은 '어느 기능으로 갔는가'로 봄)"""
+    if response["tools"]:
+        return response["tools"][0]["name"]
+    if response["intent"] == "clarify":
+        return clarified_for or "clarify"
+    return "none" if response["intent"] == "out_of_scope" else response["intent"]
+
+
+def run_picked(adapter, question: str, **kwargs) -> tuple[dict, str]:
+    """agent.run을 그대로 부르고, 되물었다면 어느 기능의 값을 되물었는지도 돌려줌 (서비스 코드는 바꾸지 않음)"""
+    seen = []
+    original = agent._clarify
+
+    def spy(intent, slots, routes):
+        seen.append(intent)
+        return original(intent, slots, routes)
+
+    agent._clarify = spy
+    try:
+        response = agent.run(adapter, question, use_llm=False, **kwargs)
+    finally:
+        agent._clarify = original
+    # 길안내는 _clarify를 거치지 않고 출발·도착을 따로 되물음
+    clarified_for = (seen[-1] if seen else "guide") if response["intent"] == "clarify" else None
+    return response, picked_label(response, clarified_for)
+
+
+def summarize_negatives(rows: list[dict], key: str) -> dict:
+    """음성 문항: 맞힌 수와 문장에 든 낱말의 기능으로 잘못 간 수(to_trigger, 오탐). 대조군: 맞힌 수"""
+    out = {}
+    for polarity in ("negative", "positive"):
+        group = [r for r in rows if r["polarity"] == polarity]
+        correct = sum(r[key] == r["expected"] for r in group)
+        out[polarity] = {"n": len(group), "correct": correct, "accuracy": round(correct / len(group), 3) if group else None}
+    out["negative"]["to_trigger"] = sum(r[key] == r["trigger_intent"] for r in rows if r["polarity"] == "negative")
+    out["wrong"] = {r["id"]: f"{r['expected']} → {r[key]}" for r in rows if r[key] != r["expected"]}
+    return out
 
 
 def llm_label(text: str) -> str:
@@ -130,6 +182,7 @@ def main():
                    help="llm: LLM 분류도 함께 채점 / hybrid: 서비스의 llm_router=true(규칙이 모를 때만 LLM)도 함께 채점")
     p.add_argument("--llm", default="qwen")
     p.add_argument("--paraphrases", default=PARAPHRASE_FILE, help="바꿔 쓴 문항 파일")
+    p.add_argument("--negatives", default=None, help=f"음성 문항 파일 (예: {NEGATIVE_FILE}). 주면 오탐 수를 따로 셈")
     args = p.parse_args()
 
     items, sha, ambiguous = load_items(args.paraphrases)
@@ -185,6 +238,24 @@ def main():
         finally:
             llm_module.get_device = device
 
+    # 4) 음성 문항: 규칙(과 --router hybrid면 규칙 + LLM)이 어느 기능으로 보냈는지
+    negative_rows = []
+    if args.negatives:
+        negatives, negatives_sha = load_negatives(args.negatives)
+        device, llm_module.get_device = llm_module.get_device, lambda: "cpu"
+        try:
+            for item in negatives:
+                response, picked = run_picked(adapter, item["q"], now=now)
+                row = {"id": item["id"], "q": item["q"], "polarity": item["polarity"], "expected": item["expect"],
+                       "trigger_word": item["trigger_word"], "trigger_intent": item["trigger_intent"],
+                       "keyword": picked, "keyword_intent": response["intent"]}
+                if args.router == "hybrid":
+                    response, picked = run_picked(adapter, item["q"], now=now, llm=args.llm, llm_router=True)
+                    row.update(hybrid=picked, hybrid_routed_by=response["routed_by"])
+                negative_rows.append(row)
+        finally:
+            llm_module.get_device = device
+
     scored = [r for r in rows if r["expected"] is not None]
     clarify = [r for r in rows if r["expected"] is None]
     summary = {
@@ -210,9 +281,18 @@ def main():
                              # 규칙만으로는 맞혔는데 LLM이 끼어들어 틀린 것 (범위 밖 질문을 기능으로 보낸 경우 등)
                              "broken_by_llm": sum(r["keyword"] == r["expected"] and r["hybrid"] != r["expected"] for r in scored),
                              "clarify_asked_back": f"{sum(r['hybrid_clarify_ok'] for r in clarify)}/{len(clarify)}"}
+    if negative_rows:
+        summary["negatives_file"], summary["negatives_sha256"] = args.negatives, negatives_sha
+        summary["negatives"] = {"keyword": summarize_negatives(negative_rows, "keyword"),
+                                "note": "되물은 문장은 되묻기 직전에 고른 기능으로 셈. to_trigger = 문장에 든 낱말의 기능으로 잘못 간 수(오탐)"}
+        if args.router == "hybrid":
+            summary["negatives"]["hybrid"] = summarize_negatives(negative_rows, "hybrid")
     print("=" * 60, "\n", json.dumps(summary, ensure_ascii=False, indent=1))
     out = ROOT / "eval/results" / f"{args.name}.json"
-    out.write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
+    result = {"summary": summary, "rows": rows}
+    if negative_rows:
+        result["negative_rows"] = negative_rows
+    out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     print("결과:", out)
 
 
