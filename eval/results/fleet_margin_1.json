@@ -1,0 +1,476 @@
+{
+  "weights": {
+    "overload": 10,
+    "trips": 1,
+    "change": 0
+  },
+  "windows": {
+    "tune": {
+      "window": {
+        "start": "2026-09-01",
+        "end": "2026-09-28",
+        "days": 28,
+        "route_days": 140
+      },
+      "current": {
+        "overcrowded_pct": 20.39,
+        "total_trips": 21392.0
+      },
+      "variants": {
+        "fixed": {
+          "label": "고정 운행시간 (P-7 전, 참고)",
+          "quantile": null,
+          "fleet_margin": 0,
+          "overcrowded_pct": 8.24,
+          "overcrowded_cells": 224,
+          "total_trips": 21682.0,
+          "trips_vs_current_pct": 1.36,
+          "changed_cells": 1485,
+          "over_measured_actual": {
+            "new_over_days": 22,
+            "le_1_bus": 12,
+            "1_to_3_buses": 8,
+            "gt_3_buses": 2,
+            "max_excess_buses": 3.8,
+            "by_route": {
+              "150": 4,
+              "271": 13,
+              "272": 5
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 17.1,
+            "bias": 2.2,
+            "actual_longer_pct": 48.8,
+            "cells": 2574
+          },
+          "solver_status": {
+            "optimal": 28
+          }
+        },
+        "median": {
+          "label": "지금: 표 중앙값",
+          "quantile": 0.5,
+          "fleet_margin": 0,
+          "overcrowded_pct": 7.55,
+          "overcrowded_cells": 205,
+          "total_trips": 21742.0,
+          "trips_vs_current_pct": 1.64,
+          "changed_cells": 1493,
+          "over_measured_actual": {
+            "new_over_days": 34,
+            "le_1_bus": 15,
+            "1_to_3_buses": 18,
+            "gt_3_buses": 1,
+            "max_excess_buses": 3.8,
+            "by_route": {
+              "150": 4,
+              "271": 13,
+              "272": 17
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 6.4,
+            "bias": -3.1,
+            "actual_longer_pct": 63.0,
+            "cells": 2574
+          },
+          "solver_status": {
+            "optimal": 28
+          }
+        },
+        "q60": {
+          "label": "표 상위 60%",
+          "quantile": 0.6,
+          "fleet_margin": 0,
+          "overcrowded_pct": 7.62,
+          "overcrowded_cells": 207,
+          "total_trips": 21728.0,
+          "trips_vs_current_pct": 1.57,
+          "changed_cells": 1492,
+          "over_measured_actual": {
+            "new_over_days": 31,
+            "le_1_bus": 15,
+            "1_to_3_buses": 15,
+            "gt_3_buses": 1,
+            "max_excess_buses": 3.8,
+            "by_route": {
+              "150": 4,
+              "271": 13,
+              "272": 14
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 6.2,
+            "bias": -1.9,
+            "actual_longer_pct": 55.9,
+            "cells": 2574
+          },
+          "solver_status": {
+            "optimal": 28
+          }
+        },
+        "q75": {
+          "label": "표 상위 75%",
+          "quantile": 0.75,
+          "fleet_margin": 0,
+          "overcrowded_pct": 7.95,
+          "overcrowded_cells": 216,
+          "total_trips": 21702.0,
+          "trips_vs_current_pct": 1.45,
+          "changed_cells": 1489,
+          "over_measured_actual": {
+            "new_over_days": 25,
+            "le_1_bus": 20,
+            "1_to_3_buses": 4,
+            "gt_3_buses": 1,
+            "max_excess_buses": 3.8,
+            "by_route": {
+              "150": 4,
+              "271": 10,
+              "272": 11
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 6.2,
+            "bias": 0.2,
+            "actual_longer_pct": 43.7,
+            "cells": 2574
+          },
+          "solver_status": {
+            "optimal": 28
+          }
+        },
+        "q90": {
+          "label": "표 상위 90%",
+          "quantile": 0.9,
+          "fleet_margin": 0,
+          "overcrowded_pct": 7.99,
+          "overcrowded_cells": 217,
+          "total_trips": 21695.0,
+          "trips_vs_current_pct": 1.42,
+          "changed_cells": 1489,
+          "over_measured_actual": {
+            "new_over_days": 22,
+            "le_1_bus": 18,
+            "1_to_3_buses": 3,
+            "gt_3_buses": 1,
+            "max_excess_buses": 3.8,
+            "by_route": {
+              "150": 2,
+              "271": 10,
+              "272": 10
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 7.4,
+            "bias": 3.7,
+            "actual_longer_pct": 26.9,
+            "cells": 2574
+          },
+          "solver_status": {
+            "optimal": 28
+          }
+        },
+        "fleet_minus_1": {
+          "label": "중앙값 + 인가대수 1대 빼고",
+          "quantile": 0.5,
+          "fleet_margin": 1,
+          "overcrowded_pct": 7.77,
+          "overcrowded_cells": 211,
+          "total_trips": 21713.0,
+          "trips_vs_current_pct": 1.5,
+          "changed_cells": 1489,
+          "over_measured_actual": {
+            "new_over_days": 27,
+            "le_1_bus": 17,
+            "1_to_3_buses": 9,
+            "gt_3_buses": 1,
+            "max_excess_buses": 3.8,
+            "by_route": {
+              "150": 4,
+              "271": 10,
+              "272": 13
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 6.4,
+            "bias": -3.1,
+            "actual_longer_pct": 63.0,
+            "cells": 2574
+          },
+          "solver_status": {
+            "optimal": 28
+          }
+        },
+        "fleet_minus_2": {
+          "label": "중앙값 + 인가대수 2대 빼고",
+          "quantile": 0.5,
+          "fleet_margin": 2,
+          "overcrowded_pct": 7.95,
+          "overcrowded_cells": 216,
+          "total_trips": 21666.0,
+          "trips_vs_current_pct": 1.28,
+          "changed_cells": 1475,
+          "over_measured_actual": {
+            "new_over_days": 11,
+            "le_1_bus": 9,
+            "1_to_3_buses": 1,
+            "gt_3_buses": 1,
+            "max_excess_buses": 3.8,
+            "by_route": {
+              "150": 1,
+              "271": 1,
+              "272": 9
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 6.4,
+            "bias": -3.1,
+            "actual_longer_pct": 63.0,
+            "cells": 2574
+          },
+          "solver_status": {
+            "optimal": 28
+          }
+        }
+      }
+    },
+    "eval": {
+      "window": {
+        "start": "2026-09-30",
+        "end": "2026-11-01",
+        "days": 32,
+        "route_days": 160
+      },
+      "current": {
+        "overcrowded_pct": 20.66,
+        "total_trips": 24806.0
+      },
+      "variants": {
+        "fixed": {
+          "label": "고정 운행시간 (P-7 전, 참고)",
+          "quantile": null,
+          "fleet_margin": 0,
+          "overcrowded_pct": 8.57,
+          "overcrowded_cells": 266,
+          "total_trips": 25171.0,
+          "trips_vs_current_pct": 1.47,
+          "changed_cells": 1715,
+          "over_measured_actual": {
+            "new_over_days": 25,
+            "le_1_bus": 16,
+            "1_to_3_buses": 7,
+            "gt_3_buses": 2,
+            "max_excess_buses": 11.0,
+            "by_route": {
+              "150": 1,
+              "271": 17,
+              "272": 7
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 15.2,
+            "bias": 2.9,
+            "actual_longer_pct": 47.0,
+            "cells": 2940
+          },
+          "solver_status": {
+            "optimal": 32
+          }
+        },
+        "median": {
+          "label": "지금: 표 중앙값",
+          "quantile": 0.5,
+          "fleet_margin": 0,
+          "overcrowded_pct": 8.09,
+          "overcrowded_cells": 251,
+          "total_trips": 25196.0,
+          "trips_vs_current_pct": 1.57,
+          "changed_cells": 1722,
+          "over_measured_actual": {
+            "new_over_days": 23,
+            "le_1_bus": 16,
+            "1_to_3_buses": 6,
+            "gt_3_buses": 1,
+            "max_excess_buses": 11.0,
+            "by_route": {
+              "150": 1,
+              "271": 7,
+              "272": 15
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 5.2,
+            "bias": -1.5,
+            "actual_longer_pct": 54.1,
+            "cells": 2940
+          },
+          "solver_status": {
+            "optimal": 32
+          }
+        },
+        "q60": {
+          "label": "표 상위 60%",
+          "quantile": 0.6,
+          "fleet_margin": 0,
+          "overcrowded_pct": 8.19,
+          "overcrowded_cells": 254,
+          "total_trips": 25190.0,
+          "trips_vs_current_pct": 1.55,
+          "changed_cells": 1724,
+          "over_measured_actual": {
+            "new_over_days": 21,
+            "le_1_bus": 16,
+            "1_to_3_buses": 4,
+            "gt_3_buses": 1,
+            "max_excess_buses": 11.0,
+            "by_route": {
+              "150": 1,
+              "271": 7,
+              "272": 13
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 5.2,
+            "bias": -0.2,
+            "actual_longer_pct": 45.7,
+            "cells": 2940
+          },
+          "solver_status": {
+            "optimal": 32
+          }
+        },
+        "q75": {
+          "label": "표 상위 75%",
+          "quantile": 0.75,
+          "fleet_margin": 0,
+          "overcrowded_pct": 8.15,
+          "overcrowded_cells": 253,
+          "total_trips": 25182.0,
+          "trips_vs_current_pct": 1.52,
+          "changed_cells": 1721,
+          "over_measured_actual": {
+            "new_over_days": 18,
+            "le_1_bus": 13,
+            "1_to_3_buses": 4,
+            "gt_3_buses": 1,
+            "max_excess_buses": 11.0,
+            "by_route": {
+              "150": 1,
+              "271": 7,
+              "272": 10
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 5.7,
+            "bias": 2.1,
+            "actual_longer_pct": 32.1,
+            "cells": 2940
+          },
+          "solver_status": {
+            "optimal": 32
+          }
+        },
+        "q90": {
+          "label": "표 상위 90%",
+          "quantile": 0.9,
+          "fleet_margin": 0,
+          "overcrowded_pct": 8.51,
+          "overcrowded_cells": 264,
+          "total_trips": 25117.0,
+          "trips_vs_current_pct": 1.25,
+          "changed_cells": 1701,
+          "over_measured_actual": {
+            "new_over_days": 6,
+            "le_1_bus": 3,
+            "1_to_3_buses": 2,
+            "gt_3_buses": 1,
+            "max_excess_buses": 11.0,
+            "by_route": {
+              "271": 3,
+              "272": 3
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 8.2,
+            "bias": 6.3,
+            "actual_longer_pct": 15.8,
+            "cells": 2940
+          },
+          "solver_status": {
+            "optimal": 32
+          }
+        },
+        "fleet_minus_1": {
+          "label": "중앙값 + 인가대수 1대 빼고",
+          "quantile": 0.5,
+          "fleet_margin": 1,
+          "overcrowded_pct": 8.44,
+          "overcrowded_cells": 262,
+          "total_trips": 25155.0,
+          "trips_vs_current_pct": 1.41,
+          "changed_cells": 1710,
+          "over_measured_actual": {
+            "new_over_days": 12,
+            "le_1_bus": 9,
+            "1_to_3_buses": 2,
+            "gt_3_buses": 1,
+            "max_excess_buses": 11.0,
+            "by_route": {
+              "150": 1,
+              "271": 2,
+              "272": 9
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 5.2,
+            "bias": -1.5,
+            "actual_longer_pct": 54.1,
+            "cells": 2940
+          },
+          "solver_status": {
+            "optimal": 32
+          }
+        },
+        "fleet_minus_2": {
+          "label": "중앙값 + 인가대수 2대 빼고",
+          "quantile": 0.5,
+          "fleet_margin": 2,
+          "overcrowded_pct": 8.64,
+          "overcrowded_cells": 268,
+          "total_trips": 25096.0,
+          "trips_vs_current_pct": 1.17,
+          "changed_cells": 1692,
+          "over_measured_actual": {
+            "new_over_days": 5,
+            "le_1_bus": 3,
+            "1_to_3_buses": 1,
+            "gt_3_buses": 1,
+            "max_excess_buses": 11.0,
+            "by_route": {
+              "272": 5
+            }
+          },
+          "runtime_vs_actual": {
+            "mae": 5.2,
+            "bias": -1.5,
+            "actual_longer_pct": 54.1,
+            "cells": 2940
+          },
+          "solver_status": {
+            "optimal": 32
+          }
+        }
+      }
+    }
+  },
+  "notes": [
+    "모든 안은 같은 날짜·예측·가중치(서비스 기본값, 감차 허용)·채점 행. 과밀은 실제 승객 기준(backtest.py와 같음)",
+    "over_measured_actual = 그날 당일 실측 한 바퀴와 진짜 인가대수로 잰 새 초과 (runtime_compare_2와 같은 방식). le_1_bus·1_to_3_buses·gt_3_buses = 그날 가장 많은 순간에 넘은 대수",
+    "분위수 표는 서비스 표와 같은 하루 값·최근 8주·같은 요일유형·기준일 ≤ 날짜 − 21일, 중앙값 자리에 분위수만 다름",
+    "인가대수 빼기는 최적화 제약에서만. 현행이 이미 그보다 많이 쓰는 순간은 현행 값까지 허용(backtest.py와 같은 한도 규칙)",
+    "runtime_vs_actual = 계획에 쓴 한 바퀴 − 당일 실측 (분). actual_longer_pct = 실측이 더 길었던 칸 비율",
+    "windows.tune(9/01~9/28)에서 고르고 windows.eval(9/30~11/01)로 보고하는 것이 backtest.py와 같은 규칙"
+  ]
+}
