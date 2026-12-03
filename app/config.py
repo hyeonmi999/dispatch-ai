@@ -232,7 +232,8 @@ DRIFT_MIN_DAYS = 3                  # 실측이 있는 날이 이보다 적으�
 DRIFT_LIST_LIMIT = 20               # GET /api/bus/drift 기본 개수
 DRIFT_RETRAIN_STEPS = [
     "학습 구간을 새 실측까지 옮길지 정하기: app/config.py의 BUS_VALID_START·BUS_TUNE_END (옮기면 평가 구간이 바뀌어 성능 비교·오차 설명을 다시 채점해야 함)",
-    "python scripts/train_bus.py --mode real",
+    "python scripts/train_bus.py --mode real (학습 전 지금 모델을 previous/로 보존, 끝나면 같은 행으로 직전 모델과 비교)",
+    "비교 결과(eval/results/model_compare_<새 버전>.json)에서 새 모델이 나빠졌으면 python scripts/train_bus.py --rollback",
     "python scripts/calibrate_p90.py",
     "python scripts/backtest.py",
     "python scripts/explain_prediction_error.py --name <다음 번호>",
