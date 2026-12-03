@@ -305,8 +305,13 @@ class BusAdapter(DomainAdapter):
         """지난 검토 이력 → 다음 권고 카드 (점검표 #9). 같은 요일유형만 남기고, 실측이 있는 날은 실제 최대 혼잡도를 붙임"""
         if advice.get("status", "ok") != "ok" or "recommendation" not in advice:
             return None
-        daytype = advice.get("daytype")
-        same = [it for it in items if daytype_of(pd.Timestamp(it["date"])) == daytype]
+        daytype, day = advice.get("daytype"), pd.Timestamp(advice["date"])
+        # 같은 요일유형, 그리고 권고 날짜 이전(같은 날 앞서 검토한 것 포함)만. 시연에서 날짜를 앞으로 돌려 권고를 내도
+        # 그보다 뒤 날짜의 검토·실측이 "지난 이력"으로 섞이지 않게 함 (2026-12-04 재점검)
+        same = [it for it in items
+                if pd.Timestamp(it["date"]) <= day and daytype_of(pd.Timestamp(it["date"])) == daytype]
+        if not same:
+            return None
 
         def actual_at(date: str, hour: int) -> float | None:
             try:

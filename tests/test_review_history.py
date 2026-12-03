@@ -66,3 +66,8 @@ def test_adapter_keeps_same_daytype_and_attaches_actual(client):
     out = bus.review_history(advice, items)
     assert out["n"] == 1 and out["items"][0]["id"] == 1
     assert out["items"][0]["actual_congestion"] is not None
+    # 권고 날짜보다 뒤의 검토는 "지난 이력"이 아님 → 남는 것이 없으면 None
+    earlier = client.post("/api/bus/advise", json={"route": route, "date": f"{weekdays[0]:%Y-%m-%d}", "hour": 8,
+                                                   "use_llm": False}).json()
+    later = [_item(3, f"{weekdays[-1]:%Y-%m-%d}", "increase", "rejected")]
+    assert bus.review_history(earlier, later) is None
