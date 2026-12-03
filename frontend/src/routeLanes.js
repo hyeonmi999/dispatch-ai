@@ -944,7 +944,14 @@ export function createRouteLanes(getMap, getGeometries, shapeOf) {
     dropSpikes2() // 점을 줄인 뒤에 새로 생긴 되돌아감도 제거
     const ll = Q.map((q) => map.unproject(q, zt))
     const size = D.map((d) => runAt(d.s).S.length)
-    return { ll, ramp: rank, keep, idx, size, s: D.map((d) => d.s) }
+    // 묶음 점: 함께 가는 간선과 그 간선 위 자리(대표 노선 좌표) → 같은 자리의 다른 노선 점을 찾는 데 씀
+    const edge = D.map((d) => runAt(d.s).edge || null)
+    const u = D.map((d, i) => {
+      const run = runAt(d.s)
+      if (!edge[i]) return null
+      return run.ca + ((run.cb - run.ca) * (d.s - run.a)) / ((run.b - run.a) || 1)
+    })
+    return { ll, ramp: rank, keep, remap, idx, size, edge, u, s: D.map((d) => d.s) }
   }
   const metersPerTierPx = (zt) => (40075016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180)) / 2 ** (zt + 8)
   const byRoute = (route) => network().byRoute.get(route) || null

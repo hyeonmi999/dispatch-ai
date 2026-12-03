@@ -45,6 +45,7 @@ import { routeShape } from '../routeShape'
 import { createRouteLanes } from '../routeLanes'
 import { isNight, palette } from '../theme'
 import { cleanInfo, criteriaOf, iconSvg, kindOf, speedTier, tierLabel } from '../traffic'
+import { bandRuns, drawBands, tierPerPoint, unifyBundles } from '../trafficBands'
 import IncidentIcon from './IncidentIcon.vue'
 
 const props = defineProps({
@@ -74,7 +75,7 @@ let fitted = false
 const CASING = '#18181B' // 노선 테두리 (주간·야간 모두 검정: 띠 바깥 테두리 하나로 묶여 보이게)
 const DIM_LINE = 0.55 // 다른 노선을 골랐을 때 흐린 노선의 색 비율 (바탕색과 섞음)
 const DIM_CASING = 0.45
-const DIM_BAND = 0.45 // 흐린 노선의 도로 교통 띠 불투명도
+const DIM_BAND = 0.45 // 흐린 노선의 도로 교통 띠 색 비율 (바탕색과 섞음)
 const HOT_MERGE_PX = 14 // 혼잡 점끼리 화면에서 이 거리 안이면 한 점으로 (점 지름)
 const HOT_SPAN_PX = 70 // 혼잡 묶음 점 하나가 맡는 화면 반경 (확대하면 긴 묶음이 여러 점으로 나뉨)
 const SAME_STOP_M = 15 // 다른 노선의 혼잡 정류장이 이 거리 안이면 같은 정류장으로 보고 한 점으로
@@ -179,7 +180,7 @@ function draw() {
   const lw = lanes.laneWidths()
   const band = bandShown.value
   const pieces = []
-  const bands = [] // 도로 교통 띠 조각: 같은 단계가 이어지는 정류장 구간은 한 선으로 (이음매 없이)
+  const bandItems = [] // 노선마다 줄 점별 도로 교통 띠 단계 (../trafficBands.js)
   nodeMarks = []
   laneStops = new Map()
   let stopDraw = null
@@ -234,34 +235,31 @@ function draw() {
     }
 
     // 정류장 구간마다, 그리고 묶음/혼자/줄 옮김(ramp)이 바뀌는 곳마다 조각으로 나눔 → 아래에서 겹 순서대로 그림
-    let run = null // 도로 교통 띠: 같은 단계가 이어지는 동안 한 조각
     shape.outbound.forEach((seg, i) => {
       const from = lane.idx[i]
       const to = Math.max(lane.idx[i + 1], from + 1)
       let cur = null
       let prev = from
-      const path = [lane.ll[from]]
       for (let k = from + 1; k <= to && k < lane.ll.length; k++) {
         if (!lane.keep[k]) continue
         const ramp = Math.max(lane.ramp[prev], lane.ramp[k])
         const alone = Math.min(lane.size[prev], lane.size[k]) === 1 && !ramp
         if (!cur || cur.ramp !== ramp || cur.alone !== alone) pieces.push((cur = { ramp, alone, active, dim, pts: [lane.ll[prev]], make: null }))
         cur.pts.push(lane.ll[k])
-        path.push(lane.ll[k])
         if (!cur.make) {
           const c = cur
           c.make = () => segLine(c.pts, seg.seq)
         }
         prev = k
       }
-      if (!sp?.size) return
-      const w = worstSpeed(merged.get(seg.seq))
-      const tier = w == null ? 0 : speedTier(w, tiers.value)
-      if (!tier || (run && run.tier !== tier)) run = null
-      if (!tier) return
-      if (!run) bands.push((run = { tier, dim, active, pts: [] }))
-      run.pts.push(...path)
     })
+    if (sp?.size) {
+      const segTier = (seq) => {
+        const w = worstSpeed(merged.get(seq))
+        return w == null ? 0 : speedTier(w, tiers.value)
+      }
+      bandItems.push({ route, lane, T: tierPerPoint(lane, shape.outbound.map((seg) => segTier(seg.seq))), dim, active })
+    }
     lanes.flat(route).forEach((p) => bounds.push(p))
 
     if (active) {
@@ -275,18 +273,14 @@ function draw() {
     }
   }
 
-  // 도로 교통 띠: 노선 줄과 같은 좌표로 노선 칸 아래에. 줄 테두리보다 BAND_PAD씩 넓어 묶음 바깥에 띠가 보임
-  // (같은 도로를 함께 가는 노선은 같은 링크라 단계가 거의 같음). 흐린 노선 → 단계 낮은 것 → 높은 것 순으로 위에
-  const bw = lw.casing + BAND_PAD * 2
-  bands
-    .filter((b) => b.pts.length > 1)
-    .sort((a, b) => b.dim - a.dim || a.tier - b.tier || a.active - b.active)
-    .forEach((b) => {
-      const c = BAND[b.tier]
-      const style = { pane: BAND_PANE, opacity: b.dim ? DIM_BAND : 1, interactive: false, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 }
-      L.polyline(b.pts, { ...style, color: c.edge, weight: bw + 2 }).addTo(bandLayer)
-      L.polyline(b.pts, { ...style, color: c.fill, weight: bw }).addTo(bandLayer)
-    })
+  // 도로 교통 띠: 노선 줄과 같은 좌표로 노선 칸 아래에. 줄 테두리보다 BAND_PAD씩 넓어 묶음 바깥에 띠가 보임.
+  // 묶음(여러 노선이 나란히 가는 곳)은 같은 자리를 지나는 노선 중 가장 높은 단계로 맞춰 한 색 (줄마다 갈라져 상·하행처럼 보이지 않게)
+  // 흐린 노선 → 단계 낮은 것 → 높은 것 순으로 위에. 테두리를 모두 그린 뒤 채움 (src/trafficBands.js)
+  drawBands(L, bandLayer, bandRuns(unifyBundles(bandItems)), {
+    pane: BAND_PANE,
+    weight: lw.casing + BAND_PAD * 2,
+    color: (b, kind) => (b.dim ? mixHex(BAND[b.tier][kind], palette.value.panel, DIM_BAND) : BAND[b.tier][kind]),
+  })
 
   // 겹 순서: ① 묶음(띠): 모든 테두리 → 색 줄 (줄끼리 틈 없이 붙어 띠 하나처럼)
   //         ② 혼자 가는 구간  ③ 묶음에서 혼자 빠지거나 들어오는 줄 옮김: 맨 위 (교차하는 곳에서 갈라지는 노선이 보이게)
