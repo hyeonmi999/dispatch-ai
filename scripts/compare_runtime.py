@@ -5,7 +5,7 @@
   fixed   노선 기본정보의 고정 운행시간 (바꾸기 전)
   timed   출발 시각별 한 바퀴 운행시간 표 (3주 전까지의 실측, 바꾼 뒤. 계획에 쓰는 값)
   actual  그날 당일 실측 한 바퀴 (runtime_trip.parquet). 계획에는 못 쓰는 값이라 채점에만 씀
-          그날 그 시각 실측이 없으면 timed 값으로 채우고, 채운 비율을 결과에 적음
+          그날 그 시각 실측이 없으면 timed 값으로 채우고, 채운 칸 수·비율을 결과(actual_coverage)에 적음
 
   0) 운행시간 오차: 같은 노선·날짜·출발 시각에서 fixed·timed가 actual과 얼마나 다른지 (MAE, 평균 차이)
   1) 현행 운행: 노선별 하루 중 도로 위 버스가 가장 많은 순간 (fixed / timed / actual로 잰 값), 인가대수를 넘는 날
@@ -69,6 +69,29 @@ def with_actual_run(inputs: dict, measured: pd.DataFrame, date) -> tuple[dict, d
     return {**inputs, "routes": routes}, got
 
 
+def actual_coverage(coverage: dict, measured_cells: int) -> dict:
+    """actual(당일 실측)로 잰 대수에서 당일 실측이 없어 timed 값으로 채운 칸 수 (PR #45 재리뷰 LOW: 머리말엔 적는다고 했지만 안 적었음)
+
+    coverage: (노선, 출발 시각) → [출발이 있던 날, 그중 당일 실측이 있던 날]
+    """
+    departures = sum(c[0] for c in coverage.values())
+    measured = sum(c[1] for c in coverage.values())
+    filled = {}
+    for (route, hour), (n, got) in sorted(coverage.items(), key=lambda kv: (kv[0][0], kv[0][1])):
+        if n > got:
+            filled.setdefault(route, {})[str(hour)] = {"departure_days": n, "filled_days": n - got}
+    return {
+        "departure_cells": int(measured_cells),
+        "departure_cells_all": int(departures),
+        "filled_cells": int(departures - measured),
+        "filled_pct": round(100.0 * (departures - measured) / departures, 2) if departures else 0.0,
+        "filled_by_route_hour": filled,
+        "note": "accuracy는 그날 그 시각 출발이 있고 당일 실측 한 바퀴가 있는 노선·날짜·시각만(departure_cells). "
+                "actual로 잰 대수는 출발이 있는 칸(departure_cells_all) 중 당일 실측이 없는 칸(filled_cells)을 timed 값으로 채움. "
+                "filled_by_route_hour = 노선·출발 시각별 출발이 있던 날과 그중 채운 날",
+    }
+
+
 def peak_split(trips: list[float], run, hour: int) -> dict:
     """hour 시 필요 버스 수(가장 많은 순간)와 그 순간 도로 위 버스를 출발 시각으로 나눈 값"""
     minute = max(checkpoints(run, [hour]), key=lambda m: on_road(trips, run, m))
@@ -127,6 +150,7 @@ def main():
                               "fixed_plan_actual", "timed_plan_timed", "timed_plan_actual")}
     cells = {k: [] for k in ("current", "fixed_plan", "timed_plan")}
     needs, errors, splits, asofs, used_profile, used_dates = [], [], [], set(), 0, []
+    coverage = {}   # (노선, 출발 시각) → [출발이 있던 날, 그중 당일 실측이 있던 날]
     for date in dates:
         timed = collect_inputs(advisor, table, dataset.routes, date, ALL_HOURS)
         peaks = actual_peaks(advisor, timed)
@@ -155,6 +179,10 @@ def main():
         fleets["timed_plan_actual"] += fleet_check(actual, plan_t)
         for route, r in timed["routes"].items():
             for h in range(HOURS_PER_DAY):
+                if r["current"][h] > 0:
+                    c = coverage.setdefault((route, h), [0, 0])
+                    c[0] += 1
+                    c[1] += int(got_actual[route][h])
                 if r["current"][h] > 0 and got_actual[route][h]:
                     errors.append({"route": route, "date": date, "hour": h, "trips": r["current"][h],
                                    "fixed": fixed["routes"][route]["run_minutes"], "timed": run_at(r["run_minutes"], h),
@@ -278,11 +306,7 @@ def main():
         "runtime_rule": f"날짜 D에는 기준일 ≤ D − {BUS_RUNTIME_LAG_DAYS}일인 표, 최근 {BUS_RUNTIME_WEEKS}주 같은 요일유형 중앙값",
         "runtime_asof_used": sorted(asofs),
         "route_days_with_profile": used_profile,
-        "actual_coverage": {
-            "departure_cells": int(sum(1 for d in errors)),
-            "note": "accuracy는 그날 그 시각 출발이 있고 당일 실측 한 바퀴가 있는 노선·날짜·시각만. "
-                    "actual로 잰 대수는 당일 실측이 없는 시각을 timed 값으로 채움",
-        },
+        "actual_coverage": actual_coverage(coverage, len(errors)),
         "weights": BUS_OPT_WEIGHTS,
         "accuracy": accuracy,
         "by_route": by_route,
