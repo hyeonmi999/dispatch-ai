@@ -96,6 +96,53 @@ def test_script_writes_table_for_every_sample_route(sample_model):
     assert set(saved["route_default"]) == set(BUS_SAMPLE_ROUTES)
     assert all(value > 0 for value in saved["route_default"].values())
     assert saved["fit_window"]["end"] < saved["eval_window"]["start"]
+    # 배차 최적화용 최대 혼잡 구간 기준 비율표도 같은 노선·같은 튜닝 구간으로
+    peak = saved["peak"]
+    assert set(peak["route_default"]) == set(BUS_SAMPLE_ROUTES)
+    assert peak["fit_window"] == saved["fit_window"] and peak["eval_window"] == saved["eval_window"]
+    assert peak["eval"]["rows"] > 0
+
+
+def test_optimizer_uses_peak_table_and_falls_back_to_totals():
+    from app.domains.bus.calibration import optimizer_table
+    totals = fit_ratios(_totals("143", 8, [1.0] * 12))
+    peak = fit_ratios(_totals("143", 8, [1.3] * 12))
+    assert optimizer_table({**totals, "peak": peak}) is peak
+    assert ratio_for(optimizer_table({**totals, "peak": peak}), "143", 8) == pytest.approx(1.3)
+    assert optimizer_table(totals) is totals                    # 옛 p90.json: 합계 기준 그대로
+
+
+class _State:
+    """hour_state() 흉내: 예측 최대 혼잡 구간 혼잡도 pred, 구간별 실제 혼잡도"""
+    def __init__(self, pred, actual):
+        self.value = {"top": pd.Series({"congestion": pred}),
+                      "segments": pd.DataFrame({"congestion_actual": actual})}
+
+
+class _Advisor:
+    def __init__(self, cells):
+        self.cells, self.cleared = cells, 0
+
+    def hour_state(self, route, date, hour):
+        if (route, hour) not in self.cells:
+            raise ValueError("운행 없음")
+        return self.cells[route, hour].value
+
+    def clear_cache(self):
+        self.cleared += 1
+
+
+def test_peak_samples_use_actual_max_over_any_segment():
+    from app.domains.bus.calibration import peak_samples
+    advisor = _Advisor({
+        ("143", 8): _State(0.8, [0.5, 1.0, 0.7]),      # 실제 최대는 예측과 다른 구간일 수 있음 → 그 최대값
+        ("143", 9): _State(0.6, [np.nan, np.nan]),     # 실측 없음 → 뺌
+        ("143", 10): _State(0.0, [0.3]),               # 예측 0 → 비율을 못 구함 → 뺌
+    })
+    out = peak_samples(advisor, ["143"], [pd.Timestamp("2026-09-01"), pd.Timestamp("2026-09-02")])
+    assert list(out["hour"]) == [8, 8]
+    assert out.iloc[0]["boarding"] == 1.0 and out.iloc[0]["pred"] == 0.8
+    assert advisor.cleared == 2                        # 날짜마다 캐시 비움
 
 
 def test_default_tune_end_real_uses_config_and_sample_uses_first_half():
