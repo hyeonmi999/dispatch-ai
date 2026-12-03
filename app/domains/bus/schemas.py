@@ -257,6 +257,7 @@ class BusOptimizePlanItem(BaseModel):
     buses_needed: int = Field(..., description="권고대로 운행할 때 이 시간대에 도로 위에 있는 버스 수")
     fleet: int = Field(..., description="인가대수")
     fleet_estimated: bool = Field(..., description="True면 인가대수가 원본에 없어 따로 채운 값")
+    fleet_margin: int = Field(0, description="최적화가 인가대수에서 남긴 여유 대수 (BUS_OPT_FLEET_MARGIN). 한도 = fleet − fleet_margin (현행이 더 쓰면 현행)")
     max_congestion_before: float = Field(..., description="현행 최대 혼잡도 (예측 승객 기준, 대시보드와 같은 값)")
     max_congestion_after: float = Field(..., description="권고 후 최대 혼잡도 (예측 승객 기준)")
     upper_congestion_before: float = Field(..., description="현행 최대 혼잡도 (승객 수 상한 기준)")

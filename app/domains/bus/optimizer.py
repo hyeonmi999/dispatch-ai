@@ -40,7 +40,8 @@ import time
 import pandas as pd
 
 from app.config import (
-    BUS_CAPACITY, BUS_OPT_SEED, BUS_OPT_TIME_LIMIT_SEC, BUS_OPT_WEIGHTS, BUS_RUNTIME_WEEKS, CONGESTION_CUT_MAX,
+    BUS_CAPACITY, BUS_OPT_FLEET_MARGIN, BUS_OPT_SEED, BUS_OPT_TIME_LIMIT_SEC, BUS_OPT_WEIGHTS, BUS_RUNTIME_WEEKS,
+    CONGESTION_CUT_MAX,
     CONGESTION_HIGH, CONGESTION_TARGET,
 )
 from app.core.domain import InvalidRequest
@@ -53,7 +54,8 @@ from app.domains.bus.fleet import (
 LOAD_SCALE = 100       # 승객 수를 정수로 다루려고 1/100명 단위로 바꿈
 WEIGHT_SCALE = 10      # 가중치는 소수 첫째 자리까지
 ASSUMPTION = ("시간은 버스가 기점을 출발하는 시각 기준. 승객 수는 그대로라고 가정. "
-              "증차 판단은 최대 혼잡 구간의 승객 수 상한(10번 중 9번은 이보다 적게 탐) 기준. 첫차·막차 시간대는 현행 유지")
+              "증차 판단은 최대 혼잡 구간의 승객 수 상한(10번 중 9번은 이보다 적게 탐) 기준. 첫차·막차 시간대는 현행 유지. "
+              f"그날 운행시간이 길어질 때를 대비해 인가대수에서 {BUS_OPT_FLEET_MARGIN}대는 남기고 짬")
 CUT_NOTICE = ("운행횟수를 줄이는 권고가 포함되어 있습니다. 줄이면 배차간격이 길어져 승객 대기시간이 늘어납니다. "
               "사업계획 변경 절차 대상인지 규정을 확인하고 담당자 검토 후 진행하세요.")
 LIMIT_INTERVAL = "최소 배차간격 한계"
@@ -155,9 +157,16 @@ def collect_inputs(advisor: BusAdvisor, table: dict, routes: list[str], date, ho
     return out
 
 
-def _fleet_limits(route: dict, hours: list[int]) -> dict[int, float]:
-    """확인 시각별 버스 대수 한도. 현행이 이미 인가대수를 넘는 시각은 현행 값을 한도로 둡니다."""
-    return {m: max(float(route["fleet"]), _on_road(route["current"], route["run_minutes"], m))
+def _fleet_limits(route: dict, hours: list[int], margin: float | None = None) -> dict[int, float]:
+    """확인 시각별 버스 대수 한도 = 인가대수 − 여유(BUS_OPT_FLEET_MARGIN). 현행이 이미 그보다 많이 쓰는 시각은 현행 값.
+
+    margin을 주면 그 값(채점은 0 = 진짜 인가대수), 아니면 route["fleet_margin"](실험 스크립트용), 그것도 없으면 설정값.
+    route["fleet"]는 진짜 인가대수 그대로 둡니다 (응답·채점에 씀).
+    """
+    if margin is None:
+        margin = route.get("fleet_margin", BUS_OPT_FLEET_MARGIN)
+    fleet = max(0.0, float(route["fleet"]) - margin)
+    return {m: max(fleet, _on_road(route["current"], route["run_minutes"], m))
             for m in _checkpoints(route["run_minutes"], hours)}
 
 
@@ -290,6 +299,7 @@ def build_result(inputs: dict, plan: dict, weights: dict, method: str, status: s
                 "action": "increase" if rec > cur else "decrease" if rec < cur else "keep",
                 "interval": round(60.0 / rec, 1),
                 "buses_needed": math.ceil(buses - 1e-6), "fleet": r["fleet"], "fleet_estimated": r["fleet_estimated"],
+                "fleet_margin": int(r.get("fleet_margin", BUS_OPT_FLEET_MARGIN)),
                 "max_congestion_before": round(_congestion(cell, cur, upper=False), 3),
                 "max_congestion_after": round(_congestion(cell, rec, upper=False), 3),
                 "upper_congestion_before": round(_congestion(cell, cur, upper=True), 3),

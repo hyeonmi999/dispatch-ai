@@ -222,6 +222,11 @@ BUS_P90_FIXED_RATIO = 1.10           # 비교용 후보: 전 노선 고정 배�
 #   change 0: 바꾸는 비용을 두지 않아, 붐비는 곳은 늘리고 한가한 곳은 줄임 (감차 허용)
 #   평가 구간에서 증차만 하는 설정(change 1)과 과밀 비율은 같고 총 운행이 훨씬 적었음 (docs/decisions.md)
 BUS_OPT_WEIGHTS = {"overload": 10, "trips": 1, "change": 0}
+# 최적화 제약에서 인가대수보다 이만큼 적게 잡음 (2026-12-04, scripts/fleet_margin.py → eval/results/fleet_margin_2.json).
+# 계획은 중앙값 운행시간으로 짜는데 그날 한 바퀴가 더 길면 도로 위 버스가 인가대수를 넘음. 튜닝 구간에서 미리 정한 순서
+# (당일 실측 기준 초과일 → 과밀 → 운행)로 6개 안 중 골랐음: 튜닝 초과 44 → 18일. 현행이 이미 더 쓰는 순간은 현행까지 허용.
+# 시뮬레이션·권고의 인가대수 경고와 성능 비교의 초과 판정은 진짜 인가대수 그대로
+BUS_OPT_FLEET_MARGIN = 2
 BUS_OPT_TIME_LIMIT_SEC = 10          # 풀이 시간 제한
 BUS_OPT_SEED = 42
 OPTIMIZE_RUNS_LIMIT = 20               # GET /api/bus/optimize/runs 기본 개수 (최대 LIST_LIMIT_MAX)
