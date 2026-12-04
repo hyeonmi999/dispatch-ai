@@ -83,6 +83,10 @@ class DomainAdapter(ABC):
         """전체 대상의 배차를 한꺼번에 권고 (버스: 전 노선 배차 최적화). 지원하지 않으면 501"""
         raise DomainNotImplemented(self.name, "optimize")
 
+    def drift(self, payload: dict) -> dict:
+        """예측 오차 점검 결과 (최근 기간부터). 챗봇이 읽기만 함"""
+        raise DomainNotImplemented(self.name, "drift")
+
     def route_info(self, payload: dict) -> dict:
         """대상 하나의 기본 정보 (버스: 노선의 기점·종점·첫차·막차·배차간격·주요 정류장). 지원하지 않으면 501"""
         raise DomainNotImplemented(self.name, "route_info")
