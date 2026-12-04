@@ -29,8 +29,7 @@ from fastapi.concurrency import run_in_threadpool
 from app.config import (
     DOCUMENT_LIST_LIMIT, DOCUMENT_LIST_MAX_LIMIT, MAX_DOCUMENT_BYTES,
     DRIFT_LIST_LIMIT, DRIFT_MAE_RATIO, DRIFT_MIN_DAYS, DRIFT_P90_COVERAGE_MIN,
-    GUIDE_DATE_FALLBACK_WEEKS, GUIDE_SEARCH_LIMIT_MAX, LIST_LIMIT_MAX, OPTIMIZE_RUNS_LIMIT, PAST_REVIEW_LIMIT,
-    ROUTE_INFO_KEY_STOPS,
+    GUIDE_DATE_FALLBACK_WEEKS, GUIDE_SEARCH_LIMIT_MAX, LIST_LIMIT_MAX, OPTIMIZE_RUNS_LIMIT, ROUTE_INFO_KEY_STOPS,
     TOPIS_DIR, TOPIS_SNAPSHOT_LIMIT,
 )
 from app.core.domain import DomainAdapter
@@ -309,10 +308,10 @@ class BusAdapter(DomainAdapter):
         daytype, day = advice.get("daytype"), pd.Timestamp(advice["date"])
         # 같은 요일유형, 그리고 권고 날짜 이전(같은 날 앞서 검토한 것 포함)만. 시연에서 날짜를 앞으로 돌려 권고를 내도
         # 그보다 뒤 날짜의 검토·실측이 "지난 이력"으로 섞이지 않게 함 (2026-12-04 재점검)
-        # DB는 날짜까지만 걸러 넉넉히 주므로, 요일유형까지 거른 뒤에 최근 PAST_REVIEW_LIMIT건으로 자름
-        # (거르기 전에 자르면 다른 요일유형 검토에 밀려 이력이 사라짐. 실측 조회도 이 건수까지만, #62 리뷰 LOW)
+        # DB는 날짜까지만 걸러 넉넉히 줌. 최근 PAST_REVIEW_LIMIT건으로 자르는 것은 요일유형까지 거른 뒤(summarize 첫 줄)
+        # (거르기 전에 자르면 다른 요일유형 검토에 밀려 이력이 사라짐, #62 리뷰 LOW)
         same = [it for it in items
-                if pd.Timestamp(it["date"]) <= day and daytype_of(pd.Timestamp(it["date"])) == daytype][:PAST_REVIEW_LIMIT]
+                if pd.Timestamp(it["date"]) <= day and daytype_of(pd.Timestamp(it["date"])) == daytype]
         if not same:
             return None
 
