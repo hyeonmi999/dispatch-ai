@@ -77,3 +77,67 @@ def test_timeseries_hours_carry_same_runtime_as_simulator(client):
     h8 = next(h for h in hours if h["hour"] == 8)
     assert h8["run"]["minutes"] == sim["fleet"]["runtime"]["minutes"]
     assert h8["run"]["source"] == sim["fleet"]["runtime"]["source"]
+
+
+# 8. 이미 검토한 권고를 API로 다시 보내면 이전 결정·사유가 기록 없이 덮어써졌음 (화면만 버튼을 숨겨 막았음)
+#    원인: '검토는 한 번' 규칙이 화면에만 있었음 → 서버가 '검토 전'일 때만 저장하고, 아니면 409
+def _fake_review(monkeypatch, result):
+    from app.db import database as db
+    from app.db import repository as repo
+
+    monkeypatch.setitem(db.state, "available", True)
+    calls = []
+
+    async def fake(advisory_id, status, reviewer, note):
+        calls.append(status)
+        return result
+    monkeypatch.setattr(repo, "review_advisory", fake)
+    return calls
+
+
+def test_review_again_is_409_and_names_saved_decision(client, monkeypatch):
+    _fake_review(monkeypatch, {"saved": False, "review_status": "held"})
+    r = client.post("/api/advisories/7/review", json={"status": "approved"})
+    assert r.status_code == 409, r.text
+    assert "이미 보류한 권고" in r.json()["detail"]
+
+
+def test_first_review_and_missing_advisory(client, monkeypatch):
+    _fake_review(monkeypatch, {"saved": True, "review_status": "approved"})
+    assert client.post("/api/advisories/7/review", json={"status": "approved"}).json() == {"id": 7, "review_status": "approved"}
+    _fake_review(monkeypatch, None)
+    assert client.post("/api/advisories/7/review", json={"status": "approved"}).status_code == 404
+
+
+def test_repository_only_updates_pending_rows():
+    """저장 조건이 UPDATE 문 안에 있어야 동시에 눌러도 하나만 남음 (DB 없이 SQL 모양만 확인)"""
+    import inspect
+
+    from app.db import repository as repo
+    src = inspect.getsource(repo.review_advisory)
+    assert 'AdvisoryLog.review_status == "pending"' in src and "update(AdvisoryLog)" in src
+
+
+# 9. 같은 노선·시각·운행횟수인데 필요한 버스가 시뮬레이션 46대 / 최적화 39대였음
+#    원인: 최적화만 '정시 ~ 다음 정시' 안에서 따로 셈. 지금은 둘 다 fleet.peak_on_road
+@pytest.mark.parametrize("hour", [7, 8, 18])
+def test_optimizer_buses_match_simulator_for_one_hour(client, hour):
+    m = meta(client)
+    date = m["dates"]["max_date"]
+    plan = client.post("/api/bus/optimize", json={"date": date, "hours": [hour]}).json()["plan"]
+    assert plan
+    for item in plan:                    # 한 시간대만 바꾸므로 시뮬레이션(그 시간대만 바꿈)과 조건이 같음
+        sim = client.post("/api/bus/simulate", json={"route": item["route"], "date": date, "hour": hour,
+                                                      "interval": 60.0 / item["recommended_trips"]})
+        assert sim.status_code == 200, sim.text
+        assert sim.json()["fleet"]["buses_needed"] == item["buses_needed"], item["route"]
+
+
+def test_bus_count_has_one_definition():
+    """필요한 버스 대수를 세는 곳이 다시 갈라지지 않게: 최적화·시뮬레이션·권고 모두 fleet.peak_on_road를 부름"""
+    import inspect
+
+    from app.domains.bus import advisor, optimizer, simulator
+    for mod in (advisor, optimizer, simulator):
+        assert "peak_on_road(" in inspect.getsource(mod), mod.__name__
+    assert "in_hour" not in inspect.getsource(optimizer.build_result)

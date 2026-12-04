@@ -6,7 +6,7 @@
 import datetime as dt
 import logging
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.config import LIST_LIMIT_MAX, PAST_REVIEW_LIMIT
 from app.db import database as db
@@ -283,17 +283,26 @@ async def get_advisory(advisory_id: int) -> dict | None:
     return payload
 
 
-async def review_advisory(advisory_id: int, status: str, reviewer: str, note: str) -> bool:
+async def review_advisory(advisory_id: int, status: str, reviewer: str, note: str) -> dict | None:
+    """검토 결과를 한 번만 남김. 없는 권고면 None, 이미 검토한 권고면 {"saved": False, "review_status": 기존 값}
+
+    검토는 권고 한 건에 한 번입니다 (화면도 검토 뒤 버튼을 숨김). 결정을 바꾸려면 권고를 다시 만들어 검토합니다.
+    전에는 이 규칙이 화면에만 있어 API로 다시 보내면 이전 결정·사유가 기록 없이 덮어써졌음 (2026-12-04 점검 8번).
+    '아직 검토 전'일 때만 바꾸는 조건을 UPDATE 한 문장에 넣어, 두 사람이 동시에 눌러도 먼저 저장된 하나만 남음.
+    """
     if not db.state["available"]:
-        return False
+        return None
     async with db.SessionLocal() as session:
-        row = await session.get(AdvisoryLog, advisory_id)
-        if row is None:
-            return False
-        row.review_status, row.reviewer, row.reviewer_note = status, reviewer, note
-        row.reviewed_at = dt.datetime.now()
+        result = await session.execute(
+            update(AdvisoryLog)
+            .where(AdvisoryLog.id == advisory_id, AdvisoryLog.review_status == "pending")
+            .values(review_status=status, reviewer=reviewer, reviewer_note=note, reviewed_at=dt.datetime.now()))
         await session.commit()
-        return True
+        if result.rowcount:
+            return {"saved": True, "review_status": status}
+        current = (await session.execute(
+            select(AdvisoryLog.review_status).where(AdvisoryLog.id == advisory_id))).scalar_one_or_none()
+    return None if current is None else {"saved": False, "review_status": current}
 
 
 # ==================================================
