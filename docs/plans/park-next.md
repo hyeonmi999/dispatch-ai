@@ -265,6 +265,13 @@ GET  /api/bus/optimize/runs?limit=20  →  {"db": {...}, "items": [{"id", "date"
 - [x] [LOW] 테스트: parquet 실제 읽기·깨진 파일 → None과 경고, 22·23시 출발 자정 넘김을 분 단위 전수 계산과 비교
 - [x] 검증: pytest 341개 통과, `npm run build`, 8010번에서 `/simulate`·`/optimize`·`/advise` 직접 호출, 성능 비교 다시 실행해 `backtest.json` 그대로
 
+**PR #45 재리뷰 LOW 반영 (2026-12-03, ohjungs 재리뷰 · 병합 뒤 `fix/park-pr45-low`):**
+- [x] [LOW] `--fixed-runtime`이 무시됨(표가 있으면 표로 계산해 `backtest.json`에 저장) → 옵션을 주면 `BusDataset.disable_runtime_table()`로 표를 끄고 `backtest_fixed_runtime.json`에 저장. 표가 있는 PC에서 참고 행 8.57%·+1.5%(표 전 값과 같음), `backtest.json` 그대로
+- [x] [LOW] `daily_trips` 마지막 구간 누적 최대(`cummax`)는 한 번 큰 순서가 섞이거나 노선이 짧아지면 그 뒤 모든 날을 끝 구간이 빠진 날로 처리 → 그날 최대, 앞 7일(`TAIL_LOOKBACK_DAYS`) 중앙값보다 짧으면 중앙값. 채운 날 수를 `attrs["tail_filled_days"]`와 `build_runtime_table.py` 출력에 적음. 실데이터 0일, 하루 값·표 전과 같음
+- [x] [LOW] `compare_runtime.py`가 당일 실측이 없어 채운 칸 수를 적지 않음 → `actual_coverage`에 `departure_cells`·`filled_cells`·`filled_pct`·`filled_by_route_hour`. 3,103칸 중 163칸(5.25%): 143번 22시 28일 · 271번 22시 8일 · 150·160번 3시·22시 31~32일
+- [x] [LOW] 화면 "최근 8주" 고정 글자 → 응답 `runtime.weeks`(`BUS_RUNTIME_WEEKS`, 표를 안 썼으면 `null`). 최적화·시뮬레이션 화면이 그 값 사용, `docs/contracts.md` 갱신
+- [x] 검증: pytest 377개 통과(새 테스트 2개: 표 끄기, 누적 최대가 번지지 않음), `npm run build`, 8012번 API로 `/optimize`·`/simulate` `weeks: 8`, 두 화면 "최근 8주" 브라우저 확인
+
 **팀원 확인:**
 - [ ] 오정훈 확인 완료 (길안내에 같은 표를 쓸지)
 - **확인일:** 

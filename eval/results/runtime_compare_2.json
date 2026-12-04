@@ -16,7 +16,44 @@
   "route_days_with_profile": 160,
   "actual_coverage": {
     "departure_cells": 2940,
-    "note": "accuracy는 그날 그 시각 출발이 있고 당일 실측 한 바퀴가 있는 노선·날짜·시각만. actual로 잰 대수는 당일 실측이 없는 시각을 timed 값으로 채움"
+    "departure_cells_all": 3103,
+    "filled_cells": 163,
+    "filled_pct": 5.25,
+    "filled_by_route_hour": {
+      "143": {
+        "22": {
+          "departure_days": 32,
+          "filled_days": 28
+        }
+      },
+      "150": {
+        "3": {
+          "departure_days": 31,
+          "filled_days": 31
+        },
+        "22": {
+          "departure_days": 32,
+          "filled_days": 32
+        }
+      },
+      "160": {
+        "3": {
+          "departure_days": 32,
+          "filled_days": 32
+        },
+        "22": {
+          "departure_days": 32,
+          "filled_days": 32
+        }
+      },
+      "271": {
+        "22": {
+          "departure_days": 32,
+          "filled_days": 8
+        }
+      }
+    },
+    "note": "accuracy는 그날 그 시각 출발이 있고 당일 실측 한 바퀴가 있는 노선·날짜·시각만(departure_cells). actual로 잰 대수는 출발이 있는 칸(departure_cells_all) 중 당일 실측이 없는 칸(filled_cells)을 timed 값으로 채움. filled_by_route_hour = 노선·출발 시각별 출발이 있던 날과 그중 채운 날"
   },
   "weights": {
     "overload": 10,

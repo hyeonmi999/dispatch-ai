@@ -180,6 +180,7 @@ class BusRuntimeUsed(BaseModel):
     fixed_minutes: int = Field(..., description="노선 기본정보의 고정 운행시간(분)")
     source: str = Field(..., description=RUN_SOURCE_DESC)
     asof: str | None = Field(None, description="쓴 운행시간 표의 기준일 (날짜 − 21일 이전). 표를 안 썼으면 null")
+    weeks: int | None = Field(None, description="표 한 칸이 기준일까지 최근 몇 주의 중앙값인지 (BUS_RUNTIME_WEEKS). 표를 안 썼으면 null")
 
 
 class BusFleetNeed(BaseModel):
@@ -286,6 +287,7 @@ class BusOptimizeSkipped(BaseModel):
 class BusOptimizeRuntime(BaseModel):
     asof: str | None = Field(None, description="쓴 운행시간 표의 기준일 (날짜 − 21일 이전). 표가 없으면 null")
     routes_with_table: list[str] = Field(..., description="표 값을 쓴 노선. 나머지는 노선 기본정보 고정 운행시간")
+    weeks: int | None = Field(None, description="표 한 칸이 기준일까지 최근 몇 주의 중앙값인지 (BUS_RUNTIME_WEEKS). 표가 없으면 null")
 
 
 class BusOptimizeResponse(BaseModel):

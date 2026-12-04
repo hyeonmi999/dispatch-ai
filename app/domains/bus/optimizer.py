@@ -39,8 +39,8 @@ import time
 import pandas as pd
 
 from app.config import (
-    BUS_CAPACITY, BUS_OPT_SEED, BUS_OPT_TIME_LIMIT_SEC, BUS_OPT_WEIGHTS, CONGESTION_CUT_MAX, CONGESTION_HIGH,
-    CONGESTION_TARGET,
+    BUS_CAPACITY, BUS_OPT_SEED, BUS_OPT_TIME_LIMIT_SEC, BUS_OPT_WEIGHTS, BUS_RUNTIME_WEEKS, CONGESTION_CUT_MAX,
+    CONGESTION_HIGH, CONGESTION_TARGET,
 )
 from app.core.domain import InvalidRequest
 from app.domains.bus.advisor import BusAdvisor, congestion_level
@@ -63,6 +63,14 @@ LIMIT_EDGE = "첫차·막차 시간대 (운행 시간이 한 시간 미만)"
 # ==================================================
 # 1. 입력 모으기
 # ==================================================
+
+
+def runtime_used(inputs: dict) -> dict:
+    """최적화 응답의 runtime: 쓴 표의 기준일·표 값을 쓴 노선·표 한 칸이 최근 몇 주 중앙값인지 (표가 없으면 null·빈 목록)"""
+    asof = next((r["run_asof"] for r in inputs["routes"].values() if r.get("run_asof")), None)
+    return {"asof": asof,
+            "routes_with_table": sorted(route for route, r in inputs["routes"].items() if r.get("run_asof")),
+            "weeks": BUS_RUNTIME_WEEKS if asof else None}
 
 def _clock_minutes(value) -> int | None:
     """'04:10' → 250. 값이 없거나 형식이 다르면 None"""
@@ -313,10 +321,7 @@ def build_result(inputs: dict, plan: dict, weights: dict, method: str, status: s
             "total_trips_after": sum(item["recommended_trips"] for item in items),
         },
         "binding": binding,
-        "runtime": {
-            "asof": next((r["run_asof"] for r in inputs["routes"].values() if r.get("run_asof")), None),
-            "routes_with_table": sorted(route for route, r in inputs["routes"].items() if r.get("run_asof")),
-        },
+        "runtime": runtime_used(inputs),
         "skipped": inputs["skipped"],
         "assumption": ASSUMPTION,
         "cut_notice": CUT_NOTICE if any(item["change"] < 0 for item in items) else None,

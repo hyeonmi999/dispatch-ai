@@ -43,8 +43,10 @@ def main():
     trips = daily_trips(segments)
     kept = trips.groupby("route")["date"].nunique()
     print(f"원본 {len(segments):,}행 · {segments['기준_날짜'].min()} ~ {segments['기준_날짜'].max()}")
+    tail = trips.attrs.get("tail_filled_days", {})
     for route in sorted(days.index):
-        print(f"  {route}번: {days[route]}일 중 {int(kept.get(route, 0))}일 사용")
+        print(f"  {route}번: {days[route]}일 중 {int(kept.get(route, 0))}일 사용"
+              f" · 끝 구간 행이 빠져 앞 날짜 값으로 채운 날 {tail.get(str(route), 0)}일")
 
     table = build_table(trips)
     INTERIM_DIR.mkdir(parents=True, exist_ok=True)

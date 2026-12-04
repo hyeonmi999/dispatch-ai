@@ -205,8 +205,8 @@ const picked = computed(() => cell(props.selectedRoute, props.hour) ?? null)
 const fleetPct = computed(() => (picked.value?.fleet ? `${Math.min(100, (picked.value.buses_needed / picked.value.fleet) * 100)}%` : '0%'))
 // 버스 대수 계산에 쓴 한 바퀴 운행시간과 출처 (표는 PC마다 있을 수도 없을 수도 있어 화면에 밝힘)
 function runBasis(c) {
-  const asof = result.value?.runtime?.asof
-  if (c.run_source === 'table') return `한 바퀴 ${c.run_minutes}분 · ${asof} 기준 최근 8주 실측 중앙값`
+  const { asof, weeks } = result.value?.runtime ?? {}
+  if (c.run_source === 'table') return `한 바퀴 ${c.run_minutes}분 · ${asof} 기준 ${weeks ? `최근 ${weeks}주 ` : ''}실측 중앙값`
   if (c.run_source === 'table_filled') return `한 바퀴 ${c.run_minutes}분 · 노선 기본값 (시간대별 표에 이 시각 값 없음)`
   return `한 바퀴 ${c.run_minutes}분 · 노선 기본값 (시간대별 표 없음)`
 }

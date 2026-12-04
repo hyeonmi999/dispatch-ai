@@ -235,6 +235,11 @@ class BusDataset:
             logger.warning("운행시간 표를 읽지 못했습니다 (%s): %s", path, e)
             return None
 
+    def disable_runtime_table(self) -> None:
+        """운행시간 표를 쓰지 않음 → 모든 계획·채점이 노선 기본정보 고정 운행시간 (backtest --fixed-runtime 비교용)"""
+        self.__dict__["runtime_table"] = None
+        self._run_profiles.clear()
+
     def run_profile(self, route: str, daytype: str, date, fixed) -> RunProfile | None:
         """date의 계획에 쓸 기점 출발 시각별 한 바퀴 운행시간(분, 24칸)과 그 표의 기준일, 칸별 실측 여부
 
