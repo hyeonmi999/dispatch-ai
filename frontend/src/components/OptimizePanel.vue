@@ -104,7 +104,7 @@
             </dd>
           </div>
           <div>
-            <dt>도로 위 버스 / 인가대수{{ picked.fleet_estimated ? ' (추정값)' : '' }}</dt>
+            <dt title="이 시각 출발 버스가 한 바퀴 도는 동안 도로 위 버스가 가장 많은 순간 (시뮬레이션의 필요한 버스와 같은 계산. 다른 시간대도 함께 바꿨으면 그 변경까지 반영해 1~2대 다를 수 있음)">필요한 버스 / 인가대수{{ picked.fleet_estimated ? ' (추정값)' : '' }}</dt>
             <dd class="num">{{ picked.buses_needed }} / {{ picked.fleet }}<small>대</small>
               <small v-if="picked.fleet_margin"> · 그날 운행시간이 길어질 때를 대비해 {{ picked.fleet_margin }}대는 남기고 짬</small></dd>
             <span class="meter"><i :class="picked.buses_needed >= picked.fleet ? 'b3' : 'b0'" :style="{ width: fleetPct }"></i></span>

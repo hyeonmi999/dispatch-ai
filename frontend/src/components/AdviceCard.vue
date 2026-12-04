@@ -109,6 +109,14 @@ async function review(status) {
     message.success(`권고 #${a.value.advisory_id} ${STATUS[status]} 처리됨`)
     emit('reviewed', status)
   } catch (e) {
+    if (e?.response?.status === 409) {
+      // 다른 화면·탭에서 먼저 검토됨: 저장된 결정을 받아 카드에 보여 주고, 이력 패널도 다시 받게 알림
+      message.warning(errorMessage(e))
+      const saved = await api.advisory(a.value.advisory_id).catch(() => null)
+      if (saved?.review_status && saved.review_status !== 'pending') reviewed.value = saved.review_status
+      emit('reviewed', reviewed.value)
+      return
+    }
     message.error(errorMessage(e))
   }
 }
