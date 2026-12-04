@@ -10,6 +10,7 @@
 #   3) docs/<name>/ 에 규정 문서(PDF·TXT) 추가
 #   → 공통 계층과 API 라우터는 수정할 필요가 없습니다.
 
+import datetime as dt
 from abc import ABC, abstractmethod
 from typing import Any
 
@@ -83,8 +84,16 @@ class DomainAdapter(ABC):
         """전체 대상의 배차를 한꺼번에 권고 (버스: 전 노선 배차 최적화). 지원하지 않으면 501"""
         raise DomainNotImplemented(self.name, "optimize")
 
-    def route_info(self, payload: dict) -> dict:
-        """대상 하나의 기본 정보 (버스: 노선의 기점·종점·첫차·막차·배차간격·주요 정류장). 지원하지 않으면 501"""
+    def drift(self, payload: dict) -> dict:
+        """예측 오차 점검 결과 (최근 기간부터). 챗봇이 읽기만 함"""
+        raise DomainNotImplemented(self.name, "drift")
+
+    def route_info(self, payload: dict, today: dt.date | None = None) -> dict:
+        """대상 하나의 기본 정보 (버스: 노선의 기점·종점·첫차·막차·배차간격·주요 정류장). 지원하지 않으면 501
+
+        today: 날짜에 따라 달라지는 값(버스: 출발 시각별 한 바퀴의 계획 날짜)을 고를 '오늘'.
+        챗봇이 대화의 '지금'을 넘기고(채점 --today와 같게), API는 넘기지 않아 실제 오늘을 씀.
+        """
         raise DomainNotImplemented(self.name, "route_info")
 
     def targets(self) -> list[str]:

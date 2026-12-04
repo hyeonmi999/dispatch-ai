@@ -28,11 +28,11 @@ import time
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from app.config import CHAT_NOTE_MARK, CHAT_NOTE_MAX, GUIDE_START_HOUR_NOTE, NOT_FOUND_ANSWER, RAG_TOP_K
+from app.config import CHAT_DRIFT_WEEKS, CHAT_NOTE_MARK, CHAT_ROUTER_MAX_TOKENS, CHAT_NOTE_MAX, GUIDE_START_HOUR_NOTE, GUIDE_WALK_M_PER_MIN, NOT_FOUND_ANSWER, RAG_TOP_K
 from app.core import llm as llm_module
 from app.core.domain import DomainAdapter, InvalidRequest
 from app.core.llm import LLMConfigError
-from app.core.prompts import CHAT_NOTE_SYSTEM_MESSAGE
+from app.core.prompts import CHAT_NOTE_SYSTEM_MESSAGE, CHAT_ROUTER_SYSTEM_MESSAGE, CHAT_ROUTER_TOOLS
 
 logger = logging.getLogger(__name__)
 
@@ -57,8 +57,23 @@ def _is_regulation(text: str) -> bool:
 # ("해야"는 넣지 않음: "증차해야 해?"는 규정이 아니라 배차 권고 질문)
 ASK_WEAK = ("기준", "가능한가", "의무", "역할", "어떻게 구분")
 OPTIMIZE_WORDS = ("최적화", "최적 배차", "전체 노선", "전 노선", "모든 노선")
-SIMULATE_WORDS = ("시뮬", "바꾸면", "바꿨을 때", "바꾼다면", "으로 하면", "로 하면", "줄이면", "늘리면", "좁히면", "넓히면", "운행하면", "운행한다면")
-ADVISE_WORDS = ("권고", "증차", "감차", "늘려야", "줄여야", "늘릴까", "줄일까", "조정", "적당", "적정")
+SIMULATE_WORDS = ("시뮬", "바꾸면", "바꿨을 때", "바꾼다면", "으로 하면", "로 하면", "줄이면", "늘리면", "좁히면", "넓히면", "운행하면", "운행한다면",
+                  # 2026-12-01 E-3: 바꿔 쓴 문항(문항마다 첫 번째 것)에서 놓친 가정 표현 — "간격을 조정하면", "단축하면"
+                  # (같이 넣은 "할 경우·했을 때·했을 경우·한다면"은 새 문항 점수를 올리지 못하고 "15분 늦게 출발한다면 혼잡해?"·
+                  #  "회의를 10분 연장할 경우"를 시뮬레이션으로 끌어와서 뺌. PR #53 리뷰, 2026-12-03)
+                  "조정하면", "단축하면", "변경하면")
+ADVISE_WORDS = ("권고", "증차", "감차", "늘려야", "줄여야", "늘릴까", "줄일까", "조정", "적당", "적정",
+                # 2026-12-01 E-3: "운행 대수를 감축", "줄여도 무리가 없을지", "수요에 맞는 수준인지"
+                "감축", "줄여도", "늘려도", "수요에 맞")
+# 2026-12-01 E-3에서 넓힌 흔한 낱말은 조건을 붙여 받음 (PR #53 리뷰, 2026-12-03)
+# '투입'·'운행 대수': 몇 대인지만 묻는 문장이면 노선 정보(인가대수) 질문 — "160번 운행 대수가 몇 대야?"
+# 늘리고 줄이는 말이 함께 있으면 그대로 권고 — "몇 대 더 투입해야 해?"
+ADVISE_FLEET_WORDS = ("투입", "운행 대수", "운행대수")
+FLEET_COUNT_WORDS = ("몇 대", "몇대", "인가대수")
+FLEET_CHANGE_WORDS = ("늘", "줄", "빼", "넣", "더", "추가")
+# '알맞': 배차·간격을 말할 때만 — "배차 간격이 알맞아?"는 권고, "기사님 교대 인원 알맞아?"는 아님
+ADVISE_FIT_WORDS = ("알맞",)
+ADVISE_FIT_CONTEXT = ("간격", "배차", "텀", "운행", "횟수", "대수", "차량")
 # "차를 더 넣어야 할까"도 배차 권고. '넣'만 찾으면 다른 주제에 걸리므로 차량 표현과 묶음.
 # '차' 한 글자는 앞이 한글이면 다른 낱말(첫차·막차·주차·기차)이라 제외, '빼곡'도 제외 (PR #31 리뷰)
 # 단 '배차'는 차량 표현이라 따로 넣음: "배차 더 넣어"가 위 제외에 함께 막혔었음 (PR #32 리뷰)
@@ -70,14 +85,28 @@ ADVISE_RECOMMEND_TIME = ("출근", "퇴근", "오늘", "내일", "모레", "새�
 # 길안내: "A에서 B 어떻게 가?" (요금·규정을 묻는 말이 섞이면 규정 질문으로 봄)
 GUIDE_WORDS = ("어떻게 가", "어떻게가", "가는 법", "가는법", "가는 방법", "가는 길", "가려면", "가고 싶", "갈 수 있",
                "갈래", "길안내", "길 안내", "길 알려", "환승", "몇 번 타", "뭐 타", "무슨 버스")
+# 2026-12-01 E-3에서 더한 "이동하는 방법·이동 방법·이동할 수 있는·경로로 가·가면 될·버스 편"은 새 문항 점수를 올리지 못하고
+# "160번 버스 편의시설"·"놀러 가면 될 곳"·"파일을 이동하는 방법"을 길안내로 끌어와서 뺌 (PR #53 리뷰, 2026-12-03)
+# 노선번호를 말하지 않았을 때만 길안내로 보는 표현: "강남역 가는 버스 알려줘"
+# ("160번은 종로 가는 버스야?"는 그 노선에 대한 질문이라 길안내가 아님)
+GUIDE_NO_ROUTE_WORDS = ("가는 버스", "가는버스", "가는 노선")
 GUIDE_BLOCK = ("규정", "조례", "요금", "할인", "절차")
 # 노선 기본 정보: "160번 노선 알려줘", "143번 첫차 몇 시야?" (노선을 말했을 때만)
 ROUTE_INFO_WORDS = ("노선 알려", "노선알려", "노선 정보", "노선정보", "노선도", "노선 좀", "어디서 어디", "어디 가", "어디가",
                     "어디로 가", "어디까지", "어디를", "경유", "지나", "정류장", "첫차", "막차", "기점", "종점",
                     "몇 분마다", "몇분마다", "배차간격이", "배차 간격이", "배차간격은", "배차 간격은", "운행시간", "운행 시간",
-                    "인가대수", "몇 대", "어떤 버스", "무슨 노선", "소개")
-PREDICT_WORDS = ("몇 명", "몇명", "승객", "승차", "붐", "혼잡", "예측", "수요", "사람 많", "사람이 많", "여유", "한가", "탈까", "타나")
+                    "인가대수", "몇 대", "어떤 버스", "무슨 노선", "소개",
+                    "어떤 노선", "노선 안내", "노선안내")      # 2026-12-01 E-3
+PREDICT_WORDS = ("몇 명", "몇명", "승객", "승차", "붐", "혼잡", "예측", "수요", "사람 많", "사람이 많", "여유", "한가", "탈까", "타나",
+                 "이용객", "몰릴", "몰리")      # 2026-12-01 E-3: "이용객이 몰릴지"
+# (같이 넣은 "탑승·인원·전망"은 새 문항 점수를 올리지 못하고 "휠체어 탑승 가능해?"·"회식 인원은?"을 예측으로 끌어와서 뺌.
+#  PR #53 리뷰, 2026-12-03. 이어 묻기 판정(_is_followup)도 이 목록을 씀)
 # 버스 업무와 관련된 질문인지 가리는 단어 (하나도 없고 노선도 없으면 범위 밖)
+# 예측 오차 점검·재학습 권고 (요청 R-3): "재학습해야 해?", "이번 주 예측이 얼마나 빗나갔어?"
+# 노선·날짜가 필요 없는 질문이라 다른 의도보다 먼저 봄 ("예측 오차"의 '예측'이 승객 예측으로 가지 않게)
+DRIFT_WORDS = ("재학습", "모델 점검", "모델점검", "예측 오차", "예측오차", "오차 점검", "빗나", "모델 성능", "모델이 잘 맞", "예측이 잘 맞", "예측이 맞")
+DRIFT_VERDICT = {"ok": "정상", "retrain": "재학습 권고", "insufficient": "판정 보류"}
+DRIFT_MARK = {"ok": "✅", "retrain": "⚠️", "insufficient": "⏸️"}
 DOMAIN_WORDS = ("버스", "노선", "배차", "운행", "정류", "운수", "요금", "기사", "차량", "증차", "감차", "승객", "혼잡")
 
 # 기능마다 꼭 있어야 하는 값
@@ -102,12 +131,15 @@ def _has(text: str, words: tuple) -> bool:
 
 def classify(message: str, has_route: bool) -> str | None:
     """질문 한 건의 의도. 키워드가 하나도 안 맞으면 None"""
-    if _has(message, GUIDE_WORDS):
+    guide_words = GUIDE_WORDS if has_route else GUIDE_WORDS + GUIDE_NO_ROUTE_WORDS
+    if _has(message, guide_words):
         rest = message
-        for word in GUIDE_WORDS:          # "가는 법"의 '법'을 규정 단어로 보지 않게 길안내 표현을 먼저 지움
+        for word in guide_words:          # "가는 법"의 '법'을 규정 단어로 보지 않게 길안내 표현을 먼저 지움
             rest = rest.replace(word, " ")
-        if not _has(rest, GUIDE_BLOCK) and not _LAW_RE.search(rest):
+        if not _has(rest, GUIDE_BLOCK) and not _LAW_RE.search(rest) and not _PERMIT_RE.search(rest):
             return "guide"
+    if _has(message, DRIFT_WORDS) and not _has(message, GUIDE_BLOCK):
+        return "drift"
     if _is_regulation(message):
         return "ask"
     if _has(message, OPTIMIZE_WORDS):
@@ -117,6 +149,8 @@ def classify(message: str, has_route: bool) -> str | None:
     if not has_route and _has(message, ASK_WEAK):
         return "ask"                                   # "혼잡도는 어떻게 구분하나요?"
     if (_has(message, ADVISE_WORDS) or _ADVISE_VEHICLE_RE.search(message)
+            or (_has(message, ADVISE_FLEET_WORDS) and (not _has(message, FLEET_COUNT_WORDS) or _has(message, FLEET_CHANGE_WORDS)))
+            or (_has(message, ADVISE_FIT_WORDS) and _has(message, ADVISE_FIT_CONTEXT))
             or ("추천" in message and (_has(message, ADVISE_RECOMMEND_CONTEXT) or (
                 has_route and (_has(message, ADVISE_RECOMMEND_TIME) or _HOUR_RE.search(message)))))):
         return "advise"
@@ -262,9 +296,10 @@ _NOT_A_PLACE_RE = re.compile(
     r"^(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}|[0-9]+(?:시|월|일|분|번)?|오전|오후|아침|낮|저녁|밤|새벽|그저께|어제|오늘|내일|내일모레|낼모레|모레|지금)"
     r"(?:에|엔|에는|은|는|쯤|쯤에|까지|부터)?$")
 NOT_PLACE_WORDS = {"가는", "가려는", "가는데", "가려고", "갈", "가", "타고", "타는", "버스", "버스로", "버스는", "노선", "어떤", "무슨",
-                   "몇", "번", "좀", "빨리", "제일", "가장", "그럼", "그러면", "아니", "혹시"}
+                   "몇", "번", "좀", "빨리", "제일", "가장", "그럼", "그러면", "아니", "혹시",
+                   "어느", "제가", "내가", "있는", "이", "출발해", "출발해서", "현재"}      # 2026-12-01 E-3: "제가 있는 이 위치에서 … 어떤"
 # 문장에서 길안내 표현이 시작되는 곳을 찾을 때는 '환승'을 빼고 봄 ("서울역버스환승센터"에서 자르지 않게)
-GUIDE_CUT_WORDS = tuple(w for w in GUIDE_WORDS if w != "환승")
+GUIDE_CUT_WORDS = tuple(w for w in GUIDE_WORDS + GUIDE_NO_ROUTE_WORDS if w != "환승")
 
 
 def extract_places(message: str) -> dict:
@@ -638,6 +673,13 @@ def _ask(adapter: DomainAdapter, message: str, llm: str, embedding: str, use_llm
     return {"question": message}, answer, sources, {"sources": sources, "llm_answer": bool(result.get("answer"))}
 
 
+def _walk_line(start: str, end: str, meters: int, minutes: int | None, direction: str | None) -> str:
+    """걷는 구간 한 줄: '   🚶 현재 위치 → 숭덕초교: 북동쪽으로 약 212m, 걸어서 약 4분'"""
+    toward = f"{direction}으로 " if direction else ""
+    time = f", 걸어서 약 {minutes}분" if minutes else ""
+    return f"   🚶 {start} → {end}: {toward}약 {meters}m{time}"
+
+
 def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[dict], dict]:
     args = {k: slots[k] for k in ("origin", "destination", "lat", "lng", "date", "hour") if slots.get(k) is not None}
     result = adapter.guide(dict(args))
@@ -645,36 +687,48 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
     history_note = (f"↩️ 출발지는 앞에서 말씀하신 {origin['stop']}(으)로 했습니다. 다른 곳이면 '○○에서' 또는 '여기서'라고 알려 주세요."
                     if slots.get("origin_from_history") else None)
 
-    lines = [f"🧭 {origin['stop']} → {dest['stop']} ({result['date']} {result['hour']}시 기준)"]
+    here = origin.get("label") == "현재 위치"
+    # 현재 위치에서 출발하면 제목도 '현재 위치'로: 가장 가까운 정류장 이름을 출발지처럼 적으면 거기서 타는 것으로 읽힘
+    lines = [f"🧭 {'현재 위치' if here else origin['stop']} → {dest['stop']} ({result['date']} {result['hour']}시 기준)"]
     facts = {"date": result["date"], "hour": result["hour"], "origin": origin["stop"], "destination": dest["stop"],
-             "numbers": list(range(1, len(options) + 1)), "options": []}
+             "numbers": list(range(1, len(options) + 1)), "options": [], "walk_m_per_min": GUIDE_WALK_M_PER_MIN}
     if history_note:
         lines.append(history_note)
     if result.get("requested_date"):
         facts["requested_date"] = result["requested_date"]
         lines.append(f"📅 {result['requested_date']}은 예측 범위 밖이라, 같은 요일인 {result['date']}의 혼잡도·배차간격으로 안내합니다.")
+    toward = f"{origin['walk_dir']}으로 " if origin.get("walk_dir") else ""
     if origin["far"]:
         km = round(origin["walk_m"] / 1000, 1)
-        facts["origin_km"] = km
-        lines.append(f"⚠️ 현재 위치에서 가장 가까운 정류장({origin['stop']})까지 약 {km}km입니다. 그 정류장에서 타는 경로로 안내합니다.")
+        facts["origin_km"], facts["origin_walk_min"] = km, origin["walk_min"]
+        lines.append(f"⚠️ 현재 위치에서 가장 가까운 정류장({origin['stop']})까지 {toward}약 {km}km"
+                     f"(걸어서 약 {origin['walk_min']}분)라 걷기에는 멉니다. 그 정류장에서 타는 경로로 안내하고,"
+                     " 정류장까지 가는 시간은 아래 소요 시간에 넣지 않았습니다.")
     elif origin["walk_m"]:
-        facts["origin_walk_m"] = origin["walk_m"]
-        lines.append(f"📍 가장 가까운 정류장은 {origin['stop']}(약 {origin['walk_m']}m)입니다.")
+        facts["origin_walk_m"], facts["origin_walk_min"] = origin["walk_m"], origin["walk_min"]
+        lines.append(f"📍 현재 위치에서 가장 가까운 정류장은 {origin['stop']}입니다 ({toward}약 {origin['walk_m']}m, 걸어서 약 {origin['walk_min']}분)."
+                     " 경로마다 타는 정류장이 다를 수 있어, 걷는 거리는 아래 🚶 줄에 따로 적었습니다.")
 
     same_name_notes = [
-        f"ℹ️ '{asked or place['stop']}'(으)로 찾은 정류장이 멀리 떨어진 여러 곳에 있어, {other}에서 가까운 곳부터 찾아 {place['stop']}(으)로 안내합니다."
+        (f"ℹ️ '{asked or place['stop']}'(으)로 찾은 정류장이 멀리 떨어진 여러 곳에 있어, 현재 위치에서 가까운 {place['stop']}(으)로 안내합니다."
+         if place.get("picked_by") == "location" else
+         f"ℹ️ '{asked or place['stop']}'(으)로 찾은 정류장이 멀리 떨어진 여러 곳에 있어, {other}에서 가까운 곳부터 찾아 {place['stop']}(으)로 안내합니다.")
         for place, asked, other in ((origin, slots.get("origin"), "도착지"), (dest, slots.get("destination"), "출발지"))
         if place.get("ambiguous")]
     lines += same_name_notes
     walk = result.get("walk_only")
     if walk:
         facts["walk_only"] = walk
-        start = "현재 위치" if origin.get("label") == "현재 위치" else origin["stop"]
+        start = "현재 위치" if here else origin["stop"]
         # 어느 정류장으로 잡았는지 알리는 줄은 남김: 다른 곳에 있는 사용자가 "바로 근처"를 그대로 믿지 않게 (이슈 #22)
         lines = [f"🧭 {start} → {dest['stop']}", *([history_note] if history_note else []), *same_name_notes,
-                 f"🚶 바로 근처입니다. 걸어서 약 {walk['walk_m']}m(약 {walk['walk_min']}분)라 버스를 탈 필요가 없습니다."
+                 (f"🚶 가까운 거리입니다. 걸어서 약 {walk['walk_m']}m(약 {walk['walk_min']}분)입니다." if options else
+                  f"🚶 바로 근처입니다. 걸어서 약 {walk['walk_m']}m(약 {walk['walk_min']}분)라 버스를 탈 필요가 없습니다.")
                  if walk["walk_m"] else "📍 이미 도착 정류장에 있습니다. 버스를 탈 필요가 없습니다."]
-        return args, "\n".join(lines), [], {**facts, "data": result}
+        if not options:
+            return args, "\n".join(lines), [], {**facts, "data": result}
+        # 정류장 이름으로 출발했으면 버스 경로도 함께: 걸을 거리는 직선거리라 실제로는 못 걷는 길일 수 있음 (이슈 #22)
+        lines.append("🚌 걸을 거리는 직선거리 기준입니다. 다리·고가처럼 걸어서 건널 수 없는 길이면 아래 버스 경로를 이용하세요.")
     if not options:
         lines.append("😢 두 정류장을 잇는 경로를 찾지 못했습니다 (직행·환승 한 번 기준).")
         return args, "\n".join(lines), [], {**facts, "data": result}
@@ -683,28 +737,38 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
         kind = "직행" if option["kind"] == "direct" else "환승"
         tag = " · 가장 빠름" if option["fastest"] else ""
         tag += " · 덜 붐빔" if option["least_crowded"] and not option["fastest"] else ""
-        lines.append(f"{'🚌' if option['kind'] == 'direct' else '🔁'} {number}안 {kind} · 약 {option['total_min']}분{tag}")
+        parts = [f"{name} 약 {option[key]}분" for name, key in (("걷기", "walk_min"), ("기다림", "wait_min"), ("버스", "ride_min"))
+                 if option.get(key)]
+        split = f" ({' + '.join(parts)})" if len(parts) > 1 else ""
+        lines.append(f"{'🚌' if option['kind'] == 'direct' else '🔁'} {number}안 {kind} · 약 {option['total_min']}분{split}{tag}")
+        previous = "현재 위치" if here else origin["stop"]       # 걷기 시작하는 곳 (갈아탈 때는 앞 구간에서 내린 정류장)
         for leg in option["legs"]:
             crowd = (f", 혼잡도 {_floor2(leg['congestion'])}({leg['level']}) {LEVEL_MARK.get(leg['level'], '')}"
                      if leg["congestion"] is not None else ", 혼잡도 예측 없음")
-            walk = f" (걸어서 약 {leg['walk_m']}m)" if leg["walk_m"] else ""
-            exit_walk = f" (내려서 약 {leg['exit_walk_m']}m 걷기)" if leg.get("exit_walk_m") else ""
+            # 걷는 구간은 버스 줄과 따로 한 줄씩: 어디서 어디까지, 어느 쪽으로, 몇 m, 몇 분
+            if leg["walk_m"]:
+                lines.append(_walk_line(previous, leg["board"]["name"], leg["walk_m"], leg.get("board_walk_min"), leg.get("walk_dir")))
+            previous = leg["alight"]["name"]
             distance = f"({_short(leg['distance_km'])}km)" if leg.get("distance_km") else ""
             start_hour = leg.get("start_hour")   # 키 누락·None(예측 없는 노선) 모두 안전
             basis = (" " + GUIDE_START_HOUR_NOTE.format(hour=start_hour)
                      if start_hour is not None and start_hour != result["hour"] else "")
             lines.append(
-                f"   {leg['route']}번: {leg['board']['name']}{walk} → {leg['alight']['name']}{exit_walk}"
+                f"   {leg['route']}번: {leg['board']['name']} → {leg['alight']['name']}"
                 f" · 정류장 {leg['stops']}개{distance} · 약 {leg['ride_min']}분 · 배차간격 약 {_short(leg['interval_min'])}분{crowd}{basis}"
             )
+            if leg.get("exit_walk_m"):
+                lines.append(_walk_line(leg["alight"]["name"], dest["stop"], leg["exit_walk_m"], leg.get("exit_walk_min"), leg.get("exit_walk_dir")))
         facts["options"].append({
             "total_min": option["total_min"],
-            "legs": [{k: leg[k] for k in ("route", "stops", "walk_m", "exit_walk_m", "ride_min", "distance_km", "interval_min", "congestion", "start_hour")
+            "walk_min": option.get("walk_min"), "wait_min": option.get("wait_min"), "ride_min": option.get("ride_min"),
+            "legs": [{k: leg[k] for k in ("route", "stops", "walk_m", "board_walk_min", "exit_walk_m", "exit_walk_min", "ride_min",
+                                          "distance_km", "interval_min", "congestion", "start_hour")
                       if k in leg}
                      | {"board": leg["board"]["name"], "alight": leg["alight"]["name"]} for leg in option["legs"]],
         })
 
-    rec = result["recommendation"]
+    rec = None if walk else result["recommendation"]      # 걸어갈 수 있는 거리면 버스 경로 가운데 하나를 추천하지 않음
     if rec:
         number = rec["index"] + 1
         facts["recommended_no"] = number
@@ -714,6 +778,8 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
         else:
             lines.append(f"👉 추천은 {number}안입니다. 가장 빨리 도착합니다.")
     lines.append("ℹ️ 버스만 안내합니다(지하철 제외). 시간은 버스 시간표 기준이라 실제 교통 상황에 따라 달라질 수 있습니다.")
+    if any(leg["walk_m"] or leg.get("exit_walk_m") for option in options for leg in option["legs"]):
+        lines.append(f"🚶 걷는 거리는 직선거리, 걷는 시간은 분당 {GUIDE_WALK_M_PER_MIN}m 기준이라 실제 길에서는 더 걸릴 수 있습니다.")
     return args, "\n".join(lines), [], {**facts, "data": result}
 
 
@@ -760,9 +826,23 @@ def _optimize(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list
     return args, "\n".join(lines), [], facts
 
 
-def _route_info(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[dict], dict]:
+def _hourly_run(by_hour: dict | None) -> dict | None:
+    """노선 정보의 출발 시각별 한 바퀴 운행시간 → 답변에 쓰는 범위·가장 긴 출발 시각 (실측이 있는 시각만, PR #45 후속)"""
+    measured = [(h, m) for h, m in enumerate((by_hour or {}).get("minutes") or []) if m is not None]
+    if not measured:
+        return None
+    peak_hour, longest = max(measured, key=lambda x: (x[1], -x[0]))     # 같은 값이면 이른 시각
+    month_day = {k: f"{by_hour[k][5:7]}/{by_hour[k][8:10]}" for k in ("date", "asof")}   # "2026-11-08" → "11/08"
+    return {"min": min(m for _, m in measured), "max": longest, "peak_hour": peak_hour, **month_day,
+            "weeks": by_hour["weeks"], "filled_hours": by_hour.get("filled_hours")}
+
+
+def _route_info(adapter: DomainAdapter, slots: dict, today: dt.date | None = None, **_) -> tuple[dict, str, list[dict], dict]:
     args = {"route": slots["route"]}
-    r = adapter.route_info(dict(args))
+    r = adapter.route_info(dict(args), today=today)     # 대화의 '지금'으로 계획 날짜를 고름 (PR #61 리뷰 LOW 2)
+    facts = dict(r)
+    # 시간대별 운행시간 표가 있으면 출발 시각별 한 바퀴도 알림: 그 계획 날짜의 시뮬레이션·최적화 화면 "한 바퀴 N분"과 같은 값 (PR #45 후속)
+    hourly = _hourly_run(r.get("run_by_hour"))
     kind = " · ".join(x for x in (r.get("route_type"), r.get("company")) if x)
     lines = [f"🚌 {r['route']}번" + (f" ({kind})" if kind else "")]
     if r.get("start") and r.get("end"):
@@ -777,20 +857,69 @@ def _route_info(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, li
         lines.append(line)
     extra = []
     if r.get("run_minutes") is not None:
-        extra.append(f"한 바퀴 약 {_short(r['run_minutes'])}분")
+        extra.append(f"한 바퀴 약 {_short(r['run_minutes'])}분" + (" (노선 기본값)" if hourly else ""))
     if r.get("authorized_buses") is not None:
         extra.append(f"인가대수 {_short(r['authorized_buses'])}대" + (" (추정)" if r.get("authorized_estimated") else ""))
     if extra:
         lines.append("🚏 " + " · ".join(extra))
+    if hourly:
+        facts["run_range"] = hourly        # 답변 숫자 확인(verify_numbers)의 근거
+        span = (f"약 {hourly['min']}분" if hourly["min"] == hourly["max"]
+                else f"약 {hourly['min']}~{hourly['max']}분, 가장 긴 때 {hourly['peak_hour']}시 출발")
+        # 범위·가장 긴 시각은 실측이 있는 시각만 봄. 출발이 있는데 실측이 없는 시각은 계획이 노선 기본값을 씀.
+        # 버스가 없는 시각(새벽)은 세지 않음 (PR #61 리뷰 LOW 1). 그날 계획을 못 읽어 모르면(None) 일반 안내
+        filled = hourly["filled_hours"]
+        gap = (", 실측 없는 시각은 노선 기본값" if filled is None
+               else f", 실측 없는 {'·'.join(str(h) for h in filled)}시는 노선 기본값" if filled else "")
+        lines.append(f"⏳ 평일 출발 시각별 한 바퀴: {span} ({hourly['date']} 계획에 쓰는 값 · "
+                     f"{hourly['asof']} 기준 최근 {hourly['weeks']}주 실측 중앙값{gap})")
     if r.get("key_stops"):
         lines.append("🗺️ 주요 정류장: " + " → ".join(r["key_stops"]))
     if r.get("predicted") is False:
         lines.append("ℹ️ 이 노선은 승객 수·혼잡도 예측을 하지 않습니다. 기본 정보만 안내합니다.")
-    return args, "\n".join(lines), [], dict(r)
+    return args, "\n".join(lines), [], facts
+
+
+def _drift(adapter: DomainAdapter, **_) -> tuple[dict, str, list[dict], dict]:
+    """예측 오차 점검 결과를 문장으로. 판정은 점검 기능이 한 것을 그대로 읽고, 승인·반려는 하지 않음 (결정은 화면에서 사람이)"""
+    args = {"limit": CHAT_DRIFT_WEEKS}
+    result = adapter.drift(dict(args))
+    items = result["items"]
+    if not items:
+        return args, ("🩺 아직 예측 오차 점검 결과가 없습니다. 'python scripts/check_drift.py'로 점검을 먼저 돌려야 합니다."), [], {"items": 0}
+    latest, window, m = items[0], items[0]["window"], items[0]["metrics"]
+    verdict = latest["verdict"]
+    facts = {"id": latest["id"], "window": window, "verdict": verdict, "reference_mae": latest["reference_mae"],
+             "metrics": {k: m.get(k) for k in ("stop_hour_mae", "baseline_mae", "p90_coverage_pct", "mae_ratio")},
+             "checks": latest["checks"], "reasons": latest["reasons"], "next_steps": latest["next_steps"],
+             "rules": result["rules"], "weeks": len(items),
+             # 답변에 그대로 옮기는 글 속의 숫자("3주 이상", "P90")도 근거에 둠 (숫자 검증이 지어낸 숫자로 보지 않게)
+             "caution": latest["caution"], "terms": "P90",
+             "step_numbers": list(range(1, len(latest["next_steps"]) + 1))}
+    lines = [f"{DRIFT_MARK.get(verdict, '')} {window['start']} ~ {window['end']} 예측 점검({latest['kind_label']}) 결과는 "
+             f"'{DRIFT_VERDICT.get(verdict, verdict)}'입니다."]
+    if m.get("stop_hour_mae") is not None and m.get("mae_ratio") is not None:
+        lines.append(f"📏 정류장·시간대 평균 오차는 {m['stop_hour_mae']:.2f}명으로, 평가 때({latest['reference_mae']:.2f}명)의 "
+                     f"{m['mae_ratio']:.2f}배입니다 (기준 {_short(result['rules']['mae_ratio'])}배 이하).")
+    if m.get("baseline_mae") is not None:
+        lines.append(f"📊 같은 기간 작년 같은 요일 값으로 본 오차는 {m['baseline_mae']:.2f}명입니다.")
+    if m.get("p90_coverage_pct") is not None:
+        lines.append(f"🎯 실제 승객이 상한(P90) 이하였던 비율은 {m['p90_coverage_pct']:.1f}%입니다 "
+                     f"(기준 {_short(result['rules']['p90_coverage_min'])}% 이상).")
+    lines += [f"🔎 {reason}" for reason in latest["reasons"]]
+    lines += [f"   {number}. {step}" for number, step in enumerate(latest["next_steps"], start=1)]
+    if len(items) > 1:
+        counts = {v: sum(i["verdict"] == v for i in items) for v in DRIFT_VERDICT}
+        facts["recent"] = counts
+        parts = [f"{DRIFT_VERDICT[v]} {n}번" for v, n in counts.items() if n]
+        lines.append(f"🗓️ 최근 점검 {len(items)}번: {' · '.join(parts)}")
+    lines.append(f"ℹ️ {latest['caution']}")
+    lines.append("📝 재학습할지는 담당자가 '분석' 화면의 모델 점검 패널에서 승인·보류·반려로 정합니다. 챗봇은 결정하지 않습니다.")
+    return args, "\n".join(lines), [], facts
 
 
 HANDLERS = {"predict": _predict, "advise": _advise, "ask": _ask, "guide": _guide, "route_info": _route_info,
-            "simulate": _simulate, "optimize": _optimize}
+            "simulate": _simulate, "optimize": _optimize, "drift": _drift}
 
 
 # --- LLM이 덧붙이는 한 줄의 확인 (이슈 #21) ---
@@ -834,6 +963,33 @@ def _note(llm: str, message: str, template: str, facts: dict) -> str | None:
 # 5. 실행
 # ==================================================
 
+# --- 키워드 규칙이 모르는 질문을 LLM에게 물어 기능 고르기 (llm_router=true일 때만, 계획서 E-3) ---
+# 규칙이 이미 기능을 골랐으면 묻지 않음 (같은 질문에 늘 같은 기능, 빠른 응답). 규칙이 "모르겠다"일 때만 물음.
+# LLM이 하는 일은 이름 하나 고르기뿐: 값(노선·날짜·시간)은 규칙이 뽑고, 숫자는 기능이 계산하고, 값이 빠졌으면 되물음.
+# 받아들이는 이름은 아래 목록뿐 (목록 밖·규정·범위 밖·실패는 규칙의 원래 판단으로 돌아감):
+#   - 길안내는 뺌: 출발·도착 이름을 뽑으려면 길안내 표현이 문장의 어디에 있는지 알아야 하는데 LLM은 이름만 돌려줌
+#   - 규정(ask)은 뺌: 바꿔 쓴 문항에서 LLM이 규정 질문 18개 중 1개만 맞힘 (eval/results/router_qwen1.7b_1.json)
+ROUTER_LLM_INTENTS = ("predict", "advise", "simulate", "optimize", "route_info", "drift")
+
+
+def route_label(text: str) -> str:
+    """LLM이 쓴 글에서 기능 이름을 읽음. 기능 목록에 없는 말이면 'invalid'"""
+    for word in text.strip().lower().replace("`", " ").replace(".", " ").replace(":", " ").split():
+        if word in CHAT_ROUTER_TOOLS:
+            return word
+    return "invalid"
+
+
+def _llm_route(llm: str, message: str) -> str | None:
+    """LLM이 고른 기능 (받아들이는 목록 안일 때만). 실패하면 None → 규칙의 판단을 그대로 씀"""
+    try:
+        label = route_label(llm_module.generate(llm, CHAT_ROUTER_SYSTEM_MESSAGE, message, CHAT_ROUTER_MAX_TOKENS))
+    except Exception as error:      # 모델을 못 올렸거나 외부 호출 실패: 기능 선택 때문에 답변이 죽지 않게
+        print(f"⚠️ LLM 기능 선택 실패 (규칙의 판단으로 답함): {error}")
+        return None
+    return label if label in ROUTER_LLM_INTENTS else None
+
+
 def _clarify(intent: str, slots: dict, routes: list[str]) -> str | None:
     """꼭 있어야 하는 값이 빠졌으면 되묻는 문장, 다 있으면 None"""
     ask_for = {
@@ -850,7 +1006,8 @@ def _clarify(intent: str, slots: dict, routes: list[str]) -> str | None:
 
 def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         llm: str = "qwen", embedding: str = "bge", use_llm: bool = False,
-        location: dict | None = None, now: dt.datetime | None = None, role: str = "citizen") -> dict:
+        location: dict | None = None, now: dt.datetime | None = None, role: str = "citizen",
+        llm_router: bool = False) -> dict:
     """location: 화면에서 보낸 현재 위치 {"lat", "lng"} (길안내에 사용). now: 테스트에서 '지금'을 고정할 때.
     role: 문서 열람 역할 (규정 검색에 전달)"""
     t0 = time.time()
@@ -895,8 +1052,15 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         _fill_place(places, message)
     elif intent is None and current and previous_intent and followup:
         intent = previous_intent                      # 값만 말한 경우: "그럼 4시는?", "160번은?"
+    routed_by = "rule"
     if intent is None:
-        intent = "ask" if _has(message, DOMAIN_WORDS) else "out_of_scope"
+        picked = _llm_route(llm, message) if llm_router else None
+        if picked:
+            intent, routed_by = picked, "llm"         # 규칙이 모르는 표현: LLM이 고른 기능으로 (값·계산은 아래에서 그대로)
+        else:
+            intent = "ask" if _has(message, DOMAIN_WORDS) else "out_of_scope"
+    if intent == "route_info" and "route" not in slots and not _has(message, DOMAIN_WORDS):
+        intent = "out_of_scope"                       # "묵을 만한 곳을 소개해 줘": 노선도 버스 말도 없으면 노선 질문이 아님 (E-3)
     elif intent in ("predict", "advise"):
         related = _has(message, DOMAIN_WORDS) or "hour" in current or followup
         if "route" not in current and not related:
@@ -911,6 +1075,7 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         return {
             "answer": answer, "intent": intent, "slots": slots, "tools": list(tools), "sources": list(sources),
             "numbers_verified": verified, "llm": used_llm, "llm_rejected": rejected, "data": data,
+            "routed_by": routed_by,
             "elapsed_sec": round(time.time() - t0, 2), "needs_review": True,
         }
 
@@ -931,6 +1096,8 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         wants_here = bool(said.get("from_here")) or (not said.get("origin") and places.get("from_here") and not places.get("origin"))
         if said.get("origin"):
             slots["origin"] = said["origin"]
+            if location:      # 같은 이름의 정류장이 여러 곳일 때 사용자와 가까운 곳을 고르는 데만 씀 (출발지는 말한 정류장)
+                slots["lat"], slots["lng"] = location["lat"], location["lng"]
         elif wants_here or location:
             if location:
                 slots["lat"], slots["lng"] = location["lat"], location["lng"]
@@ -951,7 +1118,7 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         return done("clarify", question)
     try:
         args, answer, sources, facts = HANDLERS[intent](
-            adapter, slots=slots, message=message, llm=llm, embedding=embedding, use_llm=use_llm, role=role)
+            adapter, slots=slots, message=message, llm=llm, embedding=embedding, use_llm=use_llm, role=role, today=today)
     except (HTTPException, InvalidRequest, ValidationError) as error:
         # 없는 노선·범위를 벗어난 날짜 등: 기능이 알려 준 이유를 그대로 답함
         keys = REQUIRED.get(intent) or ("origin", "destination", "lat", "lng", "date", "hour")

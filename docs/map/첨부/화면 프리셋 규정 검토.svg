@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1082" height="308" viewBox="0 0 1082 308" font-family="Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif">
+<rect width="1082" height="308" fill="#ffffff"/>
+<text x="8" y="24" font-size="18" font-weight="700" fill="#222">프리셋 「규정 검토」 — 12열 격자</text>
+<line x1="1" y1="36" x2="1" y2="308" stroke="#eee"/>
+<line x1="91" y1="36" x2="91" y2="308" stroke="#eee"/>
+<line x1="181" y1="36" x2="181" y2="308" stroke="#eee"/>
+<line x1="271" y1="36" x2="271" y2="308" stroke="#eee"/>
+<line x1="361" y1="36" x2="361" y2="308" stroke="#eee"/>
+<line x1="451" y1="36" x2="451" y2="308" stroke="#eee"/>
+<line x1="541" y1="36" x2="541" y2="308" stroke="#eee"/>
+<line x1="631" y1="36" x2="631" y2="308" stroke="#eee"/>
+<line x1="721" y1="36" x2="721" y2="308" stroke="#eee"/>
+<line x1="811" y1="36" x2="811" y2="308" stroke="#eee"/>
+<line x1="901" y1="36" x2="901" y2="308" stroke="#eee"/>
+<line x1="991" y1="36" x2="991" y2="308" stroke="#eee"/>
+<line x1="1081" y1="36" x2="1081" y2="308" stroke="#eee"/>
+<rect x="4" y="39" width="444" height="264" rx="8" fill="#dbe8f7" stroke="#7a8796"/>
+<text x="14" y="61" font-size="15" font-weight="700" fill="#1f2a36">배차 권고</text>
+<text x="14" y="79" font-size="12" fill="#4a5866">AdvicePanel.vue</text>
+<rect x="454" y="39" width="354" height="264" rx="8" fill="#fde9d0" stroke="#7a8796"/>
+<text x="464" y="61" font-size="15" font-weight="700" fill="#1f2a36">규정 Q&amp;A</text>
+<text x="464" y="79" font-size="12" fill="#4a5866">AskPanel.vue</text>
+<rect x="814" y="39" width="264" height="264" rx="8" fill="#e3f1e3" stroke="#7a8796"/>
+<text x="824" y="61" font-size="15" font-weight="700" fill="#1f2a36">권고 이력</text>
+<text x="824" y="79" font-size="12" fill="#4a5866">HistoryPanel.vue</text>
+</svg>
