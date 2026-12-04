@@ -230,8 +230,8 @@ class BusAdapter(DomainAdapter):
         """그날 계획의 시각별 기점 출발 횟수 (시뮬레이션·최적화와 같은 departures_by_hour). 그날 계획을 읽지 못하면 None"""
         try:
             return departures_by_hour(self.advisor.analyze_day(route, pd.Timestamp(date)))
-        except Exception as e:      # 그날 제외된 노선·자료 없음 등
-            logger.debug("%s번 %s 운행횟수를 읽지 못함: %s", route, date, e)
+        except ValueError as e:     # 그날 계획을 읽지 못함(예측 범위 밖·자료 없음). 다른 오류는 숨기지 않음 (PR #66 리뷰 LOW 2)
+            logger.warning("%s번 %s 운행횟수를 읽지 못해 출발 여부를 모름: %s", route, date, e)
             return None
 
     def _plan_weekday(self, today: dt.date) -> dt.date | None:
