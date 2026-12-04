@@ -151,7 +151,8 @@ class BusRouteInfoResponse(BaseModel):
     run_by_hour: BusRouteRunByHour | None = Field(
         None, description="평일 출발 시각별 한 바퀴 운행시간 (PR #45 후속). 계획 날짜(date)의 시뮬레이션·최적화가 버스 대수에 쓰는 값. "
                           "그 날짜에 쓸 수 있는 표(기준일 ≤ 날짜 − 21일)가 없거나(표는 커밋 제외라 PC마다 다름) 이 노선 값이 없거나, "
-                          "예측 모델이 없어 계획을 돌릴 수 없거나, 14일을 거슬러 올라가도 계획할 평일이 없으면 null")
+                          "예측 모델이 없어 계획을 돌릴 수 없거나, 14일을 거슬러 올라가도 계획할 평일이 없거나, "
+                          "그날 계획에 이 노선 출발이 하나도 없으면(원천 집계 누락일 등) null")
     authorized_buses: float | None = Field(None, description="인가대수")
     authorized_estimated: bool = Field(False, description="True면 원본에 없어 보완한 인가대수")
     distance_km: float | None = None

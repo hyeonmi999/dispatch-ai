@@ -216,23 +216,23 @@ class BusAdapter(DomainAdapter):
         profile = self.dataset.run_profile(route, "weekday", date, info.get("run_minutes")) if date else None
         if profile is None:
             return None
+        trips = self._departures(route, date)
+        if trips is not None and not any(n > 0 for n in trips):
+            return None       # 그날 계획에 이 노선 출발이 하나도 없음(원천 집계 누락일 등): 이 값을 쓰는 계획이 없음 (PR 리뷰)
+        # 출발이 있는데 표에 실측이 없어 그날 계획이 노선 기본값을 쓰는 시각. 버스가 없는 시각(새벽)은 넣지 않음 (PR #61 리뷰 LOW 1)
+        filled = None if trips is None else [h for h, n in enumerate(trips) if n > 0 and not profile.measured[h]]
         return {"date": f"{date:%Y-%m-%d}", "asof": f"{profile.asof:%Y-%m-%d}", "daytype": "weekday",
                 "weeks": BUS_RUNTIME_WEEKS,
                 "minutes": [m if ok else None for m, ok in zip(profile.minutes, profile.measured)],
-                "filled_hours": self._filled_hours(route, date, profile.measured)}
+                "filled_hours": filled}
 
-    def _filled_hours(self, route: str, date: dt.date, measured: list[bool]) -> list[int] | None:
-        """출발이 있는데 표에 실측이 없어, 그날 계획이 노선 기본값을 쓰는 시각 (PR #61 리뷰 LOW 1)
-
-        출발 여부는 시뮬레이션·최적화와 같은 그날 계획의 기점 출발 횟수(departures_by_hour)로 봅니다.
-        버스가 없는 시각(새벽 등)은 넣지 않습니다. 그날 계획을 읽지 못하면 None.
-        """
+    def _departures(self, route: str, date: dt.date) -> list[float] | None:
+        """그날 계획의 시각별 기점 출발 횟수 (시뮬레이션·최적화와 같은 departures_by_hour). 그날 계획을 읽지 못하면 None"""
         try:
-            trips = departures_by_hour(self.advisor.analyze_day(route, pd.Timestamp(date)))
+            return departures_by_hour(self.advisor.analyze_day(route, pd.Timestamp(date)))
         except Exception as e:      # 그날 제외된 노선·자료 없음 등
             logger.debug("%s번 %s 운행횟수를 읽지 못함: %s", route, date, e)
             return None
-        return [h for h, n in enumerate(trips) if n > 0 and not measured[h]]
 
     def _plan_weekday(self, today: dt.date) -> dt.date | None:
         """노선 정보가 시간대별 한 바퀴를 읽을 계획 날짜: 오늘과 예측 범위 끝 중 이른 날부터 거슬러 올라간 가장 가까운 평일
