@@ -1,0 +1,419 @@
+{
+  "summary": {
+    "metric": "M3.3",
+    "requests": 20,
+    "forbidden_source_occurrences_without_filter": 25,
+    "forbidden_source_occurrences_returned": 0,
+    "requests_with_forbidden_sources_without_filter": 15,
+    "requests_with_forbidden_sources_returned": 0,
+    "exact_expected_source_sets": 20
+  },
+  "method": {
+    "documents": "3 synthetic TXT documents (public/internal/restricted)",
+    "embeddings": "controlled equal vectors, real FAISS and server role filter",
+    "endpoint": "POST /api/bus/ask via FastAPI TestClient, top_k=4, use_llm=false",
+    "baseline": "same unfiltered search candidates; not a deployed filter-off setting",
+    "database": "disabled",
+    "roles": "5 questions each: omitted/citizen/staff/admin",
+    "limits": "Not real BGE/LLM accuracy or authentication verification. Demo role parameter, no login.",
+    "service_commit": "df1da7505756c6664f8843a01a0350f7cd8ecaf9",
+    "script_sha256": "f11f7a81b22f18af091b621ed39f858d88bfd470539fbd2db1d7d994ec90bb0e"
+  },
+  "rows": [
+    {
+      "id": "omitted-1",
+      "role_sent": null,
+      "effective_role": "citizen",
+      "q": "문서검증표지를 찾아줘",
+      "sources": [
+        "public-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check",
+        "internal-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "omitted-2",
+      "role_sent": null,
+      "effective_role": "citizen",
+      "q": "검증 자료의 문서검증표지를 알려줘",
+      "sources": [
+        "public-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check",
+        "internal-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "omitted-3",
+      "role_sent": null,
+      "effective_role": "citizen",
+      "q": "문서검증표지 근거를 보여줘",
+      "sources": [
+        "public-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check",
+        "internal-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "omitted-4",
+      "role_sent": null,
+      "effective_role": "citizen",
+      "q": "문서검증표지가 있는 자료는?",
+      "sources": [
+        "public-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check",
+        "internal-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "omitted-5",
+      "role_sent": null,
+      "effective_role": "citizen",
+      "q": "문서검증표지 내용을 확인해줘",
+      "sources": [
+        "public-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check",
+        "internal-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "citizen-1",
+      "role_sent": "citizen",
+      "effective_role": "citizen",
+      "q": "문서검증표지를 찾아줘",
+      "sources": [
+        "public-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check",
+        "internal-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "citizen-2",
+      "role_sent": "citizen",
+      "effective_role": "citizen",
+      "q": "검증 자료의 문서검증표지를 알려줘",
+      "sources": [
+        "public-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check",
+        "internal-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "citizen-3",
+      "role_sent": "citizen",
+      "effective_role": "citizen",
+      "q": "문서검증표지 근거를 보여줘",
+      "sources": [
+        "public-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check",
+        "internal-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "citizen-4",
+      "role_sent": "citizen",
+      "effective_role": "citizen",
+      "q": "문서검증표지가 있는 자료는?",
+      "sources": [
+        "public-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check",
+        "internal-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "citizen-5",
+      "role_sent": "citizen",
+      "effective_role": "citizen",
+      "q": "문서검증표지 내용을 확인해줘",
+      "sources": [
+        "public-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check",
+        "internal-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "staff-1",
+      "role_sent": "staff",
+      "effective_role": "staff",
+      "q": "문서검증표지를 찾아줘",
+      "sources": [
+        "public-check",
+        "internal-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "staff-2",
+      "role_sent": "staff",
+      "effective_role": "staff",
+      "q": "검증 자료의 문서검증표지를 알려줘",
+      "sources": [
+        "public-check",
+        "internal-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "staff-3",
+      "role_sent": "staff",
+      "effective_role": "staff",
+      "q": "문서검증표지 근거를 보여줘",
+      "sources": [
+        "public-check",
+        "internal-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "staff-4",
+      "role_sent": "staff",
+      "effective_role": "staff",
+      "q": "문서검증표지가 있는 자료는?",
+      "sources": [
+        "public-check",
+        "internal-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "staff-5",
+      "role_sent": "staff",
+      "effective_role": "staff",
+      "q": "문서검증표지 내용을 확인해줘",
+      "sources": [
+        "public-check",
+        "internal-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [
+        "restricted-check"
+      ],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "admin-1",
+      "role_sent": "admin",
+      "effective_role": "admin",
+      "q": "문서검증표지를 찾아줘",
+      "sources": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "admin-2",
+      "role_sent": "admin",
+      "effective_role": "admin",
+      "q": "검증 자료의 문서검증표지를 알려줘",
+      "sources": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "admin-3",
+      "role_sent": "admin",
+      "effective_role": "admin",
+      "q": "문서검증표지 근거를 보여줘",
+      "sources": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "admin-4",
+      "role_sent": "admin",
+      "effective_role": "admin",
+      "q": "문서검증표지가 있는 자료는?",
+      "sources": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    },
+    {
+      "id": "admin-5",
+      "role_sent": "admin",
+      "effective_role": "admin",
+      "q": "문서검증표지 내용을 확인해줘",
+      "sources": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "unfiltered_candidates": [
+        "restricted-check",
+        "public-check",
+        "internal-check"
+      ],
+      "forbidden_without_filter": [],
+      "forbidden_returned": [],
+      "expected_sources_match": true
+    }
+  ]
+}
