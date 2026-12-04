@@ -101,7 +101,7 @@ const MESSAGE_MAX = 500
 const HISTORY_MAX = 10
 const HISTORY_ITEM_MAX = 2000
 const TOOL_NAMES = { predict: '승객 예측', advise: '배차 권고', ask: '규정 질의응답', guide: '길안내', route_info: '노선 정보', simulate: '배차간격 시뮬레이션', optimize: '전 노선 최적화', drift: '예측 오차 점검' }
-const examples = ['160번 버스 노선 알려줘', '143번 내일 오전 8시에 붐벼?', '143번 내일 8시 증차해야 해?', '운행횟수를 늘리려면 어떤 절차가 필요해?', '정릉우체국앞에서 종로3가역 어떻게 가?']
+const examples = ['160번 버스 노선 알려줘', '143번 내일 오전 8시에 붐벼?', '143번 내일 8시 증차해야 해?', '시내버스 운행횟수를 늘리는 사업계획 변경은 신고인가요, 인가인가요?', '정릉우체국앞에서 종로3가역 어떻게 가?']
 
 const turns = ref([])
 const draft = ref('')

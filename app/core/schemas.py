@@ -28,7 +28,7 @@ class LLMOptions(BaseModel):
 
 class AskRequest(LLMOptions):
     role: DocumentRole = "citizen"
-    question: str = Field(..., min_length=2, examples=["혼잡 시간대에 버스 운행횟수를 늘리려면 어떤 절차가 필요한가요?"])
+    question: str = Field(..., min_length=2, examples=["시내버스 운행횟수를 늘리는 사업계획 변경은 신고인가요, 인가인가요?"])
     top_k: int = Field(RAG_TOP_K, ge=1, le=10)
 
 
