@@ -251,9 +251,9 @@ def extract(message: str, routes: list[str], today: dt.date, all_routes: list[st
 
     # 시간: "오후 3시" · "15시" · "15:00" · "출근 시간"
     hour = None
+    night_route = str(slots.get("route", "")).upper().startswith("N")
     if m := _HOUR_RE.search(message):
         hour = int(m.group(2))
-        night_route = str(slots.get("route", "")).upper().startswith("N")
         if _is_pm(m.group(1), hour):
             hour += 12
         elif m.group(1) is None and hour in BARE_PM_HOURS and not night_route:
@@ -273,11 +273,15 @@ def extract(message: str, routes: list[str], today: dt.date, all_routes: list[st
         slots["hour"] = hour
 
     # 시간 범위: "6시부터 9시", "7~9시", "출근 시간" → 여러 시간대 (전 노선 최적화용)
+    # 오전·오후 없는 1~5시는 하나짜리 시각과 같은 규칙으로 오후 ("3시부터 5시까지" → 15~17시, PR #68 리뷰)
     def clock(word, value):
         value = int(value)
-        return value + 12 if _is_pm(word, value) else value
+        bare_pm = word is None and value in BARE_PM_HOURS and not night_route
+        return value + 12 if _is_pm(word, value) or bare_pm else value
     if m := _HOUR_RANGE_RE.search(message):
         start, end = clock(m.group(1), m.group(2)), clock(m.group(3) or m.group(1), m.group(4))
+        if m.group(1) is None and m.group(3) is None and start != int(m.group(2)) and start > end and end + 12 <= 23:
+            end += 12           # "3시부터 9시" → 15~21시: 시작을 오후로 봤으면 끝도 오후
         if 0 <= start <= end <= 23:
             slots["hours"] = list(range(start, end + 1))
     elif "hour" in slots and not _HOUR_RE.search(message) and not _CLOCK_RE.search(message):
