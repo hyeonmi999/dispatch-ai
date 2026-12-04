@@ -12,7 +12,7 @@
 
 from collections.abc import Callable
 
-from app.config import CONGESTION_HIGH
+from app.config import CONGESTION_HIGH, PAST_REVIEW_LIMIT
 
 STATUS_LABELS = {"approved": "승인", "held": "보류", "rejected": "반려"}
 # 증차와 "인가대수 한계로 못 늘림"은 같은 판단(더 보내야 함)으로 묶어 셈
@@ -26,6 +26,9 @@ def summarize(action: str, items: list[dict], actual_at: Callable[[str, int], fl
     actual_at(date, hour) → 그날 그 시간대 실측 최대 혼잡도 (실측이 없으면 None)
     """
     family = ACTION_FAMILY.get(action, action)
+    # 이미 같은 요일유형·권고 날짜 이전으로 거른 목록에서 최근 PAST_REVIEW_LIMIT건만 씀 (거른 뒤 자름, #62 리뷰 LOW).
+    # 실측 조회(actual_at)도 이 건수를 넘지 않음
+    items = items[:PAST_REVIEW_LIMIT]
     # 같은 날 권고를 여러 번 만들어 검토했으면 마지막 검토 하나만 셈 (같은 날을 두 번 세면 건수가 부풀려짐)
     latest, seen = [], set()
     for it in items:
