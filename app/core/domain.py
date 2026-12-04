@@ -71,6 +71,10 @@ class DomainAdapter(ABC):
     def advise(self, payload: dict, llm: str, embedding: str, use_llm: bool) -> dict:
         """예측 + 규정 근거를 결합한 배차 권고"""
 
+    def review_history(self, advice: dict, items: list[dict]) -> dict | None:
+        """같은 대상·시간대의 지난 검토 이력(repo.past_reviews)을 다음 권고 카드용으로 정리. 기본은 붙이지 않음"""
+        return None
+
     def guide(self, payload: dict) -> dict:
         """길안내 (출발·도착 → 경로). 지원하지 않는 도메인은 501"""
         raise DomainNotImplemented(self.name, "guide")

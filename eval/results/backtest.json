@@ -25,11 +25,11 @@
       "metrics": {
         "cells": 2717,
         "route_days": 140,
-        "overcrowded_cells": 205,
-        "overcrowded_pct": 7.55,
-        "total_trips": 21740.0,
-        "trips_vs_current_pct": 1.63,
-        "changed_cells": 1492,
+        "overcrowded_cells": 206,
+        "overcrowded_pct": 7.58,
+        "total_trips": 22751.0,
+        "trips_vs_current_pct": 6.35,
+        "changed_cells": 1535,
         "fleet_over_days": 0,
         "fleet_over_new_days": 0
       }
@@ -43,11 +43,11 @@
       "metrics": {
         "cells": 2717,
         "route_days": 140,
-        "overcrowded_cells": 203,
-        "overcrowded_pct": 7.47,
-        "total_trips": 22936.0,
-        "trips_vs_current_pct": 7.22,
-        "changed_cells": 912,
+        "overcrowded_cells": 205,
+        "overcrowded_pct": 7.55,
+        "total_trips": 23485.0,
+        "trips_vs_current_pct": 9.78,
+        "changed_cells": 1157,
         "fleet_over_days": 0,
         "fleet_over_new_days": 0
       }
@@ -61,11 +61,11 @@
       "metrics": {
         "cells": 2717,
         "route_days": 140,
-        "overcrowded_cells": 203,
-        "overcrowded_pct": 7.47,
-        "total_trips": 22932.0,
-        "trips_vs_current_pct": 7.2,
-        "changed_cells": 910,
+        "overcrowded_cells": 206,
+        "overcrowded_pct": 7.58,
+        "total_trips": 23481.0,
+        "trips_vs_current_pct": 9.77,
+        "changed_cells": 1157,
         "fleet_over_days": 0,
         "fleet_over_new_days": 0
       }
@@ -79,11 +79,11 @@
       "metrics": {
         "cells": 2717,
         "route_days": 140,
-        "overcrowded_cells": 205,
-        "overcrowded_pct": 7.55,
-        "total_trips": 21742.0,
-        "trips_vs_current_pct": 1.64,
-        "changed_cells": 1493,
+        "overcrowded_cells": 206,
+        "overcrowded_pct": 7.58,
+        "total_trips": 22754.0,
+        "trips_vs_current_pct": 6.37,
+        "changed_cells": 1538,
         "fleet_over_days": 0,
         "fleet_over_new_days": 0
       }
@@ -97,11 +97,11 @@
       "metrics": {
         "cells": 2717,
         "route_days": 140,
-        "overcrowded_cells": 202,
-        "overcrowded_pct": 7.43,
-        "total_trips": 22939.0,
-        "trips_vs_current_pct": 7.23,
-        "changed_cells": 914,
+        "overcrowded_cells": 205,
+        "overcrowded_pct": 7.55,
+        "total_trips": 23490.0,
+        "trips_vs_current_pct": 9.81,
+        "changed_cells": 1160,
         "fleet_over_days": 0,
         "fleet_over_new_days": 0
       }
@@ -115,11 +115,11 @@
       "metrics": {
         "cells": 2717,
         "route_days": 140,
-        "overcrowded_cells": 202,
-        "overcrowded_pct": 7.43,
-        "total_trips": 22939.0,
-        "trips_vs_current_pct": 7.23,
-        "changed_cells": 914,
+        "overcrowded_cells": 205,
+        "overcrowded_pct": 7.55,
+        "total_trips": 23486.0,
+        "trips_vs_current_pct": 9.79,
+        "changed_cells": 1158,
         "fleet_over_days": 0,
         "fleet_over_new_days": 0
       }
@@ -133,11 +133,11 @@
       "metrics": {
         "cells": 2717,
         "route_days": 140,
-        "overcrowded_cells": 205,
-        "overcrowded_pct": 7.55,
-        "total_trips": 21745.0,
-        "trips_vs_current_pct": 1.65,
-        "changed_cells": 1496,
+        "overcrowded_cells": 206,
+        "overcrowded_pct": 7.58,
+        "total_trips": 22757.0,
+        "trips_vs_current_pct": 6.38,
+        "changed_cells": 1539,
         "fleet_over_days": 0,
         "fleet_over_new_days": 0
       }
@@ -151,11 +151,11 @@
       "metrics": {
         "cells": 2717,
         "route_days": 140,
-        "overcrowded_cells": 202,
-        "overcrowded_pct": 7.43,
-        "total_trips": 22941.0,
-        "trips_vs_current_pct": 7.24,
-        "changed_cells": 915,
+        "overcrowded_cells": 205,
+        "overcrowded_pct": 7.55,
+        "total_trips": 23493.0,
+        "trips_vs_current_pct": 9.82,
+        "changed_cells": 1163,
         "fleet_over_days": 0,
         "fleet_over_new_days": 0
       }
@@ -169,18 +169,18 @@
       "metrics": {
         "cells": 2717,
         "route_days": 140,
-        "overcrowded_cells": 202,
-        "overcrowded_pct": 7.43,
-        "total_trips": 22940.0,
-        "trips_vs_current_pct": 7.24,
-        "changed_cells": 915,
+        "overcrowded_cells": 206,
+        "overcrowded_pct": 7.58,
+        "total_trips": 23492.0,
+        "trips_vs_current_pct": 9.82,
+        "changed_cells": 1163,
         "fleet_over_days": 0,
         "fleet_over_new_days": 0
       }
     }
   ],
   "weights_chosen": {
-    "overload": 10,
+    "overload": 5,
     "trips": 1,
     "change": 1
   },
@@ -216,22 +216,22 @@
     "그리디": {
       "cells": 3103,
       "route_days": 160,
-      "overcrowded_cells": 244,
-      "overcrowded_pct": 7.86,
-      "total_trips": 26604.0,
-      "trips_vs_current_pct": 7.25,
-      "changed_cells": 1017,
+      "overcrowded_cells": 218,
+      "overcrowded_pct": 7.03,
+      "total_trips": 27167.0,
+      "trips_vs_current_pct": 9.52,
+      "changed_cells": 1304,
       "fleet_over_days": 0,
       "fleet_over_new_days": 0
     },
     "최적화": {
       "cells": 3103,
       "route_days": 160,
-      "overcrowded_cells": 245,
-      "overcrowded_pct": 7.9,
-      "total_trips": 26603.0,
-      "trips_vs_current_pct": 7.24,
-      "changed_cells": 1017,
+      "overcrowded_cells": 229,
+      "overcrowded_pct": 7.38,
+      "total_trips": 27159.0,
+      "trips_vs_current_pct": 9.49,
+      "changed_cells": 1312,
       "fleet_over_days": 0,
       "fleet_over_new_days": 0
     }
@@ -246,11 +246,11 @@
     "metrics": {
       "cells": 3103,
       "route_days": 160,
-      "overcrowded_cells": 251,
-      "overcrowded_pct": 8.09,
-      "total_trips": 25196.0,
-      "trips_vs_current_pct": 1.57,
-      "changed_cells": 1722,
+      "overcrowded_cells": 230,
+      "overcrowded_pct": 7.41,
+      "total_trips": 26289.0,
+      "trips_vs_current_pct": 5.98,
+      "changed_cells": 1769,
       "fleet_over_days": 0,
       "fleet_over_new_days": 0
     },

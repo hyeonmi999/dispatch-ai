@@ -105,7 +105,8 @@
           </div>
           <div>
             <dt>도로 위 버스 / 인가대수{{ picked.fleet_estimated ? ' (추정값)' : '' }}</dt>
-            <dd class="num">{{ picked.buses_needed }} / {{ picked.fleet }}<small>대</small></dd>
+            <dd class="num">{{ picked.buses_needed }} / {{ picked.fleet }}<small>대</small>
+              <small v-if="picked.fleet_margin"> · 그날 운행시간이 길어질 때를 대비해 {{ picked.fleet_margin }}대는 남기고 짬</small></dd>
             <span class="meter"><i :class="picked.buses_needed >= picked.fleet ? 'b3' : 'b0'" :style="{ width: fleetPct }"></i></span>
             <small v-if="picked.run_minutes" class="run-basis">{{ runBasis(picked) }}</small>
           </div>

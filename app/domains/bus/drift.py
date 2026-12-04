@@ -23,6 +23,7 @@ from app.config import (
     DRIFT_RESULTS_DIR,
     DRIFT_RETRAIN_STEPS,
 )
+from app.core.forecaster import wape_pct
 from app.domains.bus.calibration import ratio_for
 
 RESULTS_DIR = DRIFT_RESULTS_DIR      # 테스트에서 바꿀 수 있게 모듈 변수로 둠
@@ -52,17 +53,24 @@ def _metrics(rows: pd.DataFrame, table: dict | None) -> dict:
     mae = float(err.mean()) if len(rows) else None
     base = float((rows.loc[with_base, "baseline"] - rows.loc[with_base, "boarding"]).abs().mean()) if with_base.any() else None
     model_on_base = float(err[with_base].mean()) if with_base.any() else None   # 베이스라인과 같은 행에서 비교
-    coverage, cells = None, 0
-    if table is not None and len(rows):
+    coverage, cells, route_wape = None, 0, None
+    if len(rows):
         totals = rows.groupby(["date", "route", "hour"], observed=True)[["boarding", "pred"]].sum().reset_index()
-        upper = [p * ratio_for(table, r, h) for p, r, h in zip(totals["pred"], totals["route"], totals["hour"])]
         cells = len(totals)
-        coverage = float((totals["boarding"] <= pd.Series(upper, index=totals.index)).mean() * 100) if cells else None
+        route_wape = wape_pct(totals["boarding"], totals["pred"])
+        if table is not None and cells:
+            upper = [p * ratio_for(table, r, h) for p, r, h in zip(totals["pred"], totals["route"], totals["hour"])]
+            coverage = float((totals["boarding"] <= pd.Series(upper, index=totals.index)).mean() * 100)
     return {
         "rows": int(len(rows)),
         "stop_hour_mae": round(mae, 3) if mae is not None else None,
         "baseline_mae": round(base, 3) if base is not None else None,
         "model_mae_on_baseline_rows": round(model_on_base, 3) if model_on_base is not None else None,
+        # WAPE(%): 오차 합 ÷ 실제 합. 판정 기준에는 넣지 않고 함께 보여 줌 (점검표 #23)
+        "stop_hour_wape_pct": wape_pct(rows["boarding"], rows["pred"]),
+        "baseline_wape_pct": wape_pct(rows.loc[with_base, "boarding"], rows.loc[with_base, "baseline"]),
+        "model_wape_on_baseline_rows": wape_pct(rows.loc[with_base, "boarding"], rows.loc[with_base, "pred"]),
+        "route_hour_wape_pct": route_wape,
         "route_hour_cells": int(cells),
         "p90_coverage_pct": round(coverage, 1) if coverage is not None else None,
     }

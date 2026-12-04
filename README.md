@@ -357,6 +357,8 @@ python -m pytest -q      # 합성 데이터 기준: 시간순 분할·lag 누수
 python scripts/download_seoul_bus.py --seqs 261109 --append   # 10/26~11/01 주 → boarding·dispatch·section에 추가
 python scripts/fetch_weather.py --start 2024-08-01
 python scripts/train_bus.py --mode real      # 환산 비율만 다시 만들 때는 --profile-only (수 초)
+                                             # 학습 전 지금 모델을 models/bus/real/previous/로 보존, 끝나면 같은 행으로 비교
+                                             # → eval/results/model_compare_<새 버전>.json. 나빠졌으면 --rollback (한 번 더 하면 원래대로)
 python scripts/calibrate_p90.py              # 재학습하면 상한 비율표도 다시 만듦
 python scripts/backtest.py                   # 배차 방식 성능 비교도 다시 채점
 ```
@@ -369,6 +371,18 @@ python scripts/backtest.py                   # 배차 방식 성능 비교도 �
 | 평일 / 토요일 / 일·공휴일 (정류장·시간) | 4.03 / 4.14 / 3.46명 | 5.86 / 5.68 / 6.01명 | 31.2 / 27.2 / 42.4% |
 
 참고: 같은 행에서 "전주 같은 요일" 값의 MAE는 5.85명(정류장·시간) / 193명(노선·시간)입니다.
+
+**WAPE** (오차 합 ÷ 실제 합, 2026-12-04 추가): 다음 재학습부터 `metrics.json`·`train_bus.py` 출력과 주간 오차 점검에 MAE와 같은 행으로 함께 나옵니다.
+지금 모델을 예측 저장소의 검증 구간 행(작년 값이 있는 행 658,460개, 위 표보다 "전주 값" 조건이 없어 조금 많음)으로 미리 계산하면
+
+| 단위 | 모델 WAPE | 베이스라인 WAPE | MAE 개선율 |
+|---|---|---|---|
+| 정류장·시간대 | 26.7% | 41.2% | 35.1% |
+| 노선·시간대 합계 | **5.6%** | 14.2% | 60.3% |
+| ┗ 추석 앞뒤 9/22~10/12 | 7.5% | 31.3% | 76.1% |
+| ┗ 그 밖의 날 | 4.9% | 7.2% | **32.9%** |
+
+노선·시간 개선율이 큰 것은 대부분 추석 날짜 차이(작년 10/06, 올해 9/25) 때문입니다. 추석 앞뒤를 빼면 개선율은 32.9%, 모델 WAPE는 4.9%입니다.
 
 **배차 담당자의 말로**: 가장 붐비는 구간에서 버스 한 대에 탄 사람 수를 평균 4명 차이로 맞히고, 다섯 시간대 중 한 곳은 혼잡 단계를 한 칸 다르게 말합니다. 그래서 증차 판단은 평균이 아니라 상한(P90)으로 합니다 → [docs/guides/prediction-error.md](docs/guides/prediction-error.md)
 

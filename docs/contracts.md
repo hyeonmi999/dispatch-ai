@@ -10,6 +10,7 @@
 | `GET /api/bus/optimize/runs` | 박성훈 | 최적화 화면 | 구현됨 (park-next P-2) |
 | `GET /api/bus/backtest` | 박성훈 | 성능 비교 화면, 발표 | 구현됨 (park-next P-4) |
 | `GET /api/bus/traffic/alerts` · `/traffic/snapshots` | 박성훈 | 관제 화면 (챗봇은 아직) | 구현됨 (park-next P-9) |
+| `POST /api/bus/advise` · `/advise/all`의 `past_reviews` | 박성훈 | 권고 카드, 챗봇(아직) | 구현됨 (feat/park-presubmit, 점검표 #9). 아래 8번 |
 | `POST /api/bus/chat` | 오정훈 | 채팅 화면 | 구현됨 (예측·권고·규정·길안내·노선 정보·시뮬레이션·최적화) |
 | `POST /api/bus/guide` · `GET /api/bus/stops/search` | 오정훈 | 챗봇, 길안내 팝업 | 구현됨 |
 | `GET /api/bus/routes/{route}/info` | 오정훈 | 챗봇 | 구현됨 |
@@ -59,7 +60,7 @@
        "method": "cpsat", "status": "optimal", "solve_seconds": 0.4, "weights": {...},
        "plan": [{"route": "143", "hour": 8, "current_trips": 7, "recommended_trips": 9, "change": 2,
                  "action": "increase", "interval": 6.7, "buses_needed": 41, "fleet": 50,
-                 "fleet_estimated": false, "max_congestion_before": 0.85, "max_congestion_after": 0.66,
+                 "fleet_estimated": false, "fleet_margin": 2, "max_congestion_before": 0.85, "max_congestion_after": 0.66,
                  "upper_congestion_before": 0.93, "upper_congestion_after": 0.72,
                  "level_after": "보통", "limited_by": null, "run_minutes": 242, "run_source": "table"}],
        "kpi": {"overcrowded_before": 6, "overcrowded_after": 1, "extra_trips": 9, "changed": 8,
@@ -75,6 +76,7 @@
 - `plan[].buses_needed`·인가대수 제약의 운행시간은 1번(시뮬레이션)의 "버스 대수의 운행시간"과 같습니다.
 - `plan[].run_minutes`·`run_source`, `runtime` (2026-12-02 추가, PR #45 리뷰): 그 시각 출발 버스의 한 바퀴 운행시간(분)과 출처(1번 `fleet.runtime.source`와 같은 값), 쓴 표의 기준일과 표 값을 쓴 노선. 표가 없으면 `runtime.asof`가 `null`, `routes_with_table`이 빈 목록입니다. `runtime.weeks`(2026-12-03 추가)는 표 한 칸이 최근 몇 주의 중앙값인지, 표가 없으면 `null`.
 - 인가대수 제약은 표(3주 전까지의 중앙값)로 잰 값입니다. 그날 실제 운행시간으로 다시 재면 넘는 날이 있습니다(평가 구간 160 노선·일 중 23일, 그중 16일은 1대 이하). `eval/results/runtime_compare_2.json`.
+- `plan[].fleet_margin` (2026-12-04 추가): 그래서 최적화는 인가대수에서 이만큼(`BUS_OPT_FLEET_MARGIN`=2) 남기고 짭니다. 한도 = `fleet − fleet_margin`(현행이 이미 더 쓰는 순간은 현행 값). `fleet`은 진짜 인가대수 그대로. `limited_by: "인가대수 한계"`는 이 한도에 걸렸다는 뜻이라 `buses_needed`가 `fleet`보다 작아도 나올 수 있습니다. 여유를 넣은 뒤 당일 실측 기준 새 초과는 평가 구간 37 → 15 노선·일 (`eval/results/fleet_margin_2.json`, 최대 혼잡 구간 상한 반영 뒤 기준).
 - 챗봇이 쓰는 필드: `kpi` 전체, `plan[].route·hour·current_trips·recommended_trips·change·action`, `binding`, `cut_notice`.
 - 챗봇과 API는 같은 메서드(`BusAdapter.optimize`)를 부릅니다. 챗봇은 "7시부터 9시", "출근 시간"(7~9시), "퇴근 시간"(17~19시)을 `hours`로 바꿉니다.
 - 이력 테이블 `optimization_run`에는 요청(`date`, `hours`, `weights`)과 `plan`, `kpi`, `binding`, `solve_seconds`를 저장합니다.
@@ -117,7 +119,9 @@ GET /api/bus/drift?limit=20
                   "window": {"start": "2026-10-26", "end": "2026-11-01", "days": 7},
                   "model_version": "xgb-bus-real-202611130102", "reference_mae": 3.897,
                   "metrics": {"rows": 77063, "stop_hour_mae": 3.913, "baseline_mae": 5.472, "model_mae_on_baseline_rows": 3.926,
-                              "route_hour_cells": 795, "p90_coverage_pct": 88.2, "mae_ratio": 1.004},
+                              "route_hour_cells": 795, "p90_coverage_pct": 88.2, "mae_ratio": 1.004,
+                              "stop_hour_wape_pct": …, "baseline_wape_pct": …, "model_wape_on_baseline_rows": …,
+                              "route_hour_wape_pct": …},   // WAPE(%) = Σ|오차| ÷ Σ실제, 2026-12-04 추가. 판정 기준 아님 (옛 점검 파일엔 없음 → null)
                   "by_daytype": {"요일유형": {...metrics와 같은 모양}}, "by_route": {"노선": {...}},
                   "checks": [{"name": "mae_ratio", "label": "오차가 평가 때의 1.2배 이하", "value": 1.004, "limit": 1.2, "failed": false}, ...],
                   "verdict": "ok", "recommend": false, "reasons": ["세 기준을 모두 통과했습니다. ..."],
@@ -359,3 +363,27 @@ GET /api/bus/traffic/snapshots?limit=50
 - --retrieval-only는 정훈님 PR #27의 검색 전용 채점 기능과 같은 인터페이스를 유지합니다. --check-only는 모델 없이 형식만 검사하며 normalized 답변 채점과 검색 적중률은 별도 결과입니다.
 - 중복 문서 관리 409 오류의 파일명은 관리자에게만 표시합니다. 서버 경고는 중복 이름 조합이 바뀔 때 한 번 출력하며 해소 후 재발하면 다시 출력합니다. 충돌한 양쪽 파일을 검색에서 제외하는 동작은 유지합니다.
 - 외부 전송 정책의 최초 요청은 docs/requests/2026-11-24-kim.md에 기록돼 있습니다. 차단은 PR #32에서 구현·병합됐으며 현재 동작은 위 6절과 app/core/rag.py를 기준으로 합니다. 최초 요청 문서의 미구현 표시는 당시 기록입니다.
+
+
+## 8. 권고의 `past_reviews` — 지난 검토 이력 (점검표 #9, P5)
+
+`POST /api/bus/advise`와 `POST /api/bus/advise/all`의 각 권고에 붙습니다. 같은 노선·같은 시간대·같은 요일유형(평일·토·일/공휴일)의 지난 권고 중 담당자가 승인·보류·반려한 것을 모읍니다 (`advisory_log`). DB에서는 권고 날짜까지의 검토를 최근 검토부터 최대 100건(`LIST_LIMIT_MAX`) 읽고, 요일유형으로 거른 뒤 최근 `PAST_REVIEW_LIMIT`=20건만 씁니다. DB가 없거나 이력이 없거나 이력 정리에 실패하면 `null`이고, 이때도 권고는 그대로 나갑니다.
+
+```json
+"past_reviews": {
+  "basis": "...", "n": 2,
+  "counts": {"approved": 1, "held": 0, "rejected": 1},
+  "same_action": {"action": "keep", "n": 0, "counts": {...}},
+  "hindsight": {"increase_with_actual": 2, "declined_but_crowded": 0, "approved_not_crowded": 0},
+  "items": [{"id": 80, "date": "2026-10-27", "action": "increase", "review_status": "rejected",
+             "reviewer_note": "기사 수급 어려움", "actual_congestion": 0.709, "actual_crowded": false}],
+  "notes": ["같은 노선·시간대·요일유형의 지난 검토 2건: 승인 1 · 반려 1", "최근 사유 (2026-10-27 반려): 기사 수급 어려움"]
+}
+```
+
+- **권고 숫자(운행횟수·간격·신뢰도)는 바꾸지 않습니다.** 판단 재료로만 보여 줍니다. 반려가 쌓였다고 증차를 자동으로 줄이면 실제로 붐비는데도 권고가 사라지는 되먹임이 생기기 때문입니다.
+- 같은 날 권고를 여러 번 만들어 검토했으면 그날의 마지막 검토 하나만 셉니다. 권고 날짜보다 뒤 날짜의 검토는 넣지 않습니다(시연에서 날짜를 앞으로 돌려도 "지난 이력"에 뒤 날짜가 섞이지 않게).
+- `same_action`: 이번 권고와 같은 종류(증차·감차·유지. `increase_limited`는 증차로 셈)의 지난 검토.
+- `actual_congestion`: 그날 그 시간대 실측 최대 혼잡도. 실측이 아직 없으면 `null`(화면에 "실측 전"). `actual_crowded`는 0.8(`CONGESTION_HIGH`) 이상.
+- `hindsight`: 실측이 있는 지난 증차 권고 중 반려·보류했는데 실제로 과밀이었던 날, 승인했는데 과밀이 아니었던 날의 수.
+- `items`는 최대 5건, `notes`는 화면에 그대로 보여 줄 문장입니다. 검토 사유는 `POST /api/advisories/{id}/review`의 `note`로 남깁니다 (권고 카드에 입력칸).

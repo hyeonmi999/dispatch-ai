@@ -27,8 +27,21 @@ class Forecaster(ABC):
         """마지막 학습의 평가 지표"""
 
 
+def wape_pct(y_true, y_pred) -> float | None:
+    """WAPE(%) = Σ|실제 − 예측| ÷ Σ실제 × 100. 실제 합이 0이거나 행이 없으면 None
+
+    MAE는 승객이 많은 날·시간의 오차가 그대로 크게 잡히고, WAPE는 그 기간 전체 승객 대비 오차라
+    추석처럼 승객 수 자체가 크게 달라지는 기간끼리 견주기 쉽습니다 (점검표 #23).
+    """
+    y_true = np.asarray(y_true, dtype=float)
+    total = float(np.sum(y_true))
+    if not len(y_true) or total <= 0:
+        return None
+    return round(float(np.sum(np.abs(y_true - np.asarray(y_pred, dtype=float)))) / total * 100, 2)
+
+
 def evaluate_mae(y_true, y_model, y_baseline) -> dict:
-    """모델과 베이스라인의 MAE 및 개선율(%)
+    """모델과 베이스라인의 MAE·WAPE 및 개선율(%) (모두 같은 행)
 
     개선율 = (베이스라인 MAE - 모델 MAE) / 베이스라인 MAE × 100
     """
@@ -41,4 +54,6 @@ def evaluate_mae(y_true, y_model, y_baseline) -> dict:
         "model_mae": round(mae_model, 4),
         "baseline_mae": round(mae_base, 4),
         "improvement_pct": round(improvement, 2),
+        "model_wape_pct": wape_pct(y_true, y_model),
+        "baseline_wape_pct": wape_pct(y_true, y_baseline),
     }

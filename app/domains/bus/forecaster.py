@@ -17,6 +17,8 @@
 #   models/bus/<mode>/metrics.json    평가 지표
 #   models/bus/<mode>/load_profile.parquet  승차 → 구간 재차인원 환산 비율
 #   data/processed/bus_<mode>_store.parquet 전체 기간 실제값·예측값·베이스라인 + 향후 21일 예측 (API 조회용)
+#   models/bus/<mode>/previous/       직전 모델 (scripts/train_bus.py가 학습 전에 복사, model_versions.py)
+#   eval/results/model_compare_<새 버전>.json  직전 모델과 같은 행으로 견준 오차 (직전 모델이 있을 때)
 #
 # 배치 추론 구조
 #   API 서버는 XGBoost를 불러오지 않고 store만 읽습니다.
@@ -34,11 +36,12 @@ import pandas as pd
 
 from app.config import (
     BUS_EARLY_STOP_DAYS, BUS_LOAD_WINDOW_HOURS, BUS_VALID_START, BUS_XGB_EARLY_STOP_ROUNDS, BUS_XGB_MAX_TREES,
-    MODELS_DIR, PROCESSED_DIR,
+    EVAL_RESULTS_DIR, MODELS_DIR, PROCESSED_DIR,
 )
 from app.core.forecaster import Forecaster, evaluate_mae
 from app.domains.bus.calibration import default_tune_end
 from app.domains.bus.data import BusDataset
+from app.domains.bus import model_versions
 from app.domains.bus.features import (
     CATEGORICAL,
     FEATURES,
@@ -168,6 +171,10 @@ class BusForecaster(Forecaster):
 
         # 정답이 없는 행(원천 결측·이상일)은 평가에서 제외
         metrics = self._evaluate(feats[(feats["split"] == "valid") & feats["boarding"].notna()])
+        # 직전 모델(학습 전에 previous/로 복사해 둔 것)과 같은 행·같은 피처로 견줌 (점검표 #22)
+        compare = self._compare_previous(feats, valid_start)
+        if compare is not None:
+            metrics["previous_compare"] = compare
         metrics.update({
             "data_mode": self.ds.mode,
             "train_period": [f"{train['date'].min():%Y-%m-%d}", f"{train['date'].max():%Y-%m-%d}"],
@@ -210,10 +217,47 @@ class BusForecaster(Forecaster):
         profile = self._save_load_profile(long, feats, valid["date"])
 
         self._print_metrics(metrics)
+        if compare is not None:
+            path = EVAL_RESULTS_DIR / f"model_compare_{self.meta['model_version']}.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"new_version": self.meta["model_version"], **compare}, ensure_ascii=False, indent=1),
+                            encoding="utf-8")
+            print(f"🔁 직전 모델({compare['previous_version']})과 비교: {compare['verdict']['message']}  → {path.name}")
         print(f"⏱️ 총 {time.time() - t0:.0f}s")
 
         self.store, self.profile = store, profile
         return metrics
+
+    def _compare_previous(self, feats: pd.DataFrame, valid_start: pd.Timestamp) -> dict | None:
+        """previous/의 직전 모델로 같은 행을 다시 예측해 새 모델(feats["pred"])과 견줌. 직전 모델이 없으면 None
+
+        비교 행 = 실측이 있고, 두 모델 모두 학습·조기 종료에 쓰지 않은 날짜(두 검증 시작일 중 늦은 날부터).
+        """
+        from xgboost import XGBRegressor
+
+        prev_dir = self.model_dir / model_versions.PREVIOUS
+        if model_versions.previous_version(self.model_dir) is None:
+            return None
+        prev_meta = json.loads((prev_dir / "meta.json").read_text(encoding="utf-8"))
+        features = prev_meta.get("features", [])
+        missing = [f for f in features if f not in feats.columns]
+        base = {"previous_version": prev_meta.get("model_version"),
+                "previous_last_observed_date": prev_meta.get("last_observed_date")}
+        if missing or not features:
+            return {**base, "blocks": {}, "verdict": {"basis": None, "worse": None,
+                    "message": f"직전 모델의 피처가 지금 데이터에 없어 비교하지 못했습니다: {missing}"}}
+        start = max(valid_start, pd.Timestamp(prev_meta.get("valid_start", valid_start)))
+        rows = feats[(feats["date"] >= start) & feats["boarding"].notna()].copy()
+        prev_model = XGBRegressor()
+        prev_model.load_model(prev_dir / "model.json")
+        # 직전 모델이 학습 때 쓴 범주 목록으로 다시 부호화 (새로 생긴 정류장은 결측으로 들어감)
+        prev_rows = encode_categories(rows[[c for c in rows.columns if c not in CATEGORICAL]].copy(),
+                                      prev_meta["route_categories"], prev_meta["stop_categories"])
+        rows["pred_new"] = rows["pred"]
+        rows["pred_prev"] = np.clip(prev_model.predict(prev_rows[features]), 0, None) if len(rows) else []
+        last = prev_meta.get("last_observed_date")
+        blocks = model_versions.compare_rows(rows, pd.Timestamp(last) if last else None)
+        return {**base, "compared_from": f"{start:%Y-%m-%d}", "blocks": blocks, "verdict": model_versions.verdict(blocks)}
 
     # ------------------------------------------------
     # 평가: 정류장·시간 단위 + 노선·시간 합계 단위
@@ -261,6 +305,8 @@ class BusForecaster(Forecaster):
             x = m[key]
             print(f"  [{name}] 모델 MAE {x['model_mae']:.3f}명 | 베이스라인 MAE {x['baseline_mae']:.3f}명 "
                   f"| 개선율 {x['improvement_pct']:.1f}% (n={x['n']:,})")
+            if x.get("model_wape_pct") is not None:
+                print(f"  {'':>{len(name) + 2}} WAPE 모델 {x['model_wape_pct']:.1f}% | 베이스라인 {x['baseline_wape_pct']:.1f}%")
         ref = m.get("reference_last_week")
         if ref:
             print(f"  [참고] 전주 같은 요일 MAE: 정류장·시간대 {ref['stop_hour_mae']:.3f}명 | 노선·시간대 {ref['route_hour_mae']:.1f}명")

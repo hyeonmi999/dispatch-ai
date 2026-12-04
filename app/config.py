@@ -93,6 +93,7 @@ RAG_DOCUMENT_SUFFIXES = (".pdf", ".txt")     # 규정 문서로 읽는 파일 (�
 
 # 목록 API가 한 번에 돌려주는 최대 개수
 LIST_LIMIT_MAX = 100
+PAST_REVIEW_LIMIT = 20         # 다음 권고 카드에 쓸 같은 노선·시간대·요일유형의 지난 검토 이력 수 (점검표 #9). 요일유형으로 거른 뒤 자름
 
 # 배차 상담 챗봇 (app/core/agent.py)
 CHAT_MESSAGE_MAX = 500      # 질문 한 건의 최대 글자 수
@@ -221,6 +222,11 @@ BUS_P90_FIXED_RATIO = 1.10           # 비교용 후보: 전 노선 고정 배�
 #   change 0: 바꾸는 비용을 두지 않아, 붐비는 곳은 늘리고 한가한 곳은 줄임 (감차 허용)
 #   평가 구간에서 증차만 하는 설정(change 1)과 과밀 비율은 같고 총 운행이 훨씬 적었음 (docs/decisions.md)
 BUS_OPT_WEIGHTS = {"overload": 10, "trips": 1, "change": 0}
+# 최적화 제약에서 인가대수보다 이만큼 적게 잡음 (2026-12-04, scripts/fleet_margin.py → eval/results/fleet_margin_2.json).
+# 계획은 중앙값 운행시간으로 짜는데 그날 한 바퀴가 더 길면 도로 위 버스가 인가대수를 넘음. 튜닝 구간에서 미리 정한 순서
+# (당일 실측 기준 초과일 → 과밀 → 운행)로 6개 안 중 골랐음: 튜닝 초과 44 → 18일. 현행이 이미 더 쓰는 순간은 현행까지 허용.
+# 시뮬레이션·권고의 인가대수 경고와 성능 비교의 초과 판정은 진짜 인가대수 그대로
+BUS_OPT_FLEET_MARGIN = 2
 BUS_OPT_TIME_LIMIT_SEC = 10          # 풀이 시간 제한
 BUS_OPT_SEED = 42
 OPTIMIZE_RUNS_LIMIT = 20               # GET /api/bus/optimize/runs 기본 개수 (최대 LIST_LIMIT_MAX)
@@ -232,7 +238,8 @@ DRIFT_MIN_DAYS = 3                  # 실측이 있는 날이 이보다 적으�
 DRIFT_LIST_LIMIT = 20               # GET /api/bus/drift 기본 개수
 DRIFT_RETRAIN_STEPS = [
     "학습 구간을 새 실측까지 옮길지 정하기: app/config.py의 BUS_VALID_START·BUS_TUNE_END (옮기면 평가 구간이 바뀌어 성능 비교·오차 설명을 다시 채점해야 함)",
-    "python scripts/train_bus.py --mode real",
+    "python scripts/train_bus.py --mode real (학습 전 지금 모델을 previous/로 보존, 끝나면 같은 행으로 직전 모델과 비교)",
+    "비교 결과(eval/results/model_compare_<새 버전>.json)에서 새 모델이 나빠졌으면 python scripts/train_bus.py --rollback",
     "python scripts/calibrate_p90.py",
     "python scripts/backtest.py",
     "python scripts/explain_prediction_error.py --name <다음 번호>",

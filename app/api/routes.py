@@ -19,6 +19,7 @@ from pydantic import ValidationError
 
 from app.core import agent
 from app.core.domain import DomainAdapter, DomainNotImplemented
+from app.core.history import past_reviews_for
 from app.core.llm import llm_status
 from app.core.registry import registry
 from app.core.schemas import AskRequest, ChatRequest, ChatResponse, EmbeddingChoice, LLMOptions, ReviewRequest
@@ -115,6 +116,8 @@ async def advise(domain: str, payload: dict = Body(..., examples=[{"route": "143
         result = await run_in_threadpool(adapter.advise, payload, options.llm, options.embedding, options.use_llm)
     except ValidationError as e:
         raise validation_error(e)
+    # 같은 대상·시간대의 지난 검토 이력을 붙여 저장 (담당자가 그때 무엇을 보고 판단했는지 남음, 점검표 #9)
+    result["past_reviews"] = await past_reviews_for(adapter, domain, result)
     advisory_id = await repo.save_advisory(domain, result, options.llm)
     return {**result, "advisory_id": advisory_id, "db_saved": advisory_id is not None}
 

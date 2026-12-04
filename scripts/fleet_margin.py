@@ -72,7 +72,7 @@ def variant_inputs(timed: dict, variant: dict, tables: dict, dataset: BusDataset
         if variant["quantile"] not in (None, 0.5):
             fixed = int(round(float(dataset.route_info_for(route, timed["daytype"]).get("run_minutes") or 0)))
             run = quantile_run(tables[variant["quantile"]], route, timed["daytype"], timed["date"], fixed)
-        routes[route] = {**r, "run_minutes": run, "fleet": max(0, r["fleet"] - variant["margin"])}
+        routes[route] = {**r, "run_minutes": run, "fleet_margin": variant["margin"]}     # 서비스 기본값과 별개로 안마다 지정
     return {**base, "routes": routes}
 
 
