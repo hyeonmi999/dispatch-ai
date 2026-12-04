@@ -107,6 +107,22 @@ def test_hour_without_am_pm(message, date, hour):
     assert (slots["date"], slots["hour"]) == (date, hour)
 
 
+@pytest.mark.parametrize("message, hours", [
+    # 재현 (PR #68 리뷰 MEDIUM): 범위에는 오후 규칙이 없어 hour 15인데 hours [3, 4, 5] → 새벽 3~5시를 최적화했음
+    ("11월 20일 3시부터 5시까지 전 노선 최적화해줘", [15, 16, 17]),
+    ("내일 1~3시 전체 노선 최적화", [13, 14, 15]),
+    ("내일 3시부터 9시 전체 노선 최적화", list(range(15, 22))),   # 시작을 오후로 봤으면 끝도 오후
+    ("내일 오전 3시~5시 전체 노선 최적화", [3, 4, 5]),             # 시작에 붙은 말을 끝도 따름
+    ("내일 새벽 3시부터 5시 전체 노선 최적화", [3, 4, 5]),
+    ("내일 7시부터 9시 전체 노선 최적화", [7, 8, 9]),              # 6시부터는 예전과 같음
+    ("N13번 내일 1시부터 3시", [1, 2, 3]),                         # 심야버스는 그대로
+])
+def test_hour_range_uses_same_pm_rule(message, hours):
+    slots = extract(message, ROUTES, TODAY, ALL_ROUTES)
+    assert slots["hours"] == hours
+    assert slots["hour"] in hours           # 한 문장 안의 hour와 hours가 엇갈리지 않음
+
+
 # ==================================================
 # 3. 이전 대화 이어 쓰기
 # ==================================================
