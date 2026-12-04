@@ -34,6 +34,8 @@
             <button v-if="isRouteInfo(t)" class="link" @click="emit('select-route', t.slots.route)">대시보드에서 이 노선 보기</button>
           </div>
           <SourceList v-if="(t.sources ?? []).length" :sources="t.sources" />
+          <!-- 길안내 답변: 시간·거리·혼잡도를 어떻게 계산했는지와 자료의 출처를 답변 아래에 따로 -->
+          <BasisList v-if="(t.data?.basis ?? []).length" :rows="t.data.basis" />
         </template>
       </div>
 
@@ -68,6 +70,7 @@
 import { nextTick, ref } from 'vue'
 import { NButton, NInput, NSpin } from 'naive-ui'
 import { api, errorMessage } from '../api'
+import BasisList from './BasisList.vue'
 import BusIcon from './BusIcon.vue'
 import GuideModal from './GuideModal.vue'
 import SourceList from './SourceList.vue'
