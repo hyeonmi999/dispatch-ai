@@ -1,0 +1,50 @@
+{
+  "issue": 64,
+  "base_commit": "df1da7505756c6664f8843a01a0350f7cd8ecaf9",
+  "api_status": 200,
+  "listed_forms": [
+    {
+      "title": "여객자동차운송사업계획 변경 신고서 (별지 제15호서식)",
+      "type": "법령",
+      "grade": "공개",
+      "active": true,
+      "file": "여객자동차운송사업계획 변경 신고서 (별지 제15호서식).txt",
+      "created_at": null,
+      "deletable": false
+    },
+    {
+      "title": "여객자동차운송사업계획 변경 인가·등록 신청서 (별지 제14호서식)",
+      "type": "법령",
+      "grade": "공개",
+      "active": true,
+      "file": "여객자동차운송사업계획 변경 인가·등록 신청서 (별지 제14호서식).txt",
+      "created_at": null,
+      "deletable": false
+    }
+  ],
+  "chunks_before": 1039,
+  "chunks_after": 1039,
+  "all_chunks_identical": true,
+  "original_pdfs": [
+    {
+      "file": "여객자동차운송사업계획 변경 신고서 (별지 제15호서식).pdf",
+      "sha256": "caff920e115694168662c287df0439b2809a6295330a59387c388ca4a45deec1",
+      "unchanged": true
+    },
+    {
+      "file": "여객자동차운송사업계획 변경 인가·등록 신청서 (별지 제14호서식).pdf",
+      "sha256": "d091fd195c698e8bef18f017a93d5e2b6cf6ea88552892a02f759c107afcdfd2",
+      "unchanged": true
+    }
+  ],
+  "document_tests": {
+    "passed": 23,
+    "command": "python -m pytest tests/test_bus_documents.py -q"
+  },
+  "before_fix": "The added regression test failed because four form entries were listed.",
+  "limits": [
+    "API checked with FastAPI TestClient, not browser",
+    "No real embedding/index rebuild or LLM answer evaluation",
+    "Existing operational metadata overrides shipped defaults"
+  ]
+}

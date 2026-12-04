@@ -314,7 +314,7 @@ GET /api/bus/traffic/snapshots?limit=50
 - 추가·수정·삭제는 admin만 허용하며 나머지 역할은 403입니다. 목록은 공개·내부·제한 등급을 역할별로 거릅니다.
 - 문서 응답은 file·title·type·grade·active·created_at·deletable입니다. 기존 기본 문서의 created_at은 null일 수 있습니다.
 - 기본 PDF·TXT는 docs/bus/에서 팀이 공유하고, 화면 업로드는 Git에서 제외한 data/docs/bus/에 저장합니다.
-- 운영 목록은 data/docs/bus/documents.json이며 커밋하지 않습니다. 기존 docs/bus/documents.json도 읽되 로컬 운영 목록이 우선합니다.
+- 운영 목록은 data/docs/bus/documents.json이며 커밋하지 않습니다. 기존 docs/bus/documents.json도 읽되 로컬 운영 목록이 우선합니다. 공개 기본 메타정보는 docs/bus/document_defaults.json으로 공유하며, 우선순위는 기본값 < 기존 목록 < 로컬 운영 목록입니다. 기본값 파일에 운영 중 설정이나 비공개 문서 정보를 저장하지 않습니다.
 - 기본 문서는 deletable=false이며 삭제는 403입니다. 제목·등급·사용 여부 변경은 운영 목록에만 저장합니다.
 - 업로드·목록 관리에서는 기본·업로드 폴더 전체에서 대소문자를 무시한 같은 파일명을 충돌로 처리합니다(409). 없는 파일은 404입니다. 수동으로 중복 파일이 생기면 검색·상태 확인은 중복된 양쪽 파일을 제외하고 나머지 문서로 동작합니다. 관리 목록의 409를 확인한 뒤 중복을 해소해야 합니다.
 - PDF·UTF-8 TXT만 최대 20MB까지 허용합니다. 경로·확장자·내용·크기 오류는 400, 제목·종류·등급 검증은 추가·수정 모두 422입니다.
