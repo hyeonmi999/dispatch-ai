@@ -138,7 +138,7 @@ POST /api/bus/drift/{id}/review
   - `kind: "replay"`: 평가 구간(BUS_TUNE_END 다음 날 ~)의 주별 다시 채점. `python scripts/check_drift.py --replay`. 날씨·운행횟수는 실제값을 써서 실제 예측보다 오차가 조금 작습니다
 - **기준** (`app/config.py`의 `DRIFT_*`, 하나라도 걸리면 `verdict: "retrain"`, `recommend: true`): ① `metrics.mae_ratio` > 1.2 ② 작년 같은 요일보다 못함(`model_mae_on_baseline_rows` ≥ `baseline_mae`) ③ `p90_coverage_pct` < 85. 실측이 3일 미만이면 `verdict: "insufficient"`
 - **결정**: 담당자가 `approved`(승인) · `held`(보류) · `rejected`(반려)로 남기고 `retrain_review` 테이블에 기록합니다(같은 점검을 다시 결정하면 고침). 승인해도 **서버는 학습을 돌리지 않습니다**. 실행할 순서는 `next_steps`에 있습니다(권고일 때만).
-- 오류: 없는 `id` 404 · DB가 꺼져 결정을 못 남기면 503. 목록은 DB가 꺼져도 판정은 보여 주고 `review`만 `null`입니다.
+- 오류: 없는 `id` 404 · 재학습 권고가 아닌 점검(`recommend: false`, 즉 `ok`·`insufficient`)에 결정을 보내면 409(2026-12-04, 화면도 권고일 때만 버튼을 보임) · DB가 꺼져 결정을 못 남기면 503. 목록은 DB가 꺼져도 판정은 보여 주고 `review`만 `null`입니다.
 - 챗봇에서 설명할 때(오정훈): `reasons`가 판정 이유 문장, `metrics`의 숫자는 파일 그대로입니다.
 
 ### 2-4. `GET /api/bus/traffic/alerts` · `GET /api/bus/traffic/snapshots` — 실시간 사고·정체 알림 (이슈 #42 방법 2, park-next P-9)
@@ -387,3 +387,17 @@ GET /api/bus/traffic/snapshots?limit=50
 - `actual_congestion`: 그날 그 시간대 실측 최대 혼잡도. 실측이 아직 없으면 `null`(화면에 "실측 전"). `actual_crowded`는 0.8(`CONGESTION_HIGH`) 이상.
 - `hindsight`: 실측이 있는 지난 증차 권고 중 반려·보류했는데 실제로 과밀이었던 날, 승인했는데 과밀이 아니었던 날의 수.
 - `items`는 최대 5건, `notes`는 화면에 그대로 보여 줄 문장입니다. 검토 사유는 `POST /api/advisories/{id}/review`의 `note`로 남깁니다 (권고 카드에 입력칸).
+
+## 9. 2026-12-04 전체 점검 보완 (박성훈)
+
+전체 서비스 점검에서 나온 입력 오류·표시 차이를 고쳤습니다. 응답 모양이 바뀐 곳은 아래뿐입니다.
+
+- `GET /api/advisories?limit=` · `GET /api/advisories/batches?limit=`: `limit`은 1~100(기본 20). 범위 밖이면 422 (예전엔 음수에서 500, 상한 없음)
+- `POST /api/{domain}/advise`: `llm`·`embedding` 값이 틀리면 422 `validation_error` (예전엔 500)
+- `GET /api/bus/overview`: 노선 하나만 데이터가 없으면 그 노선만 빼는 것은 그대로, **모든 노선이 없으면**(예측 범위 밖 등) 422 (예전엔 200 + 빈 `routes`)
+- `GET /api/bus/routes/{route}/timeseries`: `hours[]`에 `run` 추가 — 그 시각 출발 버스의 한 바퀴 운행시간. 시뮬레이션 `fleet.runtime`과 같은 모양·같은 값
+  ```
+  "run": {"minutes": 268, "fixed_minutes": 261, "source": "table", "asof": "2026-10-04", "weeks": 8}
+  ```
+  `source`: `table`(표의 실측 중앙값) · `table_filled`(이 시각 실측이 적어 노선 기본값) · `fixed`(표 없음). 화면 '배차 현황'이 이 값을 씀 (예전엔 노선 기본정보 고정값만 보여 시뮬레이션·최적화와 숫자가 달랐음)
+- 권고 `rationale`의 혼잡도 숫자: 소수 둘째 자리에서 **버림** (화면 `fmtCongestion`·챗봇과 같음). 반올림이라 0.995가 "1.00 (혼잡)"으로 나와 화면 0.99, 범례 '매우혼잡 1.00~'과 어긋났음
