@@ -34,6 +34,8 @@
             <button v-if="isRouteInfo(t)" class="link" @click="emit('select-route', t.slots.route)">대시보드에서 이 노선 보기</button>
           </div>
           <SourceList v-if="(t.sources ?? []).length" :sources="t.sources" />
+          <!-- 길안내 답변: 시간·거리·혼잡도를 어떻게 계산했는지와 자료의 출처를 답변 아래에 따로 -->
+          <BasisList v-if="(t.data?.basis ?? []).length" :rows="t.data.basis" />
         </template>
       </div>
 
@@ -68,6 +70,7 @@
 import { nextTick, ref } from 'vue'
 import { NButton, NInput, NSpin } from 'naive-ui'
 import { api, errorMessage } from '../api'
+import BasisList from './BasisList.vue'
 import BusIcon from './BusIcon.vue'
 import GuideModal from './GuideModal.vue'
 import SourceList from './SourceList.vue'
@@ -86,7 +89,7 @@ const emit = defineEmits(['goto', 'select-route'])
 const MESSAGE_MAX = 500
 const HISTORY_MAX = 10
 const HISTORY_ITEM_MAX = 2000
-const TOOL_NAMES = { predict: '승객 예측', advise: '배차 권고', ask: '규정 질의응답', guide: '길안내', route_info: '노선 정보', simulate: '배차간격 시뮬레이션', optimize: '전 노선 최적화' }
+const TOOL_NAMES = { predict: '승객 예측', advise: '배차 권고', ask: '규정 질의응답', guide: '길안내', route_info: '노선 정보', simulate: '배차간격 시뮬레이션', optimize: '전 노선 최적화', drift: '예측 오차 점검' }
 const examples = ['160번 버스 노선 알려줘', '143번 내일 오전 8시에 붐벼?', '143번 내일 8시 증차해야 해?', '운행횟수를 늘리려면 어떤 절차가 필요해?', '정릉우체국앞에서 종로3가역 어떻게 가?']
 
 const turns = ref([])
