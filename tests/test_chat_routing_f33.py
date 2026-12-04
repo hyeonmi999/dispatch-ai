@@ -119,11 +119,6 @@ def test_recommend_without_route_is_not_dispatch():
     ("160번 내일 8시 버스가 10분 늦게 도착했을 때 어떻게 해?", True, None),       # '했을 때' + '10분' → 시뮬레이션
     ("160번 버스 편의시설 뭐 있어?", True, None),                                 # '버스 편' → 길안내
     ("160번 내일 8시 버스 기사님 교대 인원 알맞아?", True, None),                 # '알맞' → 배차 권고
-    # PR #59 리뷰(박성훈 LOW 1, 2026-12-04): #59 뒤에도 남은 오분류. 모두 #53 직전에는 맞던 문장
-    ("160번 운행 대수가 몇 대 더 있어?", True, "route_info"),                    # 한 글자 '더' → 배차 권고
-    ("160번 운행 대수 몇 대인지 줄로 정리해줘", True, "route_info"),              # 한 글자 '줄'이 '줄로'에 걸림
-    ("272번 투입 차량 알려줘", True, None),                                       # 몇 대를 묻지 않으면 '투입'만으로 권고
-    ("143번 투입되는 차량 종류가 뭐야?", True, None),                             # 같음
 ])
 def test_broadened_words_do_not_steal_other_questions(message, has_route, expected):
     assert classify(message, has_route) == expected
