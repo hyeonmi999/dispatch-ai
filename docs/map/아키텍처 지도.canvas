@@ -1,0 +1,761 @@
+{
+ "nodes": [
+  {
+   "id": "g0",
+   "type": "group",
+   "label": "화면 계층",
+   "x": 0,
+   "y": 0,
+   "width": 1314,
+   "height": 2148,
+   "color": "5"
+  },
+  {
+   "id": "m_n_App_2evue",
+   "type": "text",
+   "text": "**[[App.vue|App.vue]]**\n하는 일: Naive UI 테마(주간·야간·포인트색) 제공 + Dashboard\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 40,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_api_2ejs",
+   "type": "text",
+   "text": "**[[api.js|api.js]]**\n하는 일: 백엔드 API 호출 한 곳 (axios, /api 프록시), 오류 문장·혼잡도 색·표시 형식\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]]\n담당: 초기 구현(공통)",
+   "x": 348,
+   "y": 40,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_busIcon_2ejs",
+   "type": "text",
+   "text": "**[[busIcon.js|busIcon.js]]**\n하는 일: 버스 아이콘 그리기\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]]\n담당: 초기 구현(공통)",
+   "x": 666,
+   "y": 40,
+   "width": 300,
+   "height": 148
+  },
+  {
+   "id": "m_n_AdviceCard_2evue",
+   "type": "text",
+   "text": "**[[AdviceCard.vue|AdviceCard.vue]]**\n하는 일: 권고 1건: 근거·신뢰도·승인/보류/반려\n기능: [[F-04 규칙 기반 배차 권고|F-04 규칙 기반 배차 권고]], [[F-07 권고 검토·이력|F-07 권고 검토·이력]]\n담당: 초기 구현(공통)",
+   "x": 984,
+   "y": 40,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_AdvicePanel_2evue",
+   "type": "text",
+   "text": "**[[AdvicePanel.vue|AdvicePanel.vue]]**\n하는 일: 선택 시간대 전체 노선 권고 목록\n기능: [[F-04 규칙 기반 배차 권고|F-04 규칙 기반 배차 권고]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 281,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_AppLogo_2evue",
+   "type": "text",
+   "text": "**[[AppLogo.vue|AppLogo.vue]]**\n하는 일: 로고: 한 곳에서 세 갈래 배차 (첫 갈래가 구현된 버스)\n기능: [[F-00 공통 플랫폼·도메인 확장|F-00 공통 플랫폼·도메인 확]]\n담당: 초기 구현(공통)",
+   "x": 348,
+   "y": 281,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_AskPanel_2evue",
+   "type": "text",
+   "text": "**[[AskPanel.vue|AskPanel.vue]]**\n하는 일: 규정 Q&A 패널\n기능: [[F-05 법규 질의응답 (RAG)|F-05 법규 질의응답 (RAG]]\n담당: 초기 구현(공통)",
+   "x": 666,
+   "y": 281,
+   "width": 300,
+   "height": 173
+  },
+  {
+   "id": "m_n_BacktestPanel_2evue",
+   "type": "text",
+   "text": "**[[BacktestPanel.vue|BacktestPanel.vue]]**\n하는 일: 배차 방식 성능 비교 결과\n기능: [[F-14 배차 방식 성능 비교|F-14 배차 방식 성능 비교]]\n담당: 박성훈",
+   "x": 984,
+   "y": 281,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_BasisList_2evue",
+   "type": "text",
+   "text": "**[[BasisList.vue|BasisList.vue]]**\n하는 일: 길안내 값마다 계산 방법과 자료 출처\n기능: [[F-27 챗봇 대화 화면|F-27 챗봇 대화 화면]], [[F-28 버스 길안내 (챗봇)|F-28 버스 길안내 (챗봇)]]\n담당: 오정훈",
+   "x": 30,
+   "y": 522,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_BatchAdvice_2evue",
+   "type": "text",
+   "text": "**[[BatchAdvice.vue|BatchAdvice.vue]]**\n하는 일: 한 시간대 전체 노선 권고 목록 (권고·이력 패널 공용)\n기능: [[F-04 규칙 기반 배차 권고|F-04 규칙 기반 배차 권고]], [[F-07 권고 검토·이력|F-07 권고 검토·이력]]\n담당: 초기 구현(공통)",
+   "x": 348,
+   "y": 522,
+   "width": 300,
+   "height": 248
+  },
+  {
+   "id": "m_n_BusIcon_2evue",
+   "type": "text",
+   "text": "**[[BusIcon.vue|BusIcon.vue]]**\n하는 일: 노선 번호표 아이콘\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]]\n담당: 초기 구현(공통)",
+   "x": 666,
+   "y": 522,
+   "width": 300,
+   "height": 148
+  },
+  {
+   "id": "m_n_ChatPanel_2evue",
+   "type": "text",
+   "text": "**[[ChatPanel.vue|ChatPanel.vue]]**\n하는 일: 배차 상담 챗봇 대화 패널 (부른 기능·출처·숫자 검증·평가 버튼)\n기능: [[F-25 배차 상담 챗봇|F-25 배차 상담 챗봇]], [[F-27 챗봇 대화 화면|F-27 챗봇 대화 화면]]\n담당: 오정훈",
+   "x": 984,
+   "y": 522,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_ComingSoon_2evue",
+   "type": "text",
+   "text": "**[[ComingSoon.vue|ComingSoon.vue]]**\n하는 일: 물류·출동 '준비 중' 표시\n기능: [[F-00 공통 플랫폼·도메인 확장|F-00 공통 플랫폼·도메인 확]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 788,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_Dashboard_2evue",
+   "type": "text",
+   "text": "**[[Dashboard.vue|Dashboard.vue]]**\n하는 일: 메인 화면: 상단 막대·도구줄(날짜·시간·프리셋)·패널 15개·내 화면 탭\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]], [[P-6 내 화면 탭·디자인|P-6 내 화면 탭·디자인]]\n담당: 초기 구현(공통), 박성훈",
+   "x": 348,
+   "y": 788,
+   "width": 300,
+   "height": 248
+  },
+  {
+   "id": "m_n_DocumentAdminPanel_2evue",
+   "type": "text",
+   "text": "**[[DocumentAdminPanel.vue|DocumentAdminPanel.vue]]**\n하는 일: 법규 문서 관리 (추가·수정·삭제, 등급)\n기능: [[F-36 법규 문서 관리 백오피스|F-36 법규 문서 관리 백오피]]\n담당: 김주혜",
+   "x": 666,
+   "y": 788,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_DriftPanel_2evue",
+   "type": "text",
+   "text": "**[[DriftPanel.vue|DriftPanel.vue]]**\n하는 일: 모델 점검: 주별 예측 오차와 재학습 권고 검토\n기능: [[R-3 모델 점검·재학습 권고|R-3 모델 점검·재학습 권고]]\n담당: 박성훈",
+   "x": 984,
+   "y": 788,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_ForecastChart_2evue",
+   "type": "text",
+   "text": "**[[ForecastChart.vue|ForecastChart.vue]]**\n하는 일: 24시간 실제·모델·작년 같은 요일 그래프 (ECharts)\n기능: [[F-02 승객 수 예측|F-02 승객 수 예측]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 1054,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_GuideModal_2evue",
+   "type": "text",
+   "text": "**[[GuideModal.vue|GuideModal.vue]]**\n하는 일: 챗봇 길안내의 '지도로 보기' 팝업\n기능: [[F-27 챗봇 대화 화면|F-27 챗봇 대화 화면]], [[F-28 버스 길안내 (챗봇)|F-28 버스 길안내 (챗봇)]]\n담당: 오정훈",
+   "x": 348,
+   "y": 1054,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_HistoryPanel_2evue",
+   "type": "text",
+   "text": "**[[HistoryPanel.vue|HistoryPanel.vue]]**\n하는 일: 권고 이력: 시간대 묶음 → 노선별 저장된 권고\n기능: [[F-07 권고 검토·이력|F-07 권고 검토·이력]]\n담당: 초기 구현(공통)",
+   "x": 666,
+   "y": 1054,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_MapView_2evue",
+   "type": "text",
+   "text": "**[[MapView.vue|MapView.vue]]**\n하는 일: 서울 지도 노선도: 구간별 혼잡도 색, 혼잡 지점 깜빡임 (Leaflet)\n기능: [[F-03 구간별 혼잡도 계산|F-03 구간별 혼잡도 계산]], [[F-06 대시보드 화면|F-06 대시보드 화면]]\n담당: 초기 구현(공통)",
+   "x": 984,
+   "y": 1054,
+   "width": 300,
+   "height": 248
+  },
+  {
+   "id": "m_n_MetricsCard_2evue",
+   "type": "text",
+   "text": "**[[MetricsCard.vue|MetricsCard.vue]]**\n하는 일: 모델 성능 지표\n기능: [[F-02 승객 수 예측|F-02 승객 수 예측]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 1320,
+   "width": 300,
+   "height": 148
+  },
+  {
+   "id": "m_n_OptimizePanel_2evue",
+   "type": "text",
+   "text": "**[[OptimizePanel.vue|OptimizePanel.vue]]**\n하는 일: 전 노선 최적화: 노선 × 시간 표, 늘림·줄임·막힌 칸\n기능: [[F-13 전 노선 배차 최적화 알고리즘|F-13 전 노선 배차 최적화 ]], [[F-15 시뮬레이션·최적화 결과 화면|F-15 시뮬레이션·최적화 결과]]\n담당: 박성훈",
+   "x": 348,
+   "y": 1320,
+   "width": 300,
+   "height": 273
+  },
+  {
+   "id": "m_n_PanelGrid_2evue",
+   "type": "text",
+   "text": "**[[PanelGrid.vue|PanelGrid.vue]]**\n하는 일: 패널 격자: 끌어 이동·크기 조절·키보드 이동\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]], [[P-6 내 화면 탭·디자인|P-6 내 화면 탭·디자인]]\n담당: 초기 구현(공통), 박성훈",
+   "x": 666,
+   "y": 1320,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_SourceList_2evue",
+   "type": "text",
+   "text": "**[[SourceList.vue|SourceList.vue]]**\n하는 일: 답변 출처(문서·조항) 목록\n기능: [[F-05 법규 질의응답 (RAG)|F-05 법규 질의응답 (RAG]]\n담당: 초기 구현(공통)",
+   "x": 984,
+   "y": 1320,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_StatusPanel_2evue",
+   "type": "text",
+   "text": "**[[StatusPanel.vue|StatusPanel.vue]]**\n하는 일: 선택 노선 배차 현황·추가 배차 필요성 간단 판정\n기능: [[F-03 구간별 혼잡도 계산|F-03 구간별 혼잡도 계산]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 1611,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_StopChart_2evue",
+   "type": "text",
+   "text": "**[[StopChart.vue|StopChart.vue]]**\n하는 일: 정류장 구간별 혼잡도 막대\n기능: [[F-03 구간별 혼잡도 계산|F-03 구간별 혼잡도 계산]]\n담당: 초기 구현(공통)",
+   "x": 348,
+   "y": 1611,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_WhatIfPanel_2evue",
+   "type": "text",
+   "text": "**[[WhatIfPanel.vue|WhatIfPanel.vue]]**\n하는 일: 배차간격 시뮬레이션: 슬라이더로 전후 혼잡도\n기능: [[F-12 배차간격 변경 시뮬레이션|F-12 배차간격 변경 시뮬레이]], [[F-15 시뮬레이션·최적화 결과 화면|F-15 시뮬레이션·최적화 결과]]\n담당: 박성훈",
+   "x": 666,
+   "y": 1611,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_layout_2ejs",
+   "type": "text",
+   "text": "**[[layout.js|layout.js]]**\n하는 일: 패널 12열 격자: 제목·기본 크기·프리셋·겹침 해소·저장\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]], [[P-6 내 화면 탭·디자인|P-6 내 화면 탭·디자인]]\n담당: 초기 구현(공통), 박성훈",
+   "x": 984,
+   "y": 1611,
+   "width": 300,
+   "height": 248
+  },
+  {
+   "id": "m_n_main_2ejs",
+   "type": "text",
+   "text": "**[[main.js|main.js]]**\n하는 일: Vue 앱 시작점\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 1877,
+   "width": 300,
+   "height": 148
+  },
+  {
+   "id": "m_n_routeShape_2ejs",
+   "type": "text",
+   "text": "**[[routeShape.js|routeShape.js]]**\n하는 일: 지도 노선 모양 계산\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]]\n담당: 초기 구현(공통)",
+   "x": 348,
+   "y": 1877,
+   "width": 300,
+   "height": 173
+  },
+  {
+   "id": "m_n_style_2ecss",
+   "type": "text",
+   "text": "**[[style.css|style.css]]**\n하는 일: 공통 스타일과 혼잡 단계 색\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]]\n담당: 초기 구현(공통)",
+   "x": 666,
+   "y": 1877,
+   "width": 300,
+   "height": 173
+  },
+  {
+   "id": "m_n_theme_2ejs",
+   "type": "text",
+   "text": "**[[theme.js|theme.js]]**\n하는 일: 주간·야간 테마와 포인트색 팔레트, 글꼴\n기능: [[F-06 대시보드 화면|F-06 대시보드 화면]], [[P-6 내 화면 탭·디자인|P-6 내 화면 탭·디자인]]\n담당: 초기 구현(공통), 박성훈",
+   "x": 984,
+   "y": 1877,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "g33",
+   "type": "group",
+   "label": "API 계층",
+   "x": 0,
+   "y": 2368,
+   "width": 678,
+   "height": 361,
+   "color": "2"
+  },
+  {
+   "id": "m_n_app_2eapi_2eroutes",
+   "type": "text",
+   "text": "**[[app.api.routes|api.routes]]**\n하는 일: 공통 API: /api/{domain}/predict·ask·advise·chat, 권고 이력·검토, 챗…\n기능: [[F-00 공통 플랫폼·도메인 확장|F-00 공통 플랫폼·도메인 확]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 2408,
+   "width": 300,
+   "height": 273
+  },
+  {
+   "id": "m_n_app_2emain",
+   "type": "text",
+   "text": "**[[app.main|main]]**\n하는 일: FastAPI 앱 생성, 예외 처리(501·400 → {status, detail}), 도메인 레지스트리…\n기능: [[F-00 공통 플랫폼·도메인 확장|F-00 공통 플랫폼·도메인 확]]\n담당: 초기 구현(공통)",
+   "x": 348,
+   "y": 2408,
+   "width": 300,
+   "height": 273
+  },
+  {
+   "id": "g36",
+   "type": "group",
+   "label": "공통 계층",
+   "x": 0,
+   "y": 2949,
+   "width": 678,
+   "height": 1525,
+   "color": "4"
+  },
+  {
+   "id": "m_n_app_2ecore_2eadvisor",
+   "type": "text",
+   "text": "**[[app.core.advisor|core.advisor]]**\n하는 일: 권고 공통 처리: 규정 근거 붙이기, 신뢰도, needs_review\n기능: [[F-04 규칙 기반 배차 권고|F-04 규칙 기반 배차 권고]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 2989,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_app_2ecore_2eagent",
+   "type": "text",
+   "text": "**[[app.core.agent|core.agent]]**\n하는 일: 배차 상담 챗봇: 값 뽑기 → 기능 고르기(키워드 규칙, 선택적 LLM) → 기능 부르기 → 문장 틀 →…\n기능: [[F-25 배차 상담 챗봇|F-25 배차 상담 챗봇]]\n담당: 오정훈",
+   "x": 348,
+   "y": 2989,
+   "width": 300,
+   "height": 273
+  },
+  {
+   "id": "m_n_app_2ecore_2edocuments",
+   "type": "text",
+   "text": "**[[app.core.documents|core.documents]]**\n하는 일: 법규 문서 파일과 등록 정보 관리.\n기능: [[F-36 법규 문서 관리 백오피스|F-36 법규 문서 관리 백오피]], [[F-37 문서 열람 등급 제한|F-37 문서 열람 등급 제한]]\n담당: 김주혜",
+   "x": 30,
+   "y": 3280,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_app_2ecore_2edomain",
+   "type": "text",
+   "text": "**[[app.core.domain|core.domain]]**\n하는 일: DomainAdapter 인터페이스와 미구현 도메인(NotImplementedDomain → 501)\n기능: [[F-00 공통 플랫폼·도메인 확장|F-00 공통 플랫폼·도메인 확]]\n담당: 초기 구현(공통)",
+   "x": 348,
+   "y": 3280,
+   "width": 300,
+   "height": 248
+  },
+  {
+   "id": "m_n_app_2ecore_2eforecaster",
+   "type": "text",
+   "text": "**[[app.core.forecaster|core.forecaster]]**\n하는 일: Forecaster 인터페이스, MAE·개선율 계산\n기능: [[F-02 승객 수 예측|F-02 승객 수 예측]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 3546,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_app_2ecore_2ellm",
+   "type": "text",
+   "text": "**[[app.core.llm|core.llm]]**\n하는 일: LLM 선택: Qwen3 로컬(GPU/MPS) 또는 OpenAI. 키가 없으면 LLMConfigError\n기능: [[F-05 법규 질의응답 (RAG)|F-05 법규 질의응답 (RAG]], [[F-25 배차 상담 챗봇|F-25 배차 상담 챗봇]]\n담당: 초기 구현(공통), 오정훈",
+   "x": 348,
+   "y": 3546,
+   "width": 300,
+   "height": 298
+  },
+  {
+   "id": "m_n_app_2ecore_2eprompts",
+   "type": "text",
+   "text": "**[[app.core.prompts|core.prompts]]**\n하는 일: 시스템 프롬프트 모음 (프롬프트는 이 파일 한 곳)\n기능: [[F-05 법규 질의응답 (RAG)|F-05 법규 질의응답 (RAG]], [[F-25 배차 상담 챗봇|F-25 배차 상담 챗봇]] 외 1\n담당: 초기 구현(공통), 오정훈",
+   "x": 30,
+   "y": 3862,
+   "width": 300,
+   "height": 273
+  },
+  {
+   "id": "m_n_app_2ecore_2erag",
+   "type": "text",
+   "text": "**[[app.core.rag|core.rag]]**\n하는 일: KnowledgeBase: 문서 로드·조항 계층 분할·FAISS 색인·열람 등급 거르기·근거 기반 답변·…\n기능: [[F-05 법규 질의응답 (RAG)|F-05 법규 질의응답 (RAG]], [[F-26 법규 답변 정확도 개선|F-26 법규 답변 정확도 개선]] 외 1\n담당: 초기 구현(공통), 오정훈, 김주혜",
+   "x": 348,
+   "y": 3862,
+   "width": 300,
+   "height": 323
+  },
+  {
+   "id": "m_n_app_2ecore_2eregistry",
+   "type": "text",
+   "text": "**[[app.core.registry|core.registry]]**\n하는 일: 도메인 레지스트리: 이름으로 어댑터를 찾음\n기능: [[F-00 공통 플랫폼·도메인 확장|F-00 공통 플랫폼·도메인 확]]\n담당: 초기 구현(공통)",
+   "x": 30,
+   "y": 4203,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_app_2ecore_2eschemas",
+   "type": "text",
+   "text": "**[[app.core.schemas|core.schemas]]**\n하는 일: 공통 요청·응답 스키마 (Ask·Chat·Review 등)\n기능: [[F-25 배차 상담 챗봇|F-25 배차 상담 챗봇]]\n담당: 오정훈",
+   "x": 348,
+   "y": 4203,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "g47",
+   "type": "group",
+   "label": "도메인 계층",
+   "x": 838,
+   "y": 2949,
+   "width": 996,
+   "height": 1691,
+   "color": "3"
+  },
+  {
+   "id": "m_n_app_2edomains",
+   "type": "text",
+   "text": "**[[app.domains|domains]]**\n하는 일: register_all(): 버스·물류·출동 어댑터 등록\n기능: [[F-00 공통 플랫폼·도메인 확장|F-00 공통 플랫폼·도메인 확]]\n담당: 초기 구현(공통)",
+   "x": 868,
+   "y": 2989,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2eadapter",
+   "type": "text",
+   "text": "**[[app.domains.bus.adapter|bus.adapter]]**\n하는 일: BusAdapter: 예측·권고·시뮬·최적화·길안내·노선 정보 + /api/bus 전용 라우터(지도·차트…\n기능: [[F-29 노선 정보 안내 (챗봇)|F-29 노선 정보 안내 (챗봇]]\n담당: 오정훈",
+   "x": 1186,
+   "y": 2989,
+   "width": 300,
+   "height": 273
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2eadvisor",
+   "type": "text",
+   "text": "**[[app.domains.bus.advisor|bus.advisor]]**\n하는 일: 혼잡도 계산(기점 출발 시각 기준)과 증차·감차·유지 권고 규칙\n기능: [[F-03 구간별 혼잡도 계산|F-03 구간별 혼잡도 계산]], [[F-04 규칙 기반 배차 권고|F-04 규칙 기반 배차 권고]]\n담당: 초기 구현(공통)",
+   "x": 1504,
+   "y": 2989,
+   "width": 300,
+   "height": 248
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2ebacktest",
+   "type": "text",
+   "text": "**[[app.domains.bus.backtest|bus.backtest]]**\n하는 일: 배차 방식 성능 비교 채점 (현행·규칙·그리디·최적화)\n기능: [[F-14 배차 방식 성능 비교|F-14 배차 방식 성능 비교]]\n담당: 박성훈",
+   "x": 868,
+   "y": 3280,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2ecalibration",
+   "type": "text",
+   "text": "**[[app.domains.bus.calibration|bus.calibration]]**\n하는 일: 승객 수 상한(P90) 비율표 만들기·채점\n기능: [[F-11 승객 수 상한 예측|F-11 승객 수 상한 예측]]\n담당: 박성훈",
+   "x": 1186,
+   "y": 3280,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2edata",
+   "type": "text",
+   "text": "**[[app.domains.bus.data|bus.data]]**\n하는 일: 원천 데이터 wide→long 변환, 노선정보·좌표 로드, 원천 이상일 탐지\n기능: [[F-01 승차·날씨 데이터 수집|F-01 승차·날씨 데이터 수집]], [[F-02 승객 수 예측|F-02 승객 수 예측]]\n담당: 초기 구현(공통)",
+   "x": 1504,
+   "y": 3280,
+   "width": 300,
+   "height": 248
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2edrift",
+   "type": "text",
+   "text": "**[[app.domains.bus.drift|bus.drift]]**\n하는 일: 예측 오차 점검과 재학습 권고 판정 (주별)\n기능: [[R-3 모델 점검·재학습 권고|R-3 모델 점검·재학습 권고]]\n담당: 박성훈",
+   "x": 868,
+   "y": 3546,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2efeatures",
+   "type": "text",
+   "text": "**[[app.domains.bus.features|bus.features]]**\n하는 일: 달력·공휴일·방학·날씨·lag(21일 이상 과거) 피처\n기능: [[F-02 승객 수 예측|F-02 승객 수 예측]]\n담당: 초기 구현(공통)",
+   "x": 1186,
+   "y": 3546,
+   "width": 300,
+   "height": 198
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2efleet",
+   "type": "text",
+   "text": "**[[app.domains.bus.fleet|bus.fleet]]**\n하는 일: 도로 위 버스 대수 계산 (권고·시뮬레이션·최적화 공용)\n기능: [[F-04 규칙 기반 배차 권고|F-04 규칙 기반 배차 권고]], [[F-12 배차간격 변경 시뮬레이션|F-12 배차간격 변경 시뮬레이]] 외 1\n담당: 초기 구현(공통), 박성훈",
+   "x": 1504,
+   "y": 3546,
+   "width": 300,
+   "height": 273
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2eforecaster",
+   "type": "text",
+   "text": "**[[app.domains.bus.forecaster|bus.forecaster]]**\n하는 일: XGBoost 학습·시간순 분할(누수 assert)·배치 추론, 저장된 예측 조회\n기능: [[F-02 승객 수 예측|F-02 승객 수 예측]]\n담당: 초기 구현(공통)",
+   "x": 868,
+   "y": 3837,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2eguide",
+   "type": "text",
+   "text": "**[[app.domains.bus.guide|bus.guide]]**\n하는 일: 길안내: 정류장 후보 → 직행·환승 한 번 → 구간 시간·혼잡도 → 추천\n기능: [[F-28 버스 길안내 (챗봇)|F-28 버스 길안내 (챗봇)]]\n담당: 오정훈",
+   "x": 1186,
+   "y": 3837,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2eoptimizer",
+   "type": "text",
+   "text": "**[[app.domains.bus.optimizer|bus.optimizer]]**\n하는 일: 전 노선 배차 최적화 (OR-Tools CP-SAT, 비교용 그리디)\n기능: [[F-13 전 노선 배차 최적화 알고리즘|F-13 전 노선 배차 최적화 ]]\n담당: 박성훈",
+   "x": 1504,
+   "y": 3837,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2eschemas",
+   "type": "text",
+   "text": "**[[app.domains.bus.schemas|bus.schemas]]**\n하는 일: 버스 요청·응답 스키마 (response_model)\n기능: 여러 기능이 함께 쓰는 공용 파일\n담당: 박성훈, 오정훈",
+   "x": 868,
+   "y": 4078,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_app_2edomains_2ebus_2esimulator",
+   "type": "text",
+   "text": "**[[app.domains.bus.simulator|bus.simulator]]**\n하는 일: 배차간격을 바꿨을 때 전후 혼잡도와 필요한 버스 대수\n기능: [[F-12 배차간격 변경 시뮬레이션|F-12 배차간격 변경 시뮬레이]]\n담당: 박성훈",
+   "x": 1186,
+   "y": 4078,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "m_n_app_2edomains_2efield_5fservice_2eadapter",
+   "type": "text",
+   "text": "**[[app.domains.field_service.adapter|field_service.adapter]]**\n하는 일: 서비스 기사 출동 어댑터: 인터페이스·스키마만 (501)\n기능: [[F-00 공통 플랫폼·도메인 확장|F-00 공통 플랫폼·도메인 확]]\n담당: 초기 구현(공통)",
+   "x": 1504,
+   "y": 4078,
+   "width": 300,
+   "height": 248
+  },
+  {
+   "id": "m_n_app_2edomains_2elogistics_2eadapter",
+   "type": "text",
+   "text": "**[[app.domains.logistics.adapter|logistics.adapter]]**\n하는 일: 물류 배차 어댑터: 인터페이스·스키마만 (501)\n기능: [[F-00 공통 플랫폼·도메인 확장|F-00 공통 플랫폼·도메인 확]]\n담당: 초기 구현(공통)",
+   "x": 868,
+   "y": 4344,
+   "width": 300,
+   "height": 248
+  },
+  {
+   "id": "g64",
+   "type": "group",
+   "label": "저장 계층",
+   "x": 0,
+   "y": 4860,
+   "width": 678,
+   "height": 850,
+   "color": "6"
+  },
+  {
+   "id": "m_n_app_2edb_2edatabase",
+   "type": "text",
+   "text": "**[[app.db.database|db.database]]**\n하는 일: SQLAlchemy async 모델(테이블)과 연결. DB가 꺼져 있어도 서버는 동작\n기능: [[F-07 권고 검토·이력|F-07 권고 검토·이력]], [[F-24 최적화·챗봇 이력 DB|F-24 최적화·챗봇 이력 DB]]\n담당: 초기 구현(공통), 오정훈",
+   "x": 30,
+   "y": 4900,
+   "width": 300,
+   "height": 298
+  },
+  {
+   "id": "m_n_app_2edb_2erepository",
+   "type": "text",
+   "text": "**[[app.db.repository|db.repository]]**\n하는 일: 이력 저장·조회 함수 (값은 바인딩으로만, 현재 위치는 저장하지 않음)\n기능: [[F-07 권고 검토·이력|F-07 권고 검토·이력]], [[F-24 최적화·챗봇 이력 DB|F-24 최적화·챗봇 이력 DB]]\n담당: 초기 구현(공통), 오정훈",
+   "x": 348,
+   "y": 4900,
+   "width": 300,
+   "height": 273
+  },
+  {
+   "id": "t_prediction_log",
+   "type": "text",
+   "text": "**[[DB prediction_log|prediction_log]]**\nDB 테이블 · 컬럼 12개",
+   "x": 30,
+   "y": 5216,
+   "width": 300,
+   "height": 98
+  },
+  {
+   "id": "t_advisory_log",
+   "type": "text",
+   "text": "**[[DB advisory_log|advisory_log]]**\nDB 테이블 · 컬럼 22개",
+   "x": 348,
+   "y": 5216,
+   "width": 300,
+   "height": 98
+  },
+  {
+   "id": "t_advisory_batch",
+   "type": "text",
+   "text": "**[[DB advisory_batch|advisory_batch]]**\nDB 테이블 · 컬럼 8개",
+   "x": 30,
+   "y": 5332,
+   "width": 300,
+   "height": 98
+  },
+  {
+   "id": "t_qa_log",
+   "type": "text",
+   "text": "**[[DB qa_log|qa_log]]**\nDB 테이블 · 컬럼 10개",
+   "x": 348,
+   "y": 5332,
+   "width": 300,
+   "height": 98
+  },
+  {
+   "id": "t_chat_log",
+   "type": "text",
+   "text": "**[[DB chat_log|chat_log]]**\nDB 테이블 · 컬럼 13개",
+   "x": 30,
+   "y": 5448,
+   "width": 300,
+   "height": 98
+  },
+  {
+   "id": "t_optimization_run",
+   "type": "text",
+   "text": "**[[DB optimization_run|optimization_run]]**\nDB 테이블 · 컬럼 15개",
+   "x": 348,
+   "y": 5448,
+   "width": 300,
+   "height": 98
+  },
+  {
+   "id": "t_retrain_review",
+   "type": "text",
+   "text": "**[[DB retrain_review|retrain_review]]**\nDB 테이블 · 컬럼 8개",
+   "x": 30,
+   "y": 5564,
+   "width": 300,
+   "height": 98
+  },
+  {
+   "id": "t_chat_feedback",
+   "type": "text",
+   "text": "**[[DB chat_feedback|chat_feedback]]**\nDB 테이블 · 컬럼 5개",
+   "x": 348,
+   "y": 5564,
+   "width": 300,
+   "height": 98
+  },
+  {
+   "id": "g75",
+   "type": "group",
+   "label": "설정",
+   "x": 838,
+   "y": 4860,
+   "width": 360,
+   "height": 311
+  },
+  {
+   "id": "m_n_app_2econfig",
+   "type": "text",
+   "text": "**[[app.config|config]]**\n하는 일: 경로·모델명·임계값 설정 한 곳 (.env로 덮어씀)\n기능: [[F-00 공통 플랫폼·도메인 확장|F-00 공통 플랫폼·도메인 확]]\n담당: 초기 구현(공통)",
+   "x": 868,
+   "y": 4900,
+   "width": 300,
+   "height": 223
+  },
+  {
+   "id": "legend",
+   "type": "text",
+   "x": -420,
+   "y": 0,
+   "width": 360,
+   "height": 260,
+   "text": "### 아키텍처 지도\n위에서 아래로 요청이 내려갑니다.\n화살표 숫자 = 파일 사이 import 수 (화면은 API 호출 수).\n설정은 거의 모든 파일이 써서 화살표를 생략.\n카드 제목을 누르면 파일 노트로 갑니다.\n[[아키텍처 계층별 보기]]"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e0",
+   "fromNode": "g0",
+   "toNode": "g33",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "label": "API 호출 27"
+  },
+  {
+   "id": "e2",
+   "fromNode": "g47",
+   "toNode": "g36",
+   "fromSide": "left",
+   "toSide": "right",
+   "label": "import 10"
+  },
+  {
+   "id": "e3",
+   "fromNode": "g33",
+   "toNode": "g36",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "label": "import 8"
+  },
+  {
+   "id": "e5",
+   "fromNode": "g33",
+   "toNode": "g64",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "label": "import 3"
+  },
+  {
+   "id": "e7",
+   "fromNode": "g47",
+   "toNode": "g64",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "label": "import 2"
+  },
+  {
+   "id": "e9",
+   "fromNode": "g33",
+   "toNode": "g47",
+   "fromSide": "bottom",
+   "toSide": "top",
+   "label": "import 1"
+  }
+ ]
+}

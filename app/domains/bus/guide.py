@@ -33,12 +33,14 @@ import numpy as np
 import pandas as pd
 
 from app.config import (
+    BUS_CAPACITY,
     GUIDE_CANDIDATES,
     GUIDE_CLOCK_MINUTE,
     GUIDE_CROWD_MIN_GAP,
     GUIDE_CROWD_TRADEOFF_MIN,
     GUIDE_DEFAULT_KMH,
     GUIDE_DEFAULT_MIN_PER_STOP,
+    GUIDE_DIRECTION_MIN_M,
     GUIDE_EARLY_HOUR,
     GUIDE_FIRST_BUS_WAIT_MAX_MIN,
     GUIDE_MAX_OPTIONS,
@@ -75,6 +77,27 @@ def distance_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     dy = (lat2 - lat1) * 111_320
     dx = (lng2 - lng1) * 111_320 * math.cos(math.radians((lat1 + lat2) / 2))
     return math.hypot(dx, dy)
+
+
+COMPASS = ("북", "북동", "동", "남동", "남", "남서", "서", "북서")
+
+
+def direction_of(lat1: float, lng1: float, lat2: float, lng2: float) -> str | None:
+    """첫 지점에서 둘째 지점을 보는 방향을 8방위로 ("북동쪽"). 너무 가까우면 None"""
+    dy = (lat2 - lat1) * 111_320
+    dx = (lng2 - lng1) * 111_320 * math.cos(math.radians((lat1 + lat2) / 2))
+    if math.hypot(dx, dy) < GUIDE_DIRECTION_MIN_M:
+        return None
+    return COMPASS[int((math.degrees(math.atan2(dx, dy)) % 360 + 22.5) // 45) % 8] + "쪽"
+
+
+def walk_minutes(meters: float) -> int:
+    """걷는 시간(분). 직선거리 ÷ 걷는 속도를 올림"""
+    return math.ceil(meters / GUIDE_WALK_M_PER_MIN)
+
+
+def _nearest(points: list[dict], to: dict) -> dict:
+    return min(points, key=lambda p: distance_m(p["lat"], p["lng"], to["lat"], to["lng"]))
 
 
 def _key(name: str) -> str:
@@ -513,8 +536,11 @@ class BusGuide:
             "direction": board.get("direction"),
             "stops": stops,
             "walk_m": round(walk_m),
-            "walk_min": math.ceil(walk_m / GUIDE_WALK_M_PER_MIN) + math.ceil(exit_walk_m / GUIDE_WALK_M_PER_MIN),
+            "walk_min": walk_minutes(walk_m) + walk_minutes(exit_walk_m),
+            "board_walk_min": walk_minutes(walk_m),          # 타러 가는 걷기만 (walk_min은 타러 + 내려서)
             "exit_walk_m": round(exit_walk_m),
+            "exit_walk_min": walk_minutes(exit_walk_m),
+            "walk_dir": None, "exit_walk_dir": None,         # 걷는 방향은 _walk_directions가 채움
             "interval_min": round(interval, 1),
             "wait_min": round(wait_first if wait_first is not None else interval / 2, 1),
             "first_bus_at": _clock_of(clock_minute) if wait_first is not None else None,
@@ -532,11 +558,50 @@ class BusGuide:
         clock = hour * 60 + GUIDE_CLOCK_MINUTE
         detail = []
         for leg in legs:
-            clock += math.ceil(float(leg["board"].get("walk_m", 0)) / GUIDE_WALK_M_PER_MIN)
+            clock += walk_minutes(float(leg["board"].get("walk_m", 0)))
             d = self._leg(leg, date, clock)
             detail.append(d)
             clock += d["wait_min"] + d["ride_min"]
         return detail
+
+    @staticmethod
+    def _walk_directions(detail: list[dict], starts: list[dict], dests: list[dict]) -> None:
+        """구간마다 걷는 방향을 채움: 첫 구간은 출발 지점 → 탈 정류장, 갈아탈 때는 내린 정류장 → 탈 정류장,
+        마지막 구간은 내린 정류장 → 도착지. 걷지 않는 구간과 방향을 말하기엔 너무 가까운 곳은 None"""
+        for i, leg in enumerate(detail):
+            if leg["walk_m"]:
+                start = detail[i - 1]["alight"] if i else _nearest(starts, leg["board"])
+                leg["walk_dir"] = direction_of(start["lat"], start["lng"], leg["board"]["lat"], leg["board"]["lng"])
+        last = detail[-1]
+        if last["exit_walk_m"]:
+            end = _nearest(dests, last["alight"])
+            last["exit_walk_dir"] = direction_of(last["alight"]["lat"], last["alight"]["lng"], end["lat"], end["lng"])
+
+    def basis(self) -> list[dict]:
+        """안내에 나오는 값마다 어떻게 계산했고 어디서 온 자료인지 (화면이 '출처·계산 기준'으로 따로 보여 줌)"""
+        network = "공공데이터포털 「서울특별시 버스노선정보조회」 (scripts/fetch_network_stops.py로 받은 정류장·시간표)"
+        rows = [
+            {"item": "걷는 거리·시간",
+             "how": f"두 지점 사이의 직선거리를 분당 {GUIDE_WALK_M_PER_MIN}m로 나눠 올림. 실제 보행로·횡단보도·계단은 반영하지 않아 더 걸릴 수 있음",
+             "source": "정류장 좌표 (" + (network if self.whole_network else "이 서비스의 노선 정류장 좌표") + ")"},
+            {"item": "기다리는 시간",
+             "how": "배차간격의 절반. 첫차가 아직 오지 않은 정류장은 첫차가 닿을 때까지의 시간",
+             "source": "예측하는 노선은 그 시간대 운행횟수(서울시 버스 운행 자료), 그 밖의 노선은 노선 기본정보의 평일 배차간격"},
+            {"item": "버스 타는 시간",
+             "how": (f"정류장별 공식 시간표의 구간 소요 시간. 출퇴근 시간({', '.join(map(str, GUIDE_PEAK_HOURS))}시)은 "
+                     f"{GUIDE_PEAK_FACTOR}배(가정값). 시간표가 없는 구간은 거리 ÷ 평균 속도. 실시간 교통 상황은 반영하지 않음")
+                    if self.whole_network else "한 바퀴 운행시간을 탄 정류장 수 비율로 나눈 어림값",
+             "source": network if self.whole_network else "노선 기본정보의 운행시간"},
+            {"item": "혼잡도",
+             "how": (f"예측한 승객 수(XGBoost)로 구한 구간별 버스 안 인원을 운행횟수와 정원({BUS_CAPACITY}명)으로 나눈 값 중 "
+                     f"탈 구간에서 가장 높은 값. {', '.join(self.routes)}번만 예측하고 나머지 노선은 '예측 없음'으로 표시"),
+             "source": "서울시 버스 승하차 자료로 학습한 이 서비스의 예측 모델"},
+            {"item": "추천 경로",
+             "how": (f"가장 빠른 경로. 다만 혼잡도가 {GUIDE_CROWD_MIN_GAP} 이상 낮은 경로가 "
+                     f"{GUIDE_CROWD_TRADEOFF_MIN}분 이하로만 더 걸리면 그 경로를 추천"),
+             "source": "위 소요 시간과 혼잡도로 계산 (LLM을 쓰지 않음)"},
+        ]
+        return rows
 
     CROWD_TIMING = ("혼잡도는 탈 정류장에 그 시각에 오는 버스가 기점을 떠난 시간대의 예측값이고, "
                     "갈아탄 뒤 구간은 앞 구간의 걷기·대기·탑승 시간만큼 지난 시각으로 계산했습니다.")
@@ -571,20 +636,29 @@ class BusGuide:
 
         options = []
         # 정류장 수가 적은 후보부터 계산. 그 시간대에 안 다니는 노선(심야버스 등)은 빼고, 쓸 수 있는 후보가 찰 때까지 더 봄
-        for legs in ([] if walk_only else self._candidates(origins, dests)[:GUIDE_CANDIDATES * GUIDE_SCAN_FACTOR]):
+        # 현재 위치가 도착지 바로 옆이면 걸어갈 거리만 알림. 정류장 이름으로 출발했으면 버스 경로도 함께 찾음:
+        # 걸을 거리는 직선거리라 다리·고가처럼 걸어서 건널 수 없는 길일 수 있음 (이슈 #22)
+        skip_bus = walk_only is not None and not origin_place
+        for legs in ([] if skip_bus else self._candidates(origins, dests)[:GUIDE_CANDIDATES * GUIDE_SCAN_FACTOR]):
             if len(options) >= GUIDE_CANDIDATES:
                 break
             try:
                 detail = self._legs(legs, date, hour)
             except GuideError:
                 continue
+            # 정류장이 걸어갈 거리 밖(far)이면 첫 구간의 walk_m이 0이라 방향이 붙지 않음 (출발지 안내 origin.walk_dir에서만 말함)
+            self._walk_directions(detail, origin_place or [{"lat": lat, "lng": lng}], named_dests)
             levels = [l["congestion"] for l in detail if l["congestion"] is not None]
             worst = max(levels) if levels else None
+            total = round(sum(l["walk_min"] + l["wait_min"] + l["ride_min"] for l in detail))
+            walk_total, ride_total = sum(l["walk_min"] for l in detail), sum(l["ride_min"] for l in detail)
             options.append({
                 "kind": "direct" if len(detail) == 1 else "transfer",
                 "routes": [l["route"] for l in detail],
                 "legs": detail,
-                "total_min": round(sum(l["walk_min"] + l["wait_min"] + l["ride_min"] for l in detail)),
+                "total_min": total,
+                # 소요 시간의 내역 (셋을 더하면 total_min). 기다림은 반올림한 나머지라 구간별 wait_min 합과 1분 안에서 다를 수 있음
+                "walk_min": walk_total, "ride_min": ride_total, "wait_min": total - walk_total - ride_total,
                 "max_congestion": worst,
                 "level": congestion_level(worst) if worst is not None else None,
                 "fastest": False, "least_crowded": False, "recommended": False,
@@ -608,7 +682,13 @@ class BusGuide:
         # 경로가 있는(또는 걸어갈 수 있는) 첫 번째 곳으로 안내. 어디에도 경로가 없으면 가장 가까운 곳 기준으로 답함
         here = [{"lat": lat, "lng": lng}]
         origin_places, dest_places = (self.places(named) if origin else [here]), self.places(named_dests)
-        pairs = sorted(((o, d) for o in origin_places for d in dest_places), key=lambda pair: self.gap_m(*pair))
+        # 출발 정류장 이름이 여러 곳인데 현재 위치를 알면, 사용자와 가까운 곳을 먼저 봄 (도착지 기준 추정보다 확실함, 이슈 #22)
+        by_location = bool(origin) and lat is not None and lng is not None and len(origin_places) > 1
+        if by_location:
+            pairs = sorted(((o, d) for o in origin_places for d in dest_places),
+                           key=lambda pair: (round(self.gap_m(here, pair[0])), self.gap_m(*pair)))
+        else:
+            pairs = sorted(((o, d) for o in origin_places for d in dest_places), key=lambda pair: self.gap_m(*pair))
         plan = None
         for origin_place, dest_place in pairs[:GUIDE_PLACE_TRIES]:
             tried = self._plan(date, hour, origin_place if origin else None, dest_place, lat, lng)
@@ -626,9 +706,16 @@ class BusGuide:
         result = {
             "date": f"{day['date']:%Y-%m-%d}", "hour": hour, "is_forecast": day["is_future"],
             "origin": {"label": origin_label, "stop": origin_name, "lat": first_origin["lat"], "lng": first_origin["lng"],
-                       "walk_m": origin_walk_m, "far": far, "ambiguous": len(origin_places) > 1},
+                       "walk_m": origin_walk_m, "far": far, "ambiguous": len(origin_places) > 1,
+                       # 같은 이름이 여러 곳일 때 무엇을 기준으로 골랐는지: location(현재 위치) / other_end(도착지에서 가까운 곳)
+                       "picked_by": ("location" if by_location else "other_end") if len(origin_places) > 1 else None,
+                       # 현재 위치에서 가장 가까운 정류장까지 걷는 시간·방향 (정류장 이름으로 출발하면 0분·None)
+                       "walk_min": walk_minutes(origin_walk_m),
+                       "walk_dir": (direction_of(lat, lng, first_origin["lat"], first_origin["lng"])
+                                    if not origin and origin_walk_m else None)},
             "destination": {"stop": dest_name, "lat": near_dest["lat"], "lng": near_dest["lng"], "ambiguous": len(dest_places) > 1},
             "options": options, "recommendation": None, "walk_only": walk_only, "assumption": self.assumption(),
+            "basis": self.basis(),
         }
         if not options:
             return result
