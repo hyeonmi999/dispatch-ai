@@ -250,6 +250,19 @@ def test_unknown_departures_fall_back_to_general_note(client, table_case, monkey
     assert run["filled_hours"] is None and "실측 없는 시각은 노선 기본값)" in answer
 
 
+def test_unexpected_error_is_not_hidden(client, table_case, monkeypatch):
+    """그날 계획을 못 읽는 경우(ValueError)만 '모름'으로 보고, 다른 오류는 숨기지 않음 (PR #66 리뷰 LOW 2)"""
+    adapter, route, *_ = table_case
+
+    def broken(*args, **kwargs):
+        raise KeyError("버그")
+
+    monkeypatch.setattr(adapter.advisor, "analyze_day", broken)
+
+    with pytest.raises(KeyError):
+        client.get(f"/api/bus/routes/{route}/info")
+
+
 def test_day_without_departures_gives_no_hourly_runtime(client, table_case, monkeypatch):
     """그날 계획에 이 노선 출발이 하나도 없으면(원천 집계 누락일 등) 그 값을 쓰는 계획이 없어 null (2026-12-04 리뷰)"""
     adapter, route, *_ = table_case
