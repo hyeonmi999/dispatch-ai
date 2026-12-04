@@ -107,6 +107,7 @@ PREDICT_WORDS = ("몇 명", "몇명", "승객", "승차", "붐", "혼잡", "예�
 DRIFT_WORDS = ("재학습", "모델 점검", "모델점검", "예측 오차", "예측오차", "오차 점검", "빗나", "모델 성능", "모델이 잘 맞", "예측이 잘 맞", "예측이 맞")
 DRIFT_VERDICT = {"ok": "정상", "retrain": "재학습 권고", "insufficient": "판정 보류"}
 DRIFT_MARK = {"ok": "✅", "retrain": "⚠️", "insufficient": "⏸️"}
+DRIFT_REVIEW = {"approved": "승인", "held": "보류", "rejected": "반려"}    # 재학습 권고에 대한 담당자 결정 (retrain_review.status)
 DOMAIN_WORDS = ("버스", "노선", "배차", "운행", "정류", "운수", "요금", "기사", "차량", "증차", "감차", "승객", "혼잡")
 
 # 기능마다 꼭 있어야 하는 값
@@ -918,8 +919,24 @@ def _route_info(adapter: DomainAdapter, slots: dict, today: dt.date | None = Non
     return args, "\n".join(lines), [], facts
 
 
-def _drift(adapter: DomainAdapter, **_) -> tuple[dict, str, list[dict], dict]:
-    """예측 오차 점검 결과를 문장으로. 판정은 점검 기능이 한 것을 그대로 읽고, 승인·반려는 하지 않음 (결정은 화면에서 사람이)"""
+def _drift_review(drift_reviews, check_id: str) -> dict | None | bool:
+    """가장 최근 점검의 담당자 결정. 결정이 있으면 dict, 아직 없으면 False, 모르면 None (함수 없음·DB 꺼짐·읽기 실패)"""
+    if drift_reviews is None:
+        return None
+    try:
+        reviews = drift_reviews([check_id])
+    except Exception as error:      # 결정은 덧붙이는 정보라 못 읽어도 점검 결과는 답함
+        logger.warning("재학습 결정 조회 실패: %s", error)
+        return None
+    if reviews is None:
+        return None
+    return reviews.get(check_id) or False
+
+
+def _drift(adapter: DomainAdapter, drift_reviews=None, **_) -> tuple[dict, str, list[dict], dict]:
+    """예측 오차 점검 결과를 문장으로. 판정은 점검 기능이 한 것을 그대로 읽고, 승인·반려는 하지 않음 (결정은 화면에서 사람이).
+    drift_reviews: 점검 id 목록 → {id: 결정}을 주는 함수 (서버가 DB를 읽어 넘김, DB가 꺼져 있으면 None을 줌).
+    있으면 가장 최근 점검의 결정(승인·보류·반려)을 읽어 답에 넣음 (PR #50 리뷰 M3)"""
     args = {"limit": CHAT_DRIFT_WEEKS}
     result = adapter.drift(dict(args))
     items = result["items"]
@@ -952,6 +969,15 @@ def _drift(adapter: DomainAdapter, **_) -> tuple[dict, str, list[dict], dict]:
         parts = [f"{DRIFT_VERDICT[v]} {n}번" for v, n in counts.items() if n]
         lines.append(f"🗓️ 최근 점검 {len(items)}번: {' · '.join(parts)}")
     lines.append(f"ℹ️ {latest['caution']}")
+    review = _drift_review(drift_reviews, latest["id"])
+    if review:
+        facts["review"] = review          # 결정 시각·사유 속 숫자도 근거로 (숫자 검증)
+        who = " · ".join(x for x in (review.get("reviewer"), (review.get("reviewed_at") or "")[:16]) if x)
+        line = f"🧑‍💼 이 점검에 대한 담당자 결정: {DRIFT_REVIEW.get(review['status'], review['status'])}" + (f" ({who})" if who else "")
+        note = " ".join((review.get("note") or "").split())     # 여러 줄로 쓴 사유도 답의 한 줄로
+        lines.append(line + (f" — 사유: {note}" if note else ""))
+    elif review is False and verdict == "retrain":
+        lines.append("⏳ 아직 담당자 결정이 없습니다.")
     lines.append("📝 재학습할지는 담당자가 '분석' 화면의 모델 점검 패널에서 승인·보류·반려로 정합니다. 챗봇은 결정하지 않습니다.")
     return args, "\n".join(lines), [], facts
 
@@ -1045,9 +1071,9 @@ def _clarify(intent: str, slots: dict, routes: list[str]) -> str | None:
 def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         llm: str = "qwen", embedding: str = "bge", use_llm: bool = False,
         location: dict | None = None, now: dt.datetime | None = None, role: str = "citizen",
-        llm_router: bool = False) -> dict:
+        llm_router: bool = False, drift_reviews=None) -> dict:
     """location: 화면에서 보낸 현재 위치 {"lat", "lng"} (길안내에 사용). now: 테스트에서 '지금'을 고정할 때.
-    role: 문서 열람 역할 (규정 검색에 전달)"""
+    role: 문서 열람 역할 (규정 검색에 전달). drift_reviews: 재학습 결정을 읽는 함수 (`_drift` 참고, 없으면 결정은 말하지 않음)"""
     t0 = time.time()
     now = now or dt.datetime.now()
     today = now.date()
@@ -1156,7 +1182,8 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         return done("clarify", question)
     try:
         args, answer, sources, facts = HANDLERS[intent](
-            adapter, slots=slots, message=message, llm=llm, embedding=embedding, use_llm=use_llm, role=role, today=today)
+            adapter, slots=slots, message=message, llm=llm, embedding=embedding, use_llm=use_llm, role=role, today=today,
+            drift_reviews=drift_reviews)
     except (HTTPException, InvalidRequest, ValidationError) as error:
         # 없는 노선·범위를 벗어난 날짜 등: 기능이 알려 준 이유를 그대로 답함
         keys = REQUIRED.get(intent) or ("origin", "destination", "lat", "lng", "date", "hour")
