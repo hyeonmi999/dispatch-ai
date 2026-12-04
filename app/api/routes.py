@@ -13,10 +13,11 @@
 #   GET  /api/advisories/batches       권고 이력 (시간대별 전체 노선 묶음)
 #   POST /api/advisories/{id}/review   담당자 검토 결과 기록
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 
+from app.config import LIST_LIMIT_MAX
 from app.core import agent
 from app.core.domain import DomainAdapter, DomainNotImplemented
 from app.core.history import past_reviews_for
@@ -111,8 +112,9 @@ async def ask(domain: str, req: AskRequest):
 @router.post("/{domain}/advise", tags=["공통"], summary="배차 권고 (needs_review)")
 async def advise(domain: str, payload: dict = Body(..., examples=[{"route": "143", "date": "2026-10-14", "hour": 8, "llm": "qwen", "embedding": "bge", "use_llm": True}])):
     adapter = get_domain(domain)
-    options = LLMOptions(**{k: payload.pop(k) for k in ("llm", "embedding", "use_llm") if k in payload})
     try:
+        # llm·embedding 값이 틀리면 500이 아니라 다른 입력 오류와 같이 422
+        options = LLMOptions(**{k: payload.pop(k) for k in ("llm", "embedding", "use_llm") if k in payload})
         result = await run_in_threadpool(adapter.advise, payload, options.llm, options.embedding, options.use_llm)
     except ValidationError as e:
         raise validation_error(e)
@@ -144,12 +146,12 @@ async def chat(domain: str, req: ChatRequest):
 # ==================================================
 
 @router.get("/advisories", tags=["이력"])
-async def advisories(domain: str | None = None, limit: int = 20):
+async def advisories(domain: str | None = None, limit: int = Query(20, ge=1, le=LIST_LIMIT_MAX)):
     return {"db": db.state, "items": await repo.list_advisories(domain, limit)}
 
 
 @router.get("/advisories/batches", tags=["이력"], summary="권고 이력 (시간대별 전체 노선 권고 묶음)")
-async def advisory_batches(domain: str | None = None, limit: int = 20):
+async def advisory_batches(domain: str | None = None, limit: int = Query(20, ge=1, le=LIST_LIMIT_MAX)):
     return {"db": db.state, "items": await repo.list_batches(domain, limit)}
 
 
@@ -177,7 +179,10 @@ async def advisory_detail(advisory_id: int):
 async def review(advisory_id: int, req: ReviewRequest):
     if not db.state["available"]:
         raise HTTPException(503, f"DB에 연결되지 않아 검토 결과를 저장할 수 없습니다: {db.state['error']}")
-    ok = await repo.review_advisory(advisory_id, req.status, req.reviewer, req.note)
-    if not ok:
+    saved = await repo.review_advisory(advisory_id, req.status, req.reviewer, req.note)
+    if saved is None:
         raise HTTPException(404, f"권고 이력을 찾을 수 없습니다: {advisory_id}")
+    if not saved["saved"]:
+        # 검토는 한 번만 (이전 결정·사유를 덮어쓰지 않음). 결정을 바꾸려면 권고를 다시 만들어 검토
+        raise HTTPException(409, f"이미 {saved['label']}한 권고입니다: {advisory_id}. 결정을 바꾸려면 권고를 다시 받아 검토하세요")
     return {"id": advisory_id, "review_status": req.status}

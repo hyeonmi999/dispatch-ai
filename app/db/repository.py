@@ -6,9 +6,10 @@
 import datetime as dt
 import logging
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.config import LIST_LIMIT_MAX
+from app.core.schemas import REVIEW_LABELS
 from app.db import database as db
 from app.db.database import AdvisoryBatch, AdvisoryLog, ChatLog, OptimizationRun, PredictionLog, QALog, RetrainReview
 
@@ -89,7 +90,7 @@ async def list_batches(domain: str | None, limit: int = 20) -> list[dict]:
     if not db.state["available"]:
         return []
     async with db.SessionLocal() as session:
-        q = select(AdvisoryBatch).order_by(AdvisoryBatch.id.desc()).limit(limit)
+        q = select(AdvisoryBatch).order_by(AdvisoryBatch.id.desc()).limit(min(max(limit, 1), LIST_LIMIT_MAX))
         if domain:
             q = q.where(AdvisoryBatch.domain == domain)
         rows = (await session.execute(q)).scalars().all()
@@ -227,7 +228,7 @@ async def list_advisories(domain: str | None, limit: int = 20) -> list[dict]:
     if not db.state["available"]:
         return []
     async with db.SessionLocal() as session:
-        q = select(AdvisoryLog).order_by(AdvisoryLog.id.desc()).limit(limit)
+        q = select(AdvisoryLog).order_by(AdvisoryLog.id.desc()).limit(min(max(limit, 1), LIST_LIMIT_MAX))
         if domain:
             q = q.where(AdvisoryLog.domain == domain)
         rows = (await session.execute(q)).scalars().all()
@@ -290,17 +291,28 @@ async def get_advisory(advisory_id: int) -> dict | None:
     return payload
 
 
-async def review_advisory(advisory_id: int, status: str, reviewer: str, note: str) -> bool:
+async def review_advisory(advisory_id: int, status: str, reviewer: str, note: str) -> dict | None:
+    """검토 결과를 한 번만 남김. 없는 권고면 None, 이미 검토한 권고면 {"saved": False, "review_status": 기존 값, "label": 승인·보류·반려}
+
+    검토는 권고 한 건에 한 번입니다 (화면도 검토 뒤 버튼을 숨김). 결정을 바꾸려면 권고를 다시 만들어 검토합니다.
+    전에는 이 규칙이 화면에만 있어 API로 다시 보내면 이전 결정·사유가 기록 없이 덮어써졌음 (2026-12-04 점검 8번).
+    '아직 검토 전'일 때만 바꾸는 조건을 UPDATE 한 문장에 넣어, 두 사람이 동시에 눌러도 먼저 저장된 하나만 남음.
+    """
     if not db.state["available"]:
-        return False
+        return None
     async with db.SessionLocal() as session:
-        row = await session.get(AdvisoryLog, advisory_id)
-        if row is None:
-            return False
-        row.review_status, row.reviewer, row.reviewer_note = status, reviewer, note
-        row.reviewed_at = dt.datetime.now()
+        result = await session.execute(
+            update(AdvisoryLog)
+            .where(AdvisoryLog.id == advisory_id, AdvisoryLog.review_status == "pending")
+            .values(review_status=status, reviewer=reviewer, reviewer_note=note, reviewed_at=dt.datetime.now()))
         await session.commit()
-        return True
+        if result.rowcount:
+            return {"saved": True, "review_status": status}
+        current = (await session.execute(
+            select(AdvisoryLog.review_status).where(AdvisoryLog.id == advisory_id))).scalar_one_or_none()
+    if current is None:
+        return None
+    return {"saved": False, "review_status": current, "label": REVIEW_LABELS.get(current, current)}
 
 
 # ==================================================

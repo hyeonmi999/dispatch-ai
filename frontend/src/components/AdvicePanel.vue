@@ -32,6 +32,7 @@ const props = defineProps({
   llm: { type: String, default: 'qwen' },
   embedding: { type: String, default: 'bge' },
   dbAvailable: { type: Boolean, default: false },
+  refresh: { type: Number, default: 0 },
 })
 const emit = defineEmits(['select-route', 'changed'])
 const message = useMessage()
@@ -64,6 +65,20 @@ async function run() {
 }
 
 watch(() => [props.date, props.hour], () => (batch.value = null))
+
+// 권고 이력 패널에서 같은 묶음을 검토하면 여기 카드도 검토 상태를 따라감 (점검 2026-12-04)
+watch(() => props.refresh, async () => {
+  const id = batch.value?.batch_id
+  if (id == null || !props.dbAvailable) return
+  try {
+    const fresh = await api.advisoryBatch(id)
+    if (batch.value?.batch_id !== id) return
+    const status = Object.fromEntries(fresh.items.map((x) => [x.advisory_id, x.review_status]))
+    for (const a of batch.value.items) if (a.advisory_id in status) a.review_status = status[a.advisory_id]
+  } catch {
+    /* 못 받으면 지금 표시 유지 */
+  }
+})
 </script>
 
 <style scoped>

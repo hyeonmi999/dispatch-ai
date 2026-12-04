@@ -254,7 +254,7 @@ class BusOptimizePlanItem(BaseModel):
     change: int = Field(..., description="권고 − 현행")
     action: str = Field(..., description="increase(증차) / decrease(감차) / keep(유지)")
     interval: float = Field(..., description="권고 배차간격(분) = 60 ÷ 권고 운행횟수")
-    buses_needed: int = Field(..., description="권고대로 운행할 때 이 시간대에 도로 위에 있는 버스 수")
+    buses_needed: int = Field(..., description="권고대로 운행할 때 이 시각 출발 버스가 도로에 있는 동안(정시 ~ 정시 + 한 바퀴) 도로 위 버스가 가장 많은 순간의 대수. 시뮬레이션 fleet.buses_needed와 같은 계산 (다른 시간대도 바꿨으면 그 변경까지 반영)")
     fleet: int = Field(..., description="인가대수")
     fleet_estimated: bool = Field(..., description="True면 인가대수가 원본에 없어 따로 채운 값")
     fleet_margin: int = Field(0, description="최적화가 인가대수에서 남긴 여유 대수 (BUS_OPT_FLEET_MARGIN). 한도 = fleet − fleet_margin (현행이 더 쓰면 현행)")

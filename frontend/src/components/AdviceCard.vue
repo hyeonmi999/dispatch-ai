@@ -72,7 +72,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 import { api, errorMessage, fmtCongestion } from '../api'
 import SourceList from './SourceList.vue'
@@ -85,7 +85,10 @@ const emit = defineEmits(['reviewed'])
 const message = useMessage()
 const a = computed(() => props.advice)
 // 저장된 권고를 다시 열면 기존 검토 결과를 그대로 표시
-const reviewed = ref(props.advice.review_status && props.advice.review_status !== 'pending' ? props.advice.review_status : null)
+const savedStatus = () => (props.advice.review_status && props.advice.review_status !== 'pending' ? props.advice.review_status : null)
+const reviewed = ref(savedStatus())
+// 권고 이력이 묶음을 다시 받아 오면(다른 곳에서 검토됨) 카드의 검토 상태도 따라감
+watch(() => props.advice.review_status, () => { reviewed.value = savedStatus() })
 const canReview = computed(() => props.dbAvailable && a.value.advisory_id != null)
 const STATUS = { approved: '승인', held: '보류', rejected: '반려' }
 const ACTIONS = { increase: '증차', increase_limited: '증차(한계)', decrease: '감차', keep: '유지' }
@@ -106,6 +109,14 @@ async function review(status) {
     message.success(`권고 #${a.value.advisory_id} ${STATUS[status]} 처리됨`)
     emit('reviewed', status)
   } catch (e) {
+    if (e?.response?.status === 409) {
+      // 다른 화면·탭에서 먼저 검토됨: 저장된 결정을 받아 카드에 보여 주고, 이력 패널도 다시 받게 알림
+      message.warning(errorMessage(e))
+      const saved = await api.advisory(a.value.advisory_id).catch(() => null)
+      if (saved?.review_status && saved.review_status !== 'pending') reviewed.value = saved.review_status
+      emit('reviewed', reviewed.value)
+      return
+    }
     message.error(errorMessage(e))
   }
 }

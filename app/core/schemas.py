@@ -32,6 +32,9 @@ class AskRequest(LLMOptions):
     top_k: int = Field(RAG_TOP_K, ge=1, le=10)
 
 
+REVIEW_LABELS = {"approved": "승인", "held": "보류", "rejected": "반려"}
+
+
 class ReviewRequest(BaseModel):
     status: Literal["approved", "held", "rejected"] = Field(..., description="담당자 검토 결과")
     reviewer: str = Field("", max_length=50)

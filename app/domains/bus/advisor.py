@@ -62,6 +62,12 @@ def congestion_level(c: float) -> str:
     return CONGESTION_LEVELS[-1][1]
 
 
+def fmt_congestion(c: float) -> str:
+    """혼잡도 글자: 화면(fmtCongestion)·챗봇과 같게 소수 둘째 자리에서 버림.
+    반올림하면 0.995가 "1.00 (혼잡)"이 되어 화면의 0.99, 범례의 '매우혼잡 1.00~'과 어긋남"""
+    return f"{math.floor(c * 100 + 1e-9) / 100:.2f}"
+
+
 def departures(frame: pd.DataFrame) -> pd.Series:
     """시간별 기점 출발 횟수: 정류장 순서가 가장 앞인 몇 곳의 운행횟수 중앙값 (한 곳만 보면 집계 누락에 흔들림)"""
     first = sorted(frame["stop_seq"].unique())[:BUS_DEPARTURE_STOPS]
@@ -230,6 +236,13 @@ class BusAdvisor(Advisor):
             "max_interval": float(info.get("max_interval") or 20),
         }
 
+    def runtime_by_hour(self, route: str, date) -> list[dict]:
+        """0~23시 출발 버스의 한 바퀴 운행시간과 출처 (화면 '배차 현황'용). 시뮬레이션·최적화·권고와 같은 표·같은 기준"""
+        day = self.analyze_day(route, date)
+        info = self.ds.route_info_for(route, day["daytype"])
+        state = {"info": info, "run_profile": self.ds.run_profile(route, day["daytype"], day["date"], info.get("run_minutes"))}
+        return [runtime_source(state, h) for h in range(HOURS_PER_DAY)]
+
     def analyze_hour(self, route: str, date, hour: int) -> dict:
         state = self.hour_state(route, date, hour)
         day, hrow, top, info = state["day"], state["hourly"], state["top"], state["info"]
@@ -301,7 +314,7 @@ class BusAdvisor(Advisor):
             + (f"{hrow['baseline']:.0f}명" if pd.notna(hrow["baseline"]) else "-")
             + (f", 실제 {hrow['actual']:.0f}명)" if pd.notna(hrow["actual"]) else ")"),
             f"최대 혼잡 구간 {peak_segment['from_name']} → {peak_segment['to_name']}: "
-            f"버스 1대당 약 {top['per_bus']:.0f}명 / 정원 {BUS_CAPACITY}명 → 혼잡도 {c_max:.2f} ({level})",
+            f"버스 1대당 약 {top['per_bus']:.0f}명 / 정원 {BUS_CAPACITY}명 → 혼잡도 {fmt_congestion(c_max)} ({level})",
             f"현재 기점 출발 {cur_trips:.0f}회/시간 (약 {cur_interval:.1f}분 간격), 노선 기준 배차 {min_iv:.0f}~{max_iv:.0f}분",
             f"목표 혼잡도 {CONGESTION_TARGET} 기준 필요 운행 {needed}회/시간",
         ]
@@ -418,11 +431,13 @@ class BusAdvisor(Advisor):
     # ==================================================
 
     def overview(self, routes: list[str], date, hour: int) -> dict:
-        out = []
+        """노선 하나만 결측이면 그 노선만 빼고, 모든 노선이 없으면(예측 범위 밖 등) 다른 API처럼 ValueError → 422"""
+        out, errors = [], []
         for route in routes:
             try:
                 day = self.analyze_day(route, date)
-            except ValueError:
+            except ValueError as e:
+                errors.append(str(e))
                 continue
             seg = day["segments"][day["segments"]["hour"] == hour]
             names = self.stop_names(route)
@@ -446,4 +461,6 @@ class BusAdvisor(Advisor):
                 "segments": segments,
                 "hotspots": sorted(hotspots, key=lambda h: -h["congestion"])[:5],
             })
+        if routes and not out:
+            raise ValueError(f"{pd.Timestamp(date):%Y-%m-%d}은 모든 노선의 데이터가 없습니다: {errors[0]}")
         return {"hour": hour, "routes": out}

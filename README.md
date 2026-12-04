@@ -463,7 +463,7 @@ python scripts/backtest.py                   # 배차 방식 성능 비교도 �
 | GET | `/api/advisories/batches/{id}` | 묶음 1건의 노선별 저장된 권고 (현재 검토 상태 반영) |
 | GET | `/api/advisories` | 개별 권고 이력 (MariaDB) |
 | GET | `/api/advisories/{id}` | 저장된 권고 1건 (생성 당시 응답 전체 + 검토 상태) |
-| POST | `/api/advisories/{id}/review` | 담당자 검토 `{"status":"approved|held|rejected"}` |
+| POST | `/api/advisories/{id}/review` | 담당자 검토 `{"status":"approved|held|rejected"}`. 한 건에 한 번 (다시 보내면 409) |
 | GET | `/api/bus/meta`, `/api/bus/overview`, `/api/bus/routes/{route}/geometry·timeseries·stops` | 지도·차트용 |
 
 `logistics`, `field_service`의 predict/advise(문서가 없을 때 ask 포함)는 `501 {"status":"not_implemented"}`를 반환합니다.
