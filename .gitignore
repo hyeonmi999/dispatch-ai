@@ -40,3 +40,6 @@ data/docs/
 
 # 이전 버전의 문서 운영 목록
 /docs/*/documents.json
+
+# 프로젝트 지도(docs/map)를 Obsidian으로 열면 생기는 개인 설정
+docs/map/.obsidian/
