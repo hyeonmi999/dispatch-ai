@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.config import LIST_LIMIT_MAX
 from app.db import database as db
-from app.db.database import AdvisoryBatch, AdvisoryLog, ChatLog, OptimizationRun, PredictionLog, QALog, RetrainReview
+from app.db.database import AdvisoryBatch, AdvisoryLog, ChatFeedback, ChatLog, OptimizationRun, PredictionLog, QALog, RetrainReview
 
 
 async def _add(row):
@@ -163,6 +163,41 @@ async def save_chat(domain: str, question: str, result: dict) -> int | None:
         llm_rejected=bool(result.get("llm_rejected")),
         elapsed_sec=result.get("elapsed_sec"),
     ))
+
+
+async def save_chat_feedback(domain: str, chat_id: int, helpful: bool) -> dict | None:
+    """챗봇 답변의 평가를 남김 (같은 답변이면 고침). 그 대화가 없으면 {"missing": True}, DB가 꺼져 있으면 None"""
+    if not db.state["available"]:
+        return None
+    async with db.SessionLocal() as session:
+        chat = await session.get(ChatLog, chat_id)
+        if chat is None or chat.domain != domain:
+            return {"missing": True}
+        row = (await session.execute(select(ChatFeedback).where(ChatFeedback.chat_id == chat_id))).scalars().first()
+        if row is None:
+            row = ChatFeedback(domain=domain, chat_id=chat_id)
+            session.add(row)
+        row.helpful = helpful
+        row.updated_at = dt.datetime.now()
+        await session.commit()
+        return {"chat_id": chat_id, "helpful": row.helpful, "updated_at": f"{row.updated_at:%Y-%m-%d %H:%M:%S}"}
+
+
+async def list_chat_feedback(domain: str, helpful: bool | None = None, limit: int = 20) -> list[dict]:
+    """평가가 달린 대화 (최근 평가부터). helpful=False면 '아니에요'가 눌린 것만 — 다음 문제집의 후보"""
+    if not db.state["available"]:
+        return []
+    async with db.SessionLocal() as session:
+        query = (select(ChatFeedback, ChatLog).join(ChatLog, ChatLog.id == ChatFeedback.chat_id)
+                 .where(ChatFeedback.domain == domain).order_by(ChatFeedback.updated_at.desc())
+                 .limit(max(1, min(limit, LIST_LIMIT_MAX))))
+        if helpful is not None:
+            query = query.where(ChatFeedback.helpful == helpful)
+        rows = (await session.execute(query)).all()
+        return [{"chat_id": chat.id, "helpful": feedback.helpful, "updated_at": f"{feedback.updated_at:%Y-%m-%d %H:%M:%S}",
+                 "question": chat.question, "answer": chat.answer, "intent": chat.intent,
+                 "tools": [t.get("name") for t in chat.tools or []], "numbers_verified": chat.numbers_verified}
+                for feedback, chat in rows]
 
 
 def same_optimization_run(last: dict, result: dict, hours: list[int]) -> bool:

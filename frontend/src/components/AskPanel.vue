@@ -4,7 +4,7 @@
       v-model:value="question"
       type="textarea"
       :autosize="{ minRows: 2, maxRows: 4 }"
-      placeholder="예) 혼잡 시간대에 운행횟수를 늘리려면 어떤 절차가 필요한가요?"
+      placeholder="예) 시내버스 운행횟수를 늘리는 사업계획 변경은 신고인가요, 인가인가요?"
       @keydown.enter.exact.prevent="send"
     />
     <div class="examples">

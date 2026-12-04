@@ -23,6 +23,22 @@ def sample_model():
     yield
 
 
+@pytest.fixture
+def note_on(monkeypatch):
+    """한 줄 덧붙이기는 기본으로 꺼져 있어(이슈 #63) 이 기능을 보는 테스트에서만 켬"""
+    monkeypatch.setattr(agent, "CHAT_NOTE_ENABLED", True)
+
+
+def test_note_is_off_by_default_even_with_use_llm(monkeypatch):
+    """기본 설정에서는 use_llm=true여도 LLM을 부르지 않고 문장 틀만 냄 (이슈 #63)"""
+    called = []
+    monkeypatch.setattr(agent.llm_module, "generate", lambda *a, **k: called.append(1) or "확인해 주세요.")
+
+    out = agent.run(FakeAdapter(), QUESTION, use_llm=True, now=NOW)
+
+    assert called == [] and "💬" not in out["answer"] and out["llm_rejected"] is False
+
+
 @pytest.mark.parametrize("note", [
     "최종 결정 전에 현장 상황을 함께 확인해 주세요.",
     "행사나 날씨처럼 평소와 다른 일정이 있는지 살펴보세요.",
@@ -70,7 +86,7 @@ def _template():
     return agent.run(FakeAdapter(), QUESTION, use_llm=False, now=NOW)["answer"]
 
 
-def test_answer_keeps_template_and_appends_note(monkeypatch):
+def test_answer_keeps_template_and_appends_note(monkeypatch, note_on):
     note = "최종 결정 전에 현장 상황을 함께 확인해 주세요."
     monkeypatch.setattr(agent.llm_module, "generate", lambda *a, **k: f"  {note}\n")
     out = agent.run(FakeAdapter(), QUESTION, use_llm=True, now=NOW)
@@ -85,14 +101,14 @@ def test_answer_keeps_template_and_appends_note(monkeypatch):
     "160번은 2026-11-17 15시에 1,234명이 탈 것으로 보여요.",          # 맞는 숫자라도 다시 쓰지 않음 (문장 틀에 이미 있음)
     "증차는 시기상조입니다.",                                        # 예전 검증기를 통과하던 틀린 결론
 ])
-def test_rejected_note_leaves_template_only(monkeypatch, llm_output):
+def test_rejected_note_leaves_template_only(monkeypatch, llm_output, note_on):
     monkeypatch.setattr(agent.llm_module, "generate", lambda *a, **k: llm_output)
     out = agent.run(FakeAdapter(), QUESTION, use_llm=True, now=NOW)
     assert out["answer"] == _template()
     assert out["llm"] is None and out["llm_rejected"] is True and out["numbers_verified"] is True
 
 
-def test_prompt_does_not_ask_for_a_rewrite(monkeypatch):
+def test_prompt_does_not_ask_for_a_rewrite(monkeypatch, note_on):
     seen = {}
 
     def fake(provider, system, user, *a, **k):

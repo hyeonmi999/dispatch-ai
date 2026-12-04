@@ -13,7 +13,8 @@
 #   GET  /api/advisories/batches       권고 이력 (시간대별 전체 노선 묶음)
 #   POST /api/advisories/{id}/review   담당자 검토 결과 기록
 
-from fastapi import APIRouter, Body, HTTPException
+import anyio
+from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 
@@ -21,7 +22,11 @@ from app.core import agent
 from app.core.domain import DomainAdapter, DomainNotImplemented
 from app.core.llm import llm_status
 from app.core.registry import registry
-from app.core.schemas import AskRequest, ChatRequest, ChatResponse, EmbeddingChoice, LLMOptions, ReviewRequest
+from app.config import LIST_LIMIT_MAX
+from app.core.schemas import (
+    AskRequest, ChatFeedbackList, ChatFeedbackRequest, ChatFeedbackResponse, ChatRequest, ChatResponse, EmbeddingChoice,
+    LLMOptions, ReviewRequest,
+)
 from app.db import database as db
 from app.db import repository as repo
 
@@ -38,6 +43,15 @@ def get_domain(name: str) -> DomainAdapter:
 
 def validation_error(e: ValidationError) -> HTTPException:
     return HTTPException(422, e.errors(include_url=False, include_context=False))
+
+
+def retrain_reviews_reader(domain: str):
+    """챗봇(스레드에서 돎)이 재학습 결정을 읽는 함수. DB가 꺼져 있으면 None (결정이 '없음'과 구분)"""
+    def read(check_ids: list[str]) -> dict | None:
+        if not db.state["available"]:
+            return None
+        return anyio.from_thread.run(repo.get_retrain_reviews, domain, check_ids)
+    return read
 
 
 # ==================================================
@@ -131,9 +145,33 @@ async def chat(domain: str, req: ChatRequest):
     history = [turn.model_dump() for turn in req.history]
     location = req.location.model_dump() if req.location else None
     result = await run_in_threadpool(
-        agent.run, adapter, req.message, history, req.llm, req.embedding, req.use_llm, location, role=req.role)
+        agent.run, adapter, req.message, history, req.llm, req.embedding, req.use_llm, location, role=req.role,
+        llm_router=req.llm_router, drift_reviews=retrain_reviews_reader(domain))
     chat_id = await repo.save_chat(domain, req.message, result)
     return {**result, "domain": domain, "chat_id": chat_id, "db_saved": chat_id is not None}
+
+
+@router.post("/{domain}/chat/{chat_id}/feedback", response_model=ChatFeedbackResponse, tags=["공통"],
+             summary="챗봇 답변 평가 (도움이 됐어요 / 아니에요)")
+async def chat_feedback(domain: str, chat_id: int, req: ChatFeedbackRequest):
+    get_domain(domain)
+    try:
+        saved = await repo.save_chat_feedback(domain, chat_id, req.helpful)
+    except Exception as error:      # 서버가 뜬 뒤에 DB가 꺼진 경우
+        print(f"⚠️ 챗봇 평가 저장 실패: {error}")
+        saved = None
+    if saved is None:
+        raise HTTPException(503, "DB에 연결할 수 없어 평가를 남기지 못했습니다. MariaDB를 켠 뒤 다시 시도하세요")
+    if saved.get("missing"):
+        raise HTTPException(404, f"대화 기록이 없습니다: {chat_id}")
+    return saved
+
+
+@router.get("/{domain}/chat/feedback", response_model=ChatFeedbackList, tags=["이력"],
+            summary="평가가 달린 챗봇 대화 (helpful=false면 '아니에요'만 — 다음 문제집의 후보)")
+async def chat_feedback_list(domain: str, helpful: bool | None = None, limit: int = Query(20, ge=1, le=LIST_LIMIT_MAX)):
+    get_domain(domain)
+    return {"db": db.state, "items": await repo.list_chat_feedback(domain, helpful, limit)}
 
 
 # ==================================================
