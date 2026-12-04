@@ -479,3 +479,46 @@ def test_chat_tells_why_only_evidence_came_back():
     assert EXTERNAL_BLOCK_NOTE in answer and len(sources) == 1
     _, answer, _, _ = agent._ask(Adapter(), "문서검증표지", "qwen", "bge", False, role="staff")
     assert EXTERNAL_BLOCK_NOTE not in answer                     # use_llm=False의 근거만 응답에는 붙이지 않음
+
+
+@pytest.fixture
+def shipped_forms(tmp_path):
+    """실제 배포되는 서식·기본 메타정보를 격리 폴더에서 확인합니다."""
+    import shutil
+    from pathlib import Path
+    source = Path(__file__).resolve().parents[1] / "docs" / "bus"
+    root = tmp_path / "bus"
+    root.mkdir()
+    for path in source.glob("여객자동차운송사업계획*.txt"):
+        shutil.copy2(path, root / path.name)
+    for path in source.glob("여객자동차운송사업계획*.pdf"):
+        shutil.copy2(path, root / path.name)
+    shutil.copy2(source / "document_defaults.json", root / "document_defaults.json")
+    if (source / "originals").exists():
+        shutil.copytree(source / "originals", root / "originals")
+    return root
+
+
+def test_shipped_forms_list_search_text_as_public_law_and_archive_pdfs(shipped_forms):
+    from app.core.documents import Documents, document_files
+    root = shipped_forms
+    items = Documents(root).list(role="admin").items
+    assert len(items) == 2
+    assert all(i.file.endswith(".txt") and i.type == "법령" and i.grade == "공개"
+               and i.active and not i.deletable for i in items)
+    assert len(list((root / "originals").glob("*.pdf"))) == 2
+    assert {p.name for p in document_files(root)} == {i.file for i in items}
+    chunks = rag.load_documents(root)
+    assert {c["metadata"]["file"] for c in chunks} == {i.file for i in items}
+    assert all(c["metadata"]["grade"] == "공개" for c in chunks)
+    assert len(chunks) == 5
+
+
+def test_shipped_form_policy_updates_override_default_manifest(shipped_forms):
+    from app.core.documents import Documents, DocumentUpdate
+    service = Documents(shipped_forms)
+    item = service.list(role="admin").items[0]
+    service.update(item.file, DocumentUpdate(title=item.title, type="내부자료", grade="제한", active=False))
+    updated = next(i for i in Documents(shipped_forms).list(role="admin").items if i.file == item.file)
+    assert updated.type == "내부자료" and updated.grade == "제한" and not updated.active
+    assert item.file not in {i.file for i in service.list(role="citizen").items}
