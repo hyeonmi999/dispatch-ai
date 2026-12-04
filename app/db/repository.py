@@ -89,7 +89,7 @@ async def list_batches(domain: str | None, limit: int = 20) -> list[dict]:
     if not db.state["available"]:
         return []
     async with db.SessionLocal() as session:
-        q = select(AdvisoryBatch).order_by(AdvisoryBatch.id.desc()).limit(limit)
+        q = select(AdvisoryBatch).order_by(AdvisoryBatch.id.desc()).limit(min(max(limit, 1), LIST_LIMIT_MAX))
         if domain:
             q = q.where(AdvisoryBatch.domain == domain)
         rows = (await session.execute(q)).scalars().all()
@@ -227,7 +227,7 @@ async def list_advisories(domain: str | None, limit: int = 20) -> list[dict]:
     if not db.state["available"]:
         return []
     async with db.SessionLocal() as session:
-        q = select(AdvisoryLog).order_by(AdvisoryLog.id.desc()).limit(limit)
+        q = select(AdvisoryLog).order_by(AdvisoryLog.id.desc()).limit(min(max(limit, 1), LIST_LIMIT_MAX))
         if domain:
             q = q.where(AdvisoryLog.domain == domain)
         rows = (await session.execute(q)).scalars().all()
