@@ -147,6 +147,19 @@ class RetrainReview(Base):
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     reviewed_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
+class ChatFeedback(Base):
+    """챗봇 답변 1건에 대한 사용자의 평가 (도움이 됐어요 / 아니에요). chat_log는 고치지 않고 따로 둠:
+    새 테이블이라 기존 로컬 DB를 다시 만들 필요가 없음. 같은 답변을 다시 평가하면 그 줄을 고침.
+    '아니에요'가 눌린 질문은 다음 문제집의 후보로 씀 (scripts/export_chat_feedback.py)"""
+    __tablename__ = "chat_feedback"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    domain: Mapped[str] = mapped_column(String(30), index=True)
+    chat_id: Mapped[int] = mapped_column(Integer, unique=True, index=True)        # chat_log.id
+    helpful: Mapped[bool] = mapped_column(Boolean)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 # ==================================================
 # Engine / Session
 # ==================================================

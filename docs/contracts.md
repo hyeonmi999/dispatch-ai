@@ -201,8 +201,8 @@ GET /api/bus/traffic/snapshots?limit=50
 | `use_llm` | `false`(기본)면 정해진 문장 틀로 답함. `true`면 규정 답변은 LLM이 요약함. **예측·권고 답변은 문장 틀 그대로이고, 그 아래에 LLM이 쓴 확인 사항 한 줄(`💬 …`)만 붙음** (2026-11-27, 이슈 #21. 전에는 LLM이 답변을 통째로 다시 썼음). 그 한 줄에 숫자·권고·혼잡 단계·많고 적음·전망을 말하는 낱말이 있으면 붙이지 않고 `llm_rejected: true`. 숫자가 든 문장은 LLM이 쓰지 않으므로 `numbers_verified`는 문장 틀 기준 |
 | `location` | 현재 위치. 길안내 질문에서 출발 정류장을 말하지 않았을 때만 씀. 응답의 `slots`·`tools`에는 좌표가 들어 있지만, 대화 기록(`chat_log`)에는 좌표를 빼고 `slots.location_used: true`만 남김 |
 | `role` | 문서 열람 역할 `citizen`(기본) · `staff` · `admin`. 규정 검색에 전달 (6번) |
-| `intent` | `predict` · `advise` · `ask` · `guide` · `route_info` · `simulate` · `optimize` · `clarify`(빠진 값 되묻기) · `out_of_scope` |
-| `tools[].name` | 실제로 부른 기능: `predict`(F-02) · `advise`(F-04) · `ask`(F-05) · `guide`(F-28) · `route_info`(F-29) · `simulate`(F-12) · `optimize`(F-13). 되묻기·범위 밖은 빈 목록 |
+| `intent` | `predict` · `advise` · `ask` · `guide` · `route_info` · `simulate` · `optimize` · `drift`(예측 오차 점검·재학습 권고) · `clarify`(빠진 값 되묻기) · `out_of_scope` |
+| `tools[].name` | 실제로 부른 기능: `predict`(F-02) · `advise`(F-04) · `ask`(F-05) · `guide`(F-28) · `route_info`(F-29) · `simulate`(F-12) · `optimize`(F-13) · `drift`(요청 R-3, 2-3절의 점검 결과를 읽기만 함). 되묻기·범위 밖은 빈 목록 |
 | `slots.from_here` | `true`면 "여기서 ○○ 어떻게 가?"처럼 현재 위치에서 출발하는 질문인데 `location`이 없었다는 뜻. 화면은 위치를 얻어 같은 질문을 다시 보냄 |
 | `llm_rejected` | `true`면 LLM이 덧붙인 한 줄을 버리고 문장 틀 답변만 보냄 (금지된 낱말이 있거나, 한 줄이 아니거나, LLM이 실패함). 답변의 숫자·권고는 어느 경우에도 문장 틀 그대로 |
 | `data` | 길안내 답변일 때만 `/api/bus/guide` 응답 전체. 화면이 '지도로 보기' 팝업에 씀 |
@@ -213,40 +213,66 @@ GET /api/bus/traffic/snapshots?limit=50
 - 응답은 항상 200입니다. 기능 오류도 `answer`로 설명합니다. 422는 `message` 길이처럼 요청 형식이 틀렸을 때만 납니다.
 - `predict` 응답에 `congestion: {"ratio", "level"}`(그 시간대 가장 붐비는 구간)을 추가했습니다. `hour`를 준 경우에만 들어갑니다.
 
+## 3-0. 챗봇 답변 평가 (Task E-6)
+
+```
+POST /api/bus/chat/{chat_id}/feedback   요청: {"helpful": true}
+                                        응답: {"chat_id": 7, "helpful": true, "updated_at": "2026-12-01 21:00:00"}
+GET  /api/bus/chat/feedback?helpful=false&limit=20
+                                        응답: {"db": {...}, "items": [{"chat_id", "helpful", "updated_at", "question", "answer",
+                                                                       "intent", "tools": ["ask"], "numbers_verified"}]}
+```
+
+- `chat_id`는 `/api/bus/chat` 응답의 `chat_id`(대화가 DB에 저장됐을 때만 있음)입니다. 화면은 `chat_id`가 있을 때만 버튼을 보입니다.
+- 같은 답변을 다시 평가하면 그 줄을 고칩니다. 없는 대화면 404, DB가 꺼져 있으면 503(남기지 못했다고 알림), `limit` 최대 100.
+- **DB**: 새 테이블 `chat_feedback`(`chat_id` 유일, `helpful`, `updated_at`). `chat_log`는 고치지 않았으므로 **로컬 DB를 다시 만들 필요가 없습니다** (서버를 다시 띄우면 테이블이 생김).
+- `python scripts/export_chat_feedback.py`: '아니에요'가 눌린 질문을 문제집과 같은 모양의 후보 파일로 뽑습니다. `expect_tools`는 그때 부른 기능이므로 사람이 고친 뒤에 문제집에 넣습니다.
+
 ## 3-1. `POST /api/bus/guide` — 버스 길안내 (F-28)
 
 ```
 요청: {"origin": "정릉우체국앞", "destination": "종로3가역", "date": "2026-10-25", "hour": 8}
       또는 {"lat": 37.5665, "lng": 126.978, "destination": "종로3가역", "date": "...", "hour": 8}   ← 현재 위치
 응답: {"date": "2026-10-25", "hour": 8, "is_forecast": false,
-       "origin": {"label": "정릉우체국앞", "stop": "정릉우체국앞", "lat": 37.6, "lng": 127.0, "walk_m": 0, "far": false, "ambiguous": false},
+       "origin": {"label": "정릉우체국앞", "stop": "정릉우체국앞", "lat": 37.6, "lng": 127.0, "walk_m": 0, "far": false, "ambiguous": false,
+                  "walk_min": 0, "walk_dir": null},
        "destination": {"stop": "종로3가역.탑골공원", "lat": 37.57, "lng": 126.99, "ambiguous": false},
-       "options": [{"kind": "direct", "routes": ["143"], "total_min": 27,
+       "options": [{"kind": "direct", "routes": ["143"], "total_min": 27, "walk_min": 0, "wait_min": 4, "ride_min": 23,
                     "max_congestion": 0.321, "level": "여유",
                     "fastest": true, "least_crowded": true, "recommended": true,
                     "legs": [{"route": "143", "board": {"name": "...", "seq": 6, "lat": 0, "lng": 0},
                               "alight": {"name": "...", "seq": 17, "lat": 0, "lng": 0}, "direction": "개포동",
-                              "stops": 11, "walk_m": 0, "walk_min": 0, "interval_min": 8.6, "wait_min": 4.3,
+                              "stops": 11, "walk_m": 0, "walk_min": 0, "board_walk_min": 0, "walk_dir": null,
+                              "exit_walk_m": 0, "exit_walk_min": 0, "exit_walk_dir": null, "interval_min": 8.6, "wait_min": 4.3,
                               "ride_min": 23, "congestion": 0.321, "level": "여유", "start_hour": 7, "first_bus_at": null}]}],
        "recommendation": {"index": 0, "reason": "fastest", "slower_by_min": 0},
        "walk_only": null,
-       "assumption": "..."}
+       "assumption": "...",
+       "basis": [{"item": "걷는 거리·시간", "how": "두 지점 사이의 직선거리를 분당 70m로 나눠 올림 ...", "source": "정류장 좌표 (...)"}]}
 ```
 
 - 직행 또는 환승 한 번 경로만 찾습니다(버스만, 지하철 제외). 경로가 없으면 `options`는 빈 목록입니다.
 - **아는 노선**: `data/interim/network/`(전체 노선 정류장, `python scripts/fetch_network_stops.py`)가 있으면 서울 버스 723개 노선, 없으면 이 서비스가 예측하는 노선만.
 - **혼잡도는 예측하는 노선(143·150·160·271·272)에만 있습니다.** 그 밖의 노선은 `legs[].predicted: false`, `congestion: null`이고 배차간격은 노선 기본정보의 평일 값입니다.
 - 이름으로 찾은 정류장 주변 300m의 정류장도 타고 내릴 곳으로 봅니다(길 건너·다른 출구). 그래서 `legs[].walk_m`(타러 가는 거리)과 `legs[].exit_walk_m`(내려서 도착지까지)이 붙습니다.
+- **걷는 구간** (2026-12-01, Task E-13): 걷는 곳마다 거리·시간·방향을 따로 줍니다. 필드를 더하기만 했고 예전 필드의 뜻은 그대로입니다.
+  - `origin.walk_min`·`origin.walk_dir`: 현재 위치에서 **가장 가까운 정류장**까지 걷는 시간(분)과 방향(`"북동쪽"` 등 8방위). 정류장 이름으로 출발하면 `0`·`null`. 타는 정류장은 경로마다 다를 수 있으므로 실제로 걷는 구간은 아래 `legs[]`를 봅니다.
+  - `legs[].board_walk_min`·`walk_dir`: 그 구간을 타러 가는 걷기. 첫 구간은 출발 지점(현재 위치 또는 출발 정류장)에서, 갈아탈 때는 앞 구간에서 내린 정류장에서 시작합니다.
+  - `legs[].exit_walk_min`·`exit_walk_dir`: 내려서 도착지까지 걷기 (마지막 구간에만 값이 있음).
+  - `legs[].walk_min`은 예전과 같이 타러 가는 걷기 + 내려서 걷기의 합입니다 (`board_walk_min + exit_walk_min`).
+  - 거리는 **직선거리**, 시간은 분당 70m(`GUIDE_WALK_M_PER_MIN`)로 나눠 올린 값입니다. 보행로·횡단보도·계단은 반영하지 않습니다. 방향은 걸을 거리가 30m(`GUIDE_DIRECTION_MIN_M`) 미만이면 `null`입니다.
+- `options[].walk_min`·`wait_min`·`ride_min`: 소요 시간의 내역. **셋을 더하면 `total_min`** 입니다. `wait_min`은 반올림한 나머지라 구간별 `legs[].wait_min`의 합과 1분 안에서 다를 수 있습니다.
+- `basis`: 안내에 나오는 값(걷는 거리·시간, 기다리는 시간, 버스 타는 시간, 혼잡도, 추천 경로)마다 `{"item", "how", "source"}` — 어떻게 계산했고 어디서 온 자료인지. 화면이 답변·팝업의 경로 목록과 따로 '출처·계산 기준'으로 보여 줍니다. `assumption`(한 문단)은 그대로 둡니다.
 - `legs[].path`: 타고 가는 정류장들의 `[위도, 경도]`. 화면이 팝업 지도에 그립니다.
 - **`legs[].congestion`·`interval_min`의 시간 기준**: 구간 혼잡도·운행횟수는 버스가 기점을 떠난 시간대 기준 값입니다(`docs/decisions.md` 2026-11-13). 그래서 "N시 30분에 출발 → 걸어서 탈 정류장에 닿는 시각"에서 기점 → 그 정류장 소요 시간(공식 시간표, 없으면 운행시간 × 순번 비율)을 빼서, 그 버스가 기점을 떠난 시간대의 값을 읽습니다. 그 시간대가 `legs[].start_hour`입니다(예측하지 않는 노선은 `null`). 갈아탄 뒤 구간은 앞 구간의 걷기·대기·탑승 시간만큼 지난 시각으로 계산합니다.
 - **자정을 넘는 구간 · 첫차 대기** (2026-11-25, PR #25 리뷰 LOW 2·3): 기점을 떠난 시각이 자정을 넘으면 그 구간은 **다음 날** 값을 읽습니다(예전에는 그날 23시로 묶음). 다음 날이 예측 범위 밖이면 그 경로만 빠집니다. 첫차가 아직 그 정류장에 오지 않았고 `GUIDE_FIRST_BUS_WAIT_MAX_MIN`(60분) 안에 오면, 첫차를 기다려 타는 것으로 계산합니다: `legs[].first_bus_at`에 첫차가 그 정류장에 오는 시각(`"HH:MM"`, 기점 첫차 시각 + 첫차 시간표 소요)을 넣고 `wait_min`은 배차간격의 절반이 아니라 첫차까지 남은 분입니다. 그보다 뒤면 예전처럼 그 노선은 빠집니다. 그 밖에는 `first_bus_at: null`. 첫차 시각은 전체 노선 파일(`data/interim/network/routes.parquet`)에서 읽으므로 그 파일이 없으면 이 처리는 하지 않습니다.
 - `legs[].ride_min`(탑승 시간)은 **정류장별 공식 시간표**(첫차·막차 시각)의 구간 차이로 계산합니다. 새벽 5시까지는 첫차 시간표, 그 뒤는 막차 시간표를 쓰고, 출퇴근 시간(7~9시, 17~19시)에는 1.15를 곱합니다(가정값). 시간표가 없거나 이상한 노선은 도로 거리 ÷ 평균 속도로 계산합니다. `legs[].distance_km`은 도로 거리입니다. 실시간 교통 상황은 반영하지 않습니다.
 - **예측하지 않는 노선의 운행 여부**는 그 정류장에 첫차·막차가 닿는 시각(기점 시각 + 시간표의 기점 → 정류장 소요)으로 봅니다. 막차가 이미 지난 노선은 경로에서 빠지고, 자정을 넘겨 끝나는 노선·밤에 첫차가 뜨는 심야버스도 같은 방식입니다. 첫차·막차 시각을 모르는 노선은 거르지 않습니다. 응답 필드는 그대로입니다 (2026-11-26).
 - 정류장 이름은 일부만 적어도 됩니다 ("종로3가역" → "종로3가역.탑골공원"). 없는 이름이면 422.
-- `origin.far`가 `true`면 걸어갈 거리(500m) 안에 정류장이 없어 가장 가까운 정류장에서 타는 경로입니다. 이때 걷는 시간은 `total_min`에 넣지 않습니다.
+- `origin.far`가 `true`면 걸어갈 거리(500m) 안에 정류장이 없어 가장 가까운 정류장에서 타는 경로입니다. 이때 걷는 시간은 `total_min`에 넣지 않습니다 (`origin.walk_min`으로 따로 알림. 첫 구간의 `walk_m`은 0).
 - 요청한 날짜가 예측 범위 밖이면 범위 안의 가장 가까운 같은 요일로 계산하고, 응답의 `date`에 계산한 날짜를, `requested_date`에 원래 요청한 날짜를 넣습니다. 길은 날짜와 상관없이 같고 혼잡도·배차간격만 그날 기준입니다.
-- `walk_only`: 출발지(정류장 또는 현재 위치)가 도착지에서 300m 안이면 `{"walk_m": 45, "walk_min": 1}`이고, 이때 `options`는 빈 목록·`recommendation`은 `null`입니다. 그 밖에는 `null`. `walk_min`은 최소 1이고, 위치가 정류장 좌표와 같으면 `walk_m`이 0입니다(화면은 "이미 도착 정류장에 있습니다"로 표시).
-- `origin.ambiguous`·`destination.ambiguous`: 같은 이름의 정류장이 1.5km 넘게 떨어진 여러 곳에 있으면 `true`. 상대편(출발지·도착지)에서 가까운 곳부터 최대 3곳을 찾아보고, 경로가 있는 첫 번째 곳으로 안내합니다. 어디에도 경로가 없으면 가장 가까운 곳 기준으로 답합니다.
+- `walk_only`: 출발지(정류장 또는 현재 위치)가 도착지에서 300m 안이면 `{"walk_m": 45, "walk_min": 1}`, 그 밖에는 `null`. `walk_min`은 최소 1이고, 위치가 정류장 좌표와 같으면 `walk_m`이 0입니다(화면은 "이미 도착 정류장에 있습니다"로 표시). **⚠️ 2026-12-01에 바뀜 (이슈 #22)**: 예전에는 이때 `options`가 늘 빈 목록이었습니다. 지금은 **현재 위치에서 출발했을 때만** 빈 목록이고, **정류장 이름으로 출발했으면 버스 경로(`options`)도 함께** 줍니다. 걸을 거리가 직선거리라 다리·고가처럼 걸어서 건널 수 없는 길일 수 있어서입니다. 이때 `recommendation`도 채워지지만 화면과 챗봇은 걸어갈 수 있는 거리에서 버스를 추천하는 말은 하지 않습니다.
+- `origin.ambiguous`·`destination.ambiguous`: 같은 이름의 정류장이 1.5km 넘게 떨어진 여러 곳에 있으면 `true`. 상대편(출발지·도착지)에서 가까운 곳부터 최대 3곳을 찾아보고, 경로가 있는 첫 번째 곳으로 안내합니다. 어디에도 경로가 없으면 가장 가까운 곳 기준으로 답합니다. **출발 정류장 이름과 함께 `lat`·`lng`를 보내면** 사용자와 가까운 곳을 먼저 봅니다 (2026-12-01, 이슈 #22). 어느 기준으로 골랐는지는 `origin.picked_by`: `location`(현재 위치) · `other_end`(상대편) · `null`(한 곳뿐). 이때도 출발지는 말한 정류장이고 좌표는 고르는 데만 씁니다.
 - `kind`: `direct` · `transfer`. `recommendation.reason`: `fastest` · `less_crowded`(조금 더 걸리지만 덜 붐빔).
 - 소요 시간은 운행시간에서 어림한 값이고, 혼잡도는 F-03의 예측값입니다.
 - `GET /api/bus/stops/search?q=종로&limit=10` → `[{"name", "lat", "lng", "routes": ["143", "271"]}]`. `limit` 최대 20.
