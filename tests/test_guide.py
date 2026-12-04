@@ -151,6 +151,7 @@ NOW = dt.datetime(2026, 11, 16, 9, 0)
 
 
 def test_llm_note_is_appended_under_template(monkeypatch):
+    monkeypatch.setattr(agent, "CHAT_NOTE_ENABLED", True)   # 한 줄 덧붙이기는 기본으로 꺼짐 (이슈 #63)
     # LLM은 답변을 다시 쓰지 않고 확인 사항 한 줄만 덧붙임 (이슈 #21, 자세한 것은 tests/test_chat_note.py)
     monkeypatch.setattr(agent.llm_module, "generate", lambda *a, **k: "현장 상황을 함께 확인해 주세요.")
     out = agent.run(FakeAdapter(), "160번 내일 15시 몇 명 타?", use_llm=True, now=NOW)
@@ -159,6 +160,7 @@ def test_llm_note_is_appended_under_template(monkeypatch):
 
 
 def test_llm_note_with_invented_number_is_rejected(monkeypatch):
+    monkeypatch.setattr(agent, "CHAT_NOTE_ENABLED", True)   # 한 줄 덧붙이기는 기본으로 꺼짐 (이슈 #63)
     monkeypatch.setattr(agent.llm_module, "generate", lambda *a, **k: "160번은 15시에 약 1,500명이 탈 것으로 보여요.")
     out = agent.run(FakeAdapter(), "160번 내일 15시 몇 명 타?", use_llm=True, now=NOW)
     assert out["llm"] is None and out["llm_rejected"] is True
@@ -167,6 +169,7 @@ def test_llm_note_with_invented_number_is_rejected(monkeypatch):
 
 
 def test_llm_failure_falls_back_to_template(monkeypatch):
+    monkeypatch.setattr(agent, "CHAT_NOTE_ENABLED", True)   # 한 줄 덧붙이기는 기본으로 꺼짐 (이슈 #63)
     def boom(*a, **k):
         raise RuntimeError("모델 로드 실패")
     monkeypatch.setattr(agent.llm_module, "generate", boom)

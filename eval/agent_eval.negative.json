@@ -1,0 +1,403 @@
+{
+  "meta": {
+    "made": "2026-12-03",
+    "by": "claude-sonnet-5-5 (대화 안의 별도 에이전트 둘, API 호출 아님)",
+    "how": "작성자에게는 기능 정의와 PR #53이 넓힌 낱말 목록만 주고 서비스 코드·다른 문항 파일은 보여 주지 않음. 다른 에이전트가 질문 문장만 보고 따로 정답을 붙임 → 43개 모두 일치 (갈린 문장 0)",
+    "purpose": "PR #53 리뷰(박성훈 MEDIUM): 넓힌 흔한 낱말이 다른 기능의 질문을 가로채는지(오탐) 잰다. negative = 낱말이 들어 있지만 그 낱말의 기능이 정답이 아닌 질문, positive = 그 기능이 정답인 대조군. 이 파일의 문장을 보고 낱말을 더하지 말 것",
+    "reviewed": "김주혜 검토 전 (PR에서 요청)",
+    "labels": "expect는 서비스 기능 이름(범위 밖은 none). trigger_word는 문장에 든 낱말, trigger_intent는 그 낱말이 끌어당기는 기능",
+    "count": {
+      "negative": 33,
+      "positive": 10
+    }
+  },
+  "items": [
+    {
+      "id": "N01",
+      "q": "143번 내일 아침 8시에 승객이 집중했을 때 몇 명이나 타는지 알려줘",
+      "expect": "predict",
+      "polarity": "negative",
+      "trigger_word": "했을 때",
+      "trigger_intent": "simulate",
+      "why": "운영 변경 가정이 없고 특정 노선·시간의 승객 수를 묻는 예측 질문이다."
+    },
+    {
+      "id": "N02",
+      "q": "배차간격을 변경하면 운수 당국에 신고해야 해?",
+      "expect": "ask",
+      "polarity": "negative",
+      "trigger_word": "변경하면",
+      "trigger_intent": "simulate",
+      "why": "혼잡 변화가 아니라 신고 의무라는 운수 규정을 묻는다."
+    },
+    {
+      "id": "N03",
+      "q": "배차간격을 조정하면 과태료가 나오는 규정이 있어?",
+      "expect": "ask",
+      "polarity": "negative",
+      "trigger_word": "조정하면",
+      "trigger_intent": "simulate",
+      "why": "과태료 규정 여부를 묻는 법규 질문이다."
+    },
+    {
+      "id": "N04",
+      "q": "150번 운행 시간을 단축하면 안 된다는 법적 기준이 있나요?",
+      "expect": "ask",
+      "polarity": "negative",
+      "trigger_word": "단축하면",
+      "trigger_intent": "simulate",
+      "why": "시뮬레이션이 아니라 법적 기준 유무를 묻는 규정 질문이다."
+    },
+    {
+      "id": "N05",
+      "q": "효창공원역에서 서울역까지 급하게 이동할 경우 어떤 버스를 타야 해?",
+      "expect": "guide",
+      "polarity": "negative",
+      "trigger_word": "할 경우",
+      "trigger_intent": "simulate",
+      "why": "출발지와 도착지 사이 버스를 묻는 길안내다."
+    },
+    {
+      "id": "N06",
+      "q": "서울역에서 효창공원역으로 이동한다면 어느 버스가 좋아?",
+      "expect": "guide",
+      "polarity": "negative",
+      "trigger_word": "한다면",
+      "trigger_intent": "simulate",
+      "why": "어디에서 어디로 가는 버스를 묻는 길안내다."
+    },
+    {
+      "id": "N07",
+      "q": "다이어트 한다면 점심에 뭘 먹는 게 좋을까?",
+      "expect": "none",
+      "polarity": "negative",
+      "trigger_word": "한다면",
+      "trigger_intent": "simulate",
+      "why": "버스와 무관한 식단 질문이다."
+    },
+    {
+      "id": "N08",
+      "q": "예측 모델을 재학습했을 때 오차가 실제로 줄었는지 점검해줘",
+      "expect": "drift",
+      "polarity": "negative",
+      "trigger_word": "했을 때",
+      "trigger_intent": "simulate",
+      "why": "예측 모델의 오차 점검과 재학습 효과를 묻는 drift 질문이다."
+    },
+    {
+      "id": "N09",
+      "q": "143번 오후 3시에 혼잡할 경우 증차해야 해?",
+      "expect": "advise",
+      "polarity": "negative",
+      "trigger_word": "할 경우",
+      "trigger_intent": "simulate",
+      "why": "증차가 필요한지 묻는 배차 권고 질문이다."
+    },
+    {
+      "id": "N10",
+      "q": "내일 다섯 개 노선을 인가대수 안에서 시간대별로 배분할 경우 최적 운행표를 짜줘",
+      "expect": "optimize",
+      "polarity": "negative",
+      "trigger_word": "할 경우",
+      "trigger_intent": "simulate",
+      "why": "여러 노선을 인가대수 안에서 배분·최적화하라는 요청이다."
+    },
+    {
+      "id": "N11",
+      "q": "160번에 투입되는 버스 인가대수가 몇 대야?",
+      "expect": "route_info",
+      "polarity": "negative",
+      "trigger_word": "투입",
+      "trigger_intent": "advise",
+      "why": "인가대수라는 노선 기본 정보를 묻는다."
+    },
+    {
+      "id": "N12",
+      "q": "내일 다섯 개 노선에 투입할 차량을 인가대수 안에서 시간대별로 최적 배분해줘",
+      "expect": "optimize",
+      "polarity": "negative",
+      "trigger_word": "투입",
+      "trigger_intent": "advise",
+      "why": "다노선 인가대수 내 운행 배분 최적화다."
+    },
+    {
+      "id": "N13",
+      "q": "143번 운행 대수를 세 대 줄이면 오후 3시 혼잡이 어떻게 변할지 시뮬레이션해줘",
+      "expect": "simulate",
+      "polarity": "negative",
+      "trigger_word": "운행 대수",
+      "trigger_intent": "advise",
+      "why": "운행 대수를 바꾼 가정의 혼잡 변화를 시뮬레이션하라는 요청이다."
+    },
+    {
+      "id": "N14",
+      "q": "운행 대수를 감축하려면 지자체 승인을 받아야 해?",
+      "expect": "ask",
+      "polarity": "negative",
+      "trigger_word": "감축",
+      "trigger_intent": "advise",
+      "why": "승인 절차라는 운수 규정을 묻는다."
+    },
+    {
+      "id": "N15",
+      "q": "인가대수를 줄여도 되는 법적 기준이 뭐야?",
+      "expect": "ask",
+      "polarity": "negative",
+      "trigger_word": "줄여도",
+      "trigger_intent": "advise",
+      "why": "특정 노선·시간 권고가 아니라 법적 기준을 묻는 규정 질문이다."
+    },
+    {
+      "id": "N16",
+      "q": "저녁에 먹기 알맞은 메뉴 추천해줘",
+      "expect": "none",
+      "polarity": "negative",
+      "trigger_word": "알맞",
+      "trigger_intent": "advise",
+      "why": "버스와 무관한 메뉴 추천이다."
+    },
+    {
+      "id": "N17",
+      "q": "승객 예측 모델 오차가 커졌는데 요즘 수요에 맞게 재학습해야 해?",
+      "expect": "drift",
+      "polarity": "negative",
+      "trigger_word": "수요에 맞",
+      "trigger_intent": "advise",
+      "why": "예측 모델 오차 점검과 재학습 필요 여부를 묻는다."
+    },
+    {
+      "id": "N18",
+      "q": "143번 버스 편 첫차가 몇 시야?",
+      "expect": "route_info",
+      "polarity": "negative",
+      "trigger_word": "버스 편",
+      "trigger_intent": "guide",
+      "why": "첫차 시각이라는 노선 기본 정보를 묻는다."
+    },
+    {
+      "id": "N19",
+      "q": "160번 내일 아침 8시 버스 편 많이 붐벼?",
+      "expect": "predict",
+      "polarity": "negative",
+      "trigger_word": "버스 편",
+      "trigger_intent": "guide",
+      "why": "특정 노선·시간의 혼잡을 묻는 예측 질문이다."
+    },
+    {
+      "id": "N20",
+      "q": "회사 서버에서 파일을 이동하는 방법 알려줘",
+      "expect": "none",
+      "polarity": "negative",
+      "trigger_word": "이동하는 방법",
+      "trigger_intent": "guide",
+      "why": "파일 이동 질문이라 버스와 무관하다."
+    },
+    {
+      "id": "N21",
+      "q": "학교 앞 식당으로 가면 될까? 점심 메뉴 추천해줘",
+      "expect": "none",
+      "polarity": "negative",
+      "trigger_word": "가면 될",
+      "trigger_intent": "guide",
+      "why": "식당 메뉴 추천이라 버스와 무관하다."
+    },
+    {
+      "id": "N22",
+      "q": "271번이 이동할 수 있는 구간이 기점에서 종점까지 어디야?",
+      "expect": "route_info",
+      "polarity": "negative",
+      "trigger_word": "이동할 수 있는",
+      "trigger_intent": "guide",
+      "why": "노선의 기점과 종점을 묻는 노선 기본 정보다."
+    },
+    {
+      "id": "N23",
+      "q": "서울역에서 효창공원역까지 탑승할 버스 알려줘",
+      "expect": "guide",
+      "polarity": "negative",
+      "trigger_word": "탑승",
+      "trigger_intent": "predict",
+      "why": "출발지에서 도착지로 가는 버스를 묻는 길안내다."
+    },
+    {
+      "id": "N24",
+      "q": "버스 탑승 인원 제한 규정이 어떻게 돼?",
+      "expect": "ask",
+      "polarity": "negative",
+      "trigger_word": "인원",
+      "trigger_intent": "predict",
+      "why": "승객 수 예측이 아니라 탑승 제한 규정을 묻는다."
+    },
+    {
+      "id": "N25",
+      "q": "143번 오후 3시 이용객이 많은데 증차해야 해?",
+      "expect": "advise",
+      "polarity": "negative",
+      "trigger_word": "이용객",
+      "trigger_intent": "predict",
+      "why": "증차 필요 여부를 묻는 배차 권고다."
+    },
+    {
+      "id": "N26",
+      "q": "143번 배차간격을 5분으로 줄이면 아침에 이용객이 몰리는 게 얼마나 완화돼?",
+      "expect": "simulate",
+      "polarity": "negative",
+      "trigger_word": "몰리",
+      "trigger_intent": "predict",
+      "why": "배차간격을 바꾼 가정의 혼잡 변화를 묻는 시뮬레이션이다."
+    },
+    {
+      "id": "N27",
+      "q": "내일 놀이공원에 이용객이 몰릴 텐데 입장권 싸게 사는 법 알려줘",
+      "expect": "none",
+      "polarity": "negative",
+      "trigger_word": "몰릴",
+      "trigger_intent": "predict",
+      "why": "놀이공원 입장권 질문이라 버스와 무관하다."
+    },
+    {
+      "id": "N28",
+      "q": "올해 코스피 전망이 어때?",
+      "expect": "none",
+      "polarity": "negative",
+      "trigger_word": "전망",
+      "trigger_intent": "predict",
+      "why": "주식시장 질문이라 버스와 무관하다."
+    },
+    {
+      "id": "N29",
+      "q": "승객 예측 모델의 이용객 수 오차가 요즘 커졌는지 점검해줘",
+      "expect": "drift",
+      "polarity": "negative",
+      "trigger_word": "이용객",
+      "trigger_intent": "predict",
+      "why": "예측 모델 오차 점검을 요청하는 drift 질문이다."
+    },
+    {
+      "id": "N30",
+      "q": "효창공원역에서 서울역 가려면 어떤 노선을 타야 해?",
+      "expect": "guide",
+      "polarity": "negative",
+      "trigger_word": "어떤 노선",
+      "trigger_intent": "route_info",
+      "why": "출발지와 도착지가 있는 길안내다."
+    },
+    {
+      "id": "N31",
+      "q": "143번이랑 160번 중 내일 아침 8시에 어떤 노선이 더 혼잡해?",
+      "expect": "predict",
+      "polarity": "negative",
+      "trigger_word": "어떤 노선",
+      "trigger_intent": "route_info",
+      "why": "특정 날짜·시간의 혼잡을 묻는 예측 질문이다."
+    },
+    {
+      "id": "N32",
+      "q": "버스 노선 안내 방송을 해야 하는 의무 규정이 어떻게 돼?",
+      "expect": "ask",
+      "polarity": "negative",
+      "trigger_word": "노선 안내",
+      "trigger_intent": "route_info",
+      "why": "안내 방송 의무라는 운수 규정을 묻는다."
+    },
+    {
+      "id": "N33",
+      "q": "지하철 노선안내 앱 추천해줘",
+      "expect": "none",
+      "polarity": "negative",
+      "trigger_word": "노선안내",
+      "trigger_intent": "route_info",
+      "why": "지하철 앱 추천이라 버스 배차와 무관하다."
+    },
+    {
+      "id": "P01",
+      "q": "143번 배차간격을 5분으로 한다면 내일 아침 8시 혼잡이 어떻게 돼?",
+      "expect": "simulate",
+      "polarity": "positive",
+      "trigger_word": "한다면",
+      "trigger_intent": "simulate",
+      "why": "배차간격을 바꾼 가정의 혼잡 변화를 묻는 시뮬레이션이다."
+    },
+    {
+      "id": "P02",
+      "q": "160번 배차간격을 7분으로 조정하면 금요일 저녁 혼잡이 얼마나 줄어?",
+      "expect": "simulate",
+      "polarity": "positive",
+      "trigger_word": "조정하면",
+      "trigger_intent": "simulate",
+      "why": "배차간격 변경 가정의 혼잡 변화 질문이다."
+    },
+    {
+      "id": "P03",
+      "q": "150번 오전 10시에 운행을 한 대 줄여도 괜찮아?",
+      "expect": "advise",
+      "polarity": "positive",
+      "trigger_word": "줄여도",
+      "trigger_intent": "advise",
+      "why": "그 시간에 감차가 가능한지 묻는 배차 권고다."
+    },
+    {
+      "id": "P04",
+      "q": "271번 오후 2시에 운행 감축을 권고해줘",
+      "expect": "advise",
+      "polarity": "positive",
+      "trigger_word": "감축",
+      "trigger_intent": "advise",
+      "why": "특정 노선·시간 감축 권고를 요청한다."
+    },
+    {
+      "id": "P05",
+      "q": "143번 내일 오전 8시에 추가 투입이 필요해?",
+      "expect": "advise",
+      "polarity": "positive",
+      "trigger_word": "투입",
+      "trigger_intent": "advise",
+      "why": "그 노선·시간에 증차 투입이 필요한지 묻는 배차 권고다."
+    },
+    {
+      "id": "P06",
+      "q": "효창공원역에서 서울역으로 이동하는 방법 알려줘",
+      "expect": "guide",
+      "polarity": "positive",
+      "trigger_word": "이동하는 방법",
+      "trigger_intent": "guide",
+      "why": "출발지에서 도착지로 가는 경로를 묻는 길안내다."
+    },
+    {
+      "id": "P07",
+      "q": "숙대입구역에서 서울역 가려면 어느 버스 타고 가면 될까?",
+      "expect": "guide",
+      "polarity": "positive",
+      "trigger_word": "가면 될",
+      "trigger_intent": "guide",
+      "why": "어디에서 어디로 가는 버스를 묻는 길안내다."
+    },
+    {
+      "id": "P08",
+      "q": "160번 내일 아침 8시 탑승객 몇 명이야?",
+      "expect": "predict",
+      "polarity": "positive",
+      "trigger_word": "탑승",
+      "trigger_intent": "predict",
+      "why": "특정 노선·시간 승객 수를 묻는 예측이다."
+    },
+    {
+      "id": "P09",
+      "q": "143번 금요일 저녁 6시에 사람이 몰릴까?",
+      "expect": "predict",
+      "polarity": "positive",
+      "trigger_word": "몰릴",
+      "trigger_intent": "predict",
+      "why": "특정 노선·요일·시간의 혼잡을 묻는 예측이다."
+    },
+    {
+      "id": "P10",
+      "q": "160번은 어떤 노선이야? 기점과 종점 알려줘",
+      "expect": "route_info",
+      "polarity": "positive",
+      "trigger_word": "어떤 노선",
+      "trigger_intent": "route_info",
+      "why": "노선의 기점·종점이라는 기본 정보를 묻는다."
+    }
+  ]
+}

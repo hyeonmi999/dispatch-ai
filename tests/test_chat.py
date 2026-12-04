@@ -124,7 +124,8 @@ def test_extract_route_date_hour_interval():
     assert extract("271 모레 몇 명 타?", ROUTES, TODAY) == {"route": "271", "date": "2026-11-18"}
     assert extract("10월 28일 143번 8시", ROUTES, TODAY) == {"route": "143", "date": "2026-10-28", "hour": 8}
     # "3시 30분"의 분은 배차간격이 아님
-    assert extract("2026-11-20 272번 3시 30분 승객", ROUTES, TODAY) == {"route": "272", "date": "2026-11-20", "hour": 3}
+    # 오전·오후 없는 3시는 오후 3시로 봄 (이슈 #63, 2026-12-04 — 전에는 3시)
+    assert extract("2026-11-20 272번 3시 30분 승객", ROUTES, TODAY) == {"route": "272", "date": "2026-11-20", "hour": 15}
     assert extract("150번 간격을 5분으로 바꾸면?", ROUTES, TODAY) == {"route": "150", "interval": 5.0}
     assert extract("퇴근 시간에 붐벼?", ROUTES, TODAY) == {"hour": 18, "hours": [17, 18, 19]}
     # 시간 범위 (전 노선 최적화용)

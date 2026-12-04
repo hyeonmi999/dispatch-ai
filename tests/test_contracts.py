@@ -36,6 +36,7 @@ def _schema_fields(model: type[BaseModel]) -> set[str]:
     ("## 2. `POST /api/bus/optimize`", S.BusOptimizeRequest, S.BusOptimizeResponse),
     ("### 2-3. `GET /api/bus/drift`", S.BusDriftReviewRequest, S.BusDriftList),
     ("### 2-4. `GET /api/bus/traffic/alerts`", S.BusTrafficSnapshotList, S.BusTrafficResponse),   # 요청 본문 없음 → 기록 목록 응답
+    ("## 3-2. `GET /api/bus/routes/{route}/info`", S.BusRouteInfoRequest, S.BusRouteInfoResponse),   # PR #45 후속 run_by_hour
 ])
 def test_contract_example_matches_schema(title, request_model, response_model):
     documented = _example_keys(title)

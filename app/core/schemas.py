@@ -28,7 +28,7 @@ class LLMOptions(BaseModel):
 
 class AskRequest(LLMOptions):
     role: DocumentRole = "citizen"
-    question: str = Field(..., min_length=2, examples=["혼잡 시간대에 버스 운행횟수를 늘리려면 어떤 절차가 필요한가요?"])
+    question: str = Field(..., min_length=2, examples=["시내버스 운행횟수를 늘리는 사업계획 변경은 신고인가요, 인가인가요?"])
     top_k: int = Field(RAG_TOP_K, ge=1, le=10)
 
 
@@ -52,8 +52,32 @@ class ChatLocation(BaseModel):
     lng: float = Field(..., ge=124, le=132)
 
 
+class ChatFeedbackRequest(BaseModel):
+    helpful: bool = Field(..., description="True: 도움이 됐어요 / False: 아니에요")
+
+
+class ChatFeedbackResponse(BaseModel):
+    chat_id: int
+    helpful: bool
+    updated_at: str
+
+
+class ChatFeedbackItem(ChatFeedbackResponse):
+    question: str
+    answer: str
+    intent: str
+    tools: list[str] = Field(default_factory=list)
+    numbers_verified: bool | None = None
+
+
+class ChatFeedbackList(BaseModel):
+    db: dict
+    items: list[ChatFeedbackItem]
+
+
 class ChatRequest(LLMOptions):
     message: str = Field(..., min_length=2, max_length=CHAT_MESSAGE_MAX, examples=["160번 10월 28일 오후 3시에 혼잡해?"])
+    llm_router: bool = Field(False, description="True면 키워드 규칙이 어느 기능인지 모르는 질문만 LLM에게 물어 기능을 고름 (실험. 기본은 규칙만)")
     history: list[ChatTurn] = Field(default_factory=list, max_length=CHAT_HISTORY_MAX,
                                     description="이전 대화 (오래된 것부터). 이어 묻기에 사용")
     use_llm: bool = Field(False, description="False면 정해진 문장 틀로만 답함 (빠름, 숫자 오류 없음)")
@@ -62,7 +86,7 @@ class ChatRequest(LLMOptions):
 
 
 class ChatToolCall(BaseModel):
-    name: str = Field(..., description="predict / advise / ask / guide / route_info / simulate / optimize")
+    name: str = Field(..., description="predict / advise / ask / guide / route_info / simulate / optimize / drift")
     args: dict = Field(default_factory=dict)
     ok: bool = Field(True, description="False면 기능이 오류를 돌려줌 (answer에 이유)")
 
@@ -80,12 +104,13 @@ class ChatSource(BaseModel):
 class ChatResponse(BaseModel):
     domain: str
     answer: str
-    intent: str = Field(..., description="predict / advise / ask / guide / route_info / simulate / optimize / clarify / out_of_scope")
+    intent: str = Field(..., description="predict / advise / ask / guide / route_info / simulate / optimize / drift / clarify / out_of_scope")
     slots: dict = Field(default_factory=dict, description="질문에서 뽑은 값 (route, date, hour, interval, origin, destination)")
     tools: list[ChatToolCall] = Field(default_factory=list, description="부른 기능 목록")
     sources: list[ChatSource] = Field(default_factory=list, description="근거 조항")
     numbers_verified: bool | None = Field(None, description="답변 속 숫자가 모두 기능 결과에 있으면 True. 숫자를 대조하지 않는 답(규정·되묻기)은 null")
     llm: str | None = Field(None, description="문장을 쓴 LLM. 문장 틀로만 답했으면 null")
+    routed_by: str = Field("rule", description="기능을 고른 쪽: rule(키워드 규칙) / llm(규칙이 몰라 LLM이 고름, llm_router=true일 때만)")
     llm_rejected: bool = Field(False, description="True면 LLM이 덧붙인 한 줄을 버리고 문장 틀 답변만 보냄 (숫자·권고·혼잡을 말한 줄, 또는 LLM 실패)")
     data: dict | None = Field(None, description="길안내 결과 전체 (/api/bus/guide 응답과 같은 형식). 화면이 지도에 그림")
     elapsed_sec: float

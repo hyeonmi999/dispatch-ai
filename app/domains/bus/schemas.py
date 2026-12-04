@@ -44,7 +44,11 @@ class BusGuideLeg(BaseModel):
     stops: int = Field(..., description="타고 가는 정류장 수")
     walk_m: int = Field(..., description="타는 정류장까지 걷는 거리(m)")
     walk_min: int = Field(..., description="걷는 시간(분): 타러 가는 길 + 내려서 도착지까지")
+    board_walk_min: int = Field(0, description="타는 정류장까지 걷는 시간(분)")
+    walk_dir: str | None = Field(None, description="타는 정류장까지 걷는 방향 ('북동쪽' 등 8방위). 걷지 않거나 너무 가까우면 null")
     exit_walk_m: int = Field(0, description="내린 정류장에서 도착지까지 걷는 거리(m)")
+    exit_walk_min: int = Field(0, description="내린 정류장에서 도착지까지 걷는 시간(분)")
+    exit_walk_dir: str | None = Field(None, description="내린 정류장에서 도착지까지 걷는 방향. 걷지 않거나 너무 가까우면 null")
     interval_min: float = Field(..., description="이 시간대 배차간격(분)")
     wait_min: float = Field(..., description="평균 대기 시간 = 배차간격의 절반. 첫차를 기다리는 경우는 첫차가 올 때까지의 분")
     first_bus_at: str | None = Field(None, description="첫차가 아직 오지 않아 첫차를 기다려 타는 경우, 첫차가 이 정류장에 오는 시각('HH:MM', 시간표 기준 어림). 그 밖에는 null")
@@ -62,6 +66,9 @@ class BusGuideOption(BaseModel):
     routes: list[str]
     legs: list[BusGuideLeg]
     total_min: int = Field(..., description="걷기 + 대기 + 탑승을 더한 대략의 시간(분)")
+    walk_min: int = Field(0, description="소요 시간 내역: 걷기(분). walk_min + wait_min + ride_min = total_min")
+    wait_min: int = Field(0, description="소요 시간 내역: 기다림(분). 반올림한 나머지라 구간별 wait_min 합과 1분 안에서 다를 수 있음")
+    ride_min: int = Field(0, description="소요 시간 내역: 버스 타는 시간(분)")
     max_congestion: float | None = None
     level: str | None = None
     fastest: bool
@@ -77,11 +84,20 @@ class BusGuidePlace(BaseModel):
     walk_m: int = 0
     far: bool = Field(False, description="True면 걸어갈 거리 안에 정류장이 없어 가장 가까운 정류장으로 안내")
     ambiguous: bool = Field(False, description="True면 같은 이름의 정류장이 멀리 떨어진 여러 곳에 있어, 상대편(출발지·도착지)에서 가장 가까운 곳으로 고름")
+    picked_by: str | None = Field(None, description="같은 이름이 여러 곳일 때(ambiguous) 고른 기준: location(현재 위치에서 가까운 곳) / other_end(상대편에서 가까운 곳)")
+    walk_min: int = Field(0, description="현재 위치에서 가장 가까운 정류장까지 걷는 시간(분). 정류장 이름으로 출발하면 0")
+    walk_dir: str | None = Field(None, description="현재 위치에서 가장 가까운 정류장을 보는 방향 ('북동쪽' 등). 정류장 이름으로 출발하면 null")
 
 
 class BusGuideWalkOnly(BaseModel):
     walk_m: int
     walk_min: int
+
+
+class BusGuideBasis(BaseModel):
+    item: str = Field(..., description="값의 이름 (걷는 거리·시간 / 기다리는 시간 / 버스 타는 시간 / 혼잡도 / 추천 경로)")
+    how: str = Field(..., description="계산 방법")
+    source: str = Field(..., description="자료의 출처")
 
 
 class BusGuideRecommendation(BaseModel):
@@ -99,12 +115,25 @@ class BusGuideResponse(BaseModel):
     destination: BusGuidePlace
     options: list[BusGuideOption] = Field(..., description="빠른 순. 경로가 없으면 빈 목록")
     recommendation: BusGuideRecommendation | None = None
-    walk_only: BusGuideWalkOnly | None = Field(None, description="출발지가 도착지 바로 옆이면 걸어갈 거리. 이때 options는 빈 목록")
+    walk_only: BusGuideWalkOnly | None = Field(None, description="출발지가 도착지 바로 옆이면 걸어갈 거리(직선). 현재 위치에서 출발했으면 options는 빈 목록, 정류장 이름으로 출발했으면 버스 경로도 함께 줌")
     assumption: str
+    basis: list[BusGuideBasis] = Field(default_factory=list, description="값마다의 계산 방법과 자료 출처 (화면이 '출처·계산 기준'으로 따로 보여 줌)")
 
 
 class BusRouteInfoRequest(BaseModel):
     route: str = Field(..., examples=["160"])
+
+
+class BusRouteRunByHour(BaseModel):
+    date: str = Field(..., description="계획 날짜: 오늘과 예측 범위 끝 중 이른 날부터 거슬러 올라간 가장 가까운 평일. "
+                                       "이 날짜로 시뮬레이션·최적화하면 같은 값을 씀")
+    asof: str = Field(..., description="쓴 시간대별 운행시간 표의 기준일 (기준일 ≤ 계획 날짜 − 21일 중 가장 최근, 시뮬레이션·최적화와 같은 규칙)")
+    daytype: str = Field(..., description="요일유형. 노선 정보는 평일(weekday) 기준")
+    weeks: int = Field(..., description="표 한 칸 = 기준일까지 최근 몇 주의 같은 요일유형·출발 시각 실측 중앙값")
+    minutes: list[int | None] = Field(..., description="기점 출발 시각(0~23시)별 한 바퀴 운행시간(분). 표에 실측이 없는 시각은 null")
+    filled_hours: list[int] | None = Field(
+        None, description="출발이 있는데 표에 실측이 없어 계획이 노선 기본값을 쓰는 시각 (그날 계획의 기점 출발 횟수 기준). "
+                          "버스가 없는 시각은 넣지 않음. 그날 계획을 읽지 못하면 null")
 
 
 class BusRouteInfoResponse(BaseModel):
@@ -118,7 +147,12 @@ class BusRouteInfoResponse(BaseModel):
     interval_weekday: float | None = Field(None, description="평일 기준 배차간격(분)")
     min_interval: float | None = None
     max_interval: float | None = None
-    run_minutes: float | None = Field(None, description="한 바퀴 운행시간(분)")
+    run_minutes: float | None = Field(None, description="한 바퀴 운행시간(분). 노선 기본정보의 고정값")
+    run_by_hour: BusRouteRunByHour | None = Field(
+        None, description="평일 출발 시각별 한 바퀴 운행시간 (PR #45 후속). 계획 날짜(date)의 시뮬레이션·최적화가 버스 대수에 쓰는 값. "
+                          "그 날짜에 쓸 수 있는 표(기준일 ≤ 날짜 − 21일)가 없거나(표는 커밋 제외라 PC마다 다름) 이 노선 값이 없거나, "
+                          "예측 모델이 없어 계획을 돌릴 수 없거나, 14일을 거슬러 올라가도 계획할 평일이 없거나, "
+                          "그날 계획에 이 노선 출발이 하나도 없으면(원천 집계 누락일 등) null")
     authorized_buses: float | None = Field(None, description="인가대수")
     authorized_estimated: bool = Field(False, description="True면 원본에 없어 보완한 인가대수")
     distance_km: float | None = None
