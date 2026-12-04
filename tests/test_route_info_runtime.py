@@ -250,6 +250,18 @@ def test_unknown_departures_fall_back_to_general_note(client, table_case, monkey
     assert run["filled_hours"] is None and "실측 없는 시각은 노선 기본값)" in answer
 
 
+def test_day_without_departures_gives_no_hourly_runtime(client, table_case, monkeypatch):
+    """그날 계획에 이 노선 출발이 하나도 없으면(원천 집계 누락일 등) 그 값을 쓰는 계획이 없어 null (2026-12-04 리뷰)"""
+    adapter, route, *_ = table_case
+    empty_day = {"hourly": pd.DataFrame({"hour": range(24), "trips": [0.0] * 24})}
+    monkeypatch.setattr(adapter.advisor, "analyze_day", lambda *args, **kwargs: empty_day)
+
+    run = client.get(f"/api/bus/routes/{route}/info").json()["run_by_hour"]
+    answer = _chat(client, route)["answer"]
+
+    assert run is None and "⏳" not in answer
+
+
 def test_chatbot_route_info_uses_conversation_now(client, table_case):
     """챗봇은 대화의 '지금'(agent.run now=…, 채점 --today)으로 계획 날짜를 고르고 API는 실제 오늘 (PR #61 리뷰 LOW 2)"""
     adapter, route, fixed, plan, table = table_case
