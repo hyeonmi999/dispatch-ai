@@ -23,7 +23,7 @@ from app.core.domain import DomainAdapter, DomainNotImplemented
 from app.core.history import past_reviews_for
 from app.core.llm import llm_status
 from app.core.registry import registry
-from app.core.schemas import REVIEW_LABELS, AskRequest, ChatRequest, ChatResponse, EmbeddingChoice, LLMOptions, ReviewRequest
+from app.core.schemas import AskRequest, ChatRequest, ChatResponse, EmbeddingChoice, LLMOptions, ReviewRequest
 from app.db import database as db
 from app.db import repository as repo
 
@@ -184,6 +184,5 @@ async def review(advisory_id: int, req: ReviewRequest):
         raise HTTPException(404, f"권고 이력을 찾을 수 없습니다: {advisory_id}")
     if not saved["saved"]:
         # 검토는 한 번만 (이전 결정·사유를 덮어쓰지 않음). 결정을 바꾸려면 권고를 다시 만들어 검토
-        label = REVIEW_LABELS.get(saved["review_status"], saved["review_status"])
-        raise HTTPException(409, f"이미 {label}한 권고입니다: {advisory_id}. 결정을 바꾸려면 권고를 다시 받아 검토하세요")
+        raise HTTPException(409, f"이미 {saved['label']}한 권고입니다: {advisory_id}. 결정을 바꾸려면 권고를 다시 받아 검토하세요")
     return {"id": advisory_id, "review_status": req.status}

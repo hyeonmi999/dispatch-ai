@@ -9,6 +9,7 @@ import logging
 from sqlalchemy import select, update
 
 from app.config import LIST_LIMIT_MAX, PAST_REVIEW_LIMIT
+from app.core.schemas import REVIEW_LABELS
 from app.db import database as db
 from app.db.database import AdvisoryBatch, AdvisoryLog, ChatLog, OptimizationRun, PredictionLog, QALog, RetrainReview
 
@@ -284,7 +285,7 @@ async def get_advisory(advisory_id: int) -> dict | None:
 
 
 async def review_advisory(advisory_id: int, status: str, reviewer: str, note: str) -> dict | None:
-    """검토 결과를 한 번만 남김. 없는 권고면 None, 이미 검토한 권고면 {"saved": False, "review_status": 기존 값}
+    """검토 결과를 한 번만 남김. 없는 권고면 None, 이미 검토한 권고면 {"saved": False, "review_status": 기존 값, "label": 승인·보류·반려}
 
     검토는 권고 한 건에 한 번입니다 (화면도 검토 뒤 버튼을 숨김). 결정을 바꾸려면 권고를 다시 만들어 검토합니다.
     전에는 이 규칙이 화면에만 있어 API로 다시 보내면 이전 결정·사유가 기록 없이 덮어써졌음 (2026-12-04 점검 8번).
@@ -302,7 +303,9 @@ async def review_advisory(advisory_id: int, status: str, reviewer: str, note: st
             return {"saved": True, "review_status": status}
         current = (await session.execute(
             select(AdvisoryLog.review_status).where(AdvisoryLog.id == advisory_id))).scalar_one_or_none()
-    return None if current is None else {"saved": False, "review_status": current}
+    if current is None:
+        return None
+    return {"saved": False, "review_status": current, "label": REVIEW_LABELS.get(current, current)}
 
 
 # ==================================================

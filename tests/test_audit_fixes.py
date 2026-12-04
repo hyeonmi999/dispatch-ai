@@ -96,7 +96,7 @@ def _fake_review(monkeypatch, result):
 
 
 def test_review_again_is_409_and_names_saved_decision(client, monkeypatch):
-    _fake_review(monkeypatch, {"saved": False, "review_status": "held"})
+    _fake_review(monkeypatch, {"saved": False, "review_status": "held", "label": "보류"})
     r = client.post("/api/advisories/7/review", json={"status": "approved"})
     assert r.status_code == 409, r.text
     assert "이미 보류한 권고" in r.json()["detail"]
