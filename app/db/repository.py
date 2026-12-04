@@ -8,7 +8,7 @@ import logging
 
 from sqlalchemy import select, update
 
-from app.config import LIST_LIMIT_MAX, PAST_REVIEW_LIMIT
+from app.config import LIST_LIMIT_MAX
 from app.core.schemas import REVIEW_LABELS
 from app.db import database as db
 from app.db.database import AdvisoryBatch, AdvisoryLog, ChatLog, OptimizationRun, PredictionLog, QALog, RetrainReview
@@ -242,18 +242,25 @@ async def list_advisories(domain: str | None, limit: int = 20) -> list[dict]:
     } for r in rows]
 
 
-async def past_reviews(domain: str, target: str, hour: int | None, limit: int = PAST_REVIEW_LIMIT) -> list[dict]:
+async def past_reviews(domain: str, target: str, hour: int | None, until: str | None = None,
+                       limit: int = LIST_LIMIT_MAX) -> list[dict]:
     """같은 대상(노선)·같은 시간대의 지난 권고 중 담당자가 검토한 것 (최근 검토부터). 다음 권고 카드에 보여 줌 (점검표 #9)
 
+    until(YYYY-MM-DD)을 주면 그 날짜까지의 권고만 (권고 날짜보다 뒤의 검토는 "지난 이력"이 아님).
+    요일유형(공휴일 포함)은 도메인 규칙이라 어댑터(review_history)가 거른 뒤 PAST_REVIEW_LIMIT건으로 자름.
+    그래서 여기서는 넉넉히(limit, 기본 LIST_LIMIT_MAX) 가져옴 — 먼저 20건으로 자르면 다른 요일유형 검토가
+    20건 넘게 쌓였을 때 같은 요일유형 이력이 있어도 "없음"이 됨 (#62 리뷰 LOW, 2026-12-05).
     DB가 없거나 읽기에 실패하면 빈 목록 (권고 자체는 막지 않음).
     """
     if not db.state["available"] or not target or hour is None:
         return []
     try:
+        conds = [AdvisoryLog.domain == domain, AdvisoryLog.target == target, AdvisoryLog.hour == hour,
+                 AdvisoryLog.review_status != "pending"]
+        if until:
+            conds.append(AdvisoryLog.target_date <= dt.date.fromisoformat(str(until)[:10]))
         async with db.SessionLocal() as session:
-            q = (select(AdvisoryLog)
-                 .where(AdvisoryLog.domain == domain, AdvisoryLog.target == target, AdvisoryLog.hour == hour,
-                        AdvisoryLog.review_status != "pending")
+            q = (select(AdvisoryLog).where(*conds)
                  .order_by(AdvisoryLog.reviewed_at.desc(), AdvisoryLog.id.desc())
                  .limit(min(max(limit, 1), LIST_LIMIT_MAX)))
             rows = (await session.execute(q)).scalars().all()

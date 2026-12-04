@@ -368,7 +368,7 @@ GET /api/bus/traffic/snapshots?limit=50
 
 ## 8. 권고의 `past_reviews` — 지난 검토 이력 (점검표 #9, P5)
 
-`POST /api/bus/advise`와 `POST /api/bus/advise/all`의 각 권고에 붙습니다. 같은 노선·같은 시간대·같은 요일유형(평일·토·일/공휴일)의 지난 권고 중 담당자가 승인·보류·반려한 것을 모읍니다 (`advisory_log`, 최근 검토부터 최대 `PAST_REVIEW_LIMIT`=20건 조회). DB가 없거나 이력이 없으면 `null`.
+`POST /api/bus/advise`와 `POST /api/bus/advise/all`의 각 권고에 붙습니다. 같은 노선·같은 시간대·같은 요일유형(평일·토·일/공휴일)의 지난 권고 중 담당자가 승인·보류·반려한 것을 모읍니다 (`advisory_log`). DB에서는 권고 날짜까지의 검토를 최근 검토부터 최대 100건(`LIST_LIMIT_MAX`) 읽고, 요일유형으로 거른 뒤 최근 `PAST_REVIEW_LIMIT`=20건만 씁니다. DB가 없거나 이력이 없거나 이력 정리에 실패하면 `null`이고, 이때도 권고는 그대로 나갑니다.
 
 ```json
 "past_reviews": {

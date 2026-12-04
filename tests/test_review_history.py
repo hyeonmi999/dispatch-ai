@@ -71,3 +71,112 @@ def test_adapter_keeps_same_daytype_and_attaches_actual(client):
                                                    "use_llm": False}).json()
     later = [_item(3, f"{weekdays[-1]:%Y-%m-%d}", "increase", "rejected")]
     assert bus.review_history(earlier, later) is None
+
+
+def test_adapter_filters_daytype_before_cutting(client):
+    """요일유형으로 먼저 거르고 나서 PAST_REVIEW_LIMIT건으로 자름 (#62 리뷰 LOW 1)
+
+    최근 평일 검토가 20건 넘게 쌓여도 주말 권고에는 예전 주말 검토가 남아야 함. 남은 같은 요일유형 이력은 20건까지만 씀.
+    """
+    from app.config import PAST_REVIEW_LIMIT
+    from app.core.registry import registry
+    from app.domains.bus.features import daytype_of
+
+    bus = registry.get("bus")
+    meta = client.get("/api/bus/meta").json()
+    route = meta["routes"][0]["route"]
+    end = pd.Timestamp(meta["dates"]["max_date"])
+    weekend = next(d for d in pd.date_range(end=end, periods=14)[::-1] if daytype_of(d) != "weekday")
+    advice = client.post("/api/bus/advise", json={"route": route, "date": f"{weekend:%Y-%m-%d}", "hour": 8,
+                                                  "use_llm": False}).json()
+    # 최근 검토부터: 권고 날짜 이전 평일 검토 PAST_REVIEW_LIMIT + 5건이 앞에, 같은 요일유형 주말 검토 1건이 맨 뒤
+    old_days = pd.date_range(end=weekend - pd.Timedelta(days=1), periods=60)[::-1]
+    weekdays = [d for d in old_days if daytype_of(d) == "weekday"][:PAST_REVIEW_LIMIT + 5]
+    same_type = next(d for d in old_days if daytype_of(d) == daytype_of(weekend))
+    items = [_item(100 + i, f"{d:%Y-%m-%d}", "increase", "approved") for i, d in enumerate(weekdays)]
+    items.append(_item(1, f"{same_type:%Y-%m-%d}", "increase", "rejected", "주말 사유"))
+    out = bus.review_history(advice, items)
+    assert out is not None and out["n"] == 1 and out["items"][0]["id"] == 1
+
+    # 같은 요일유형 이력이 PAST_REVIEW_LIMIT보다 많으면 최근 것부터 그 수까지만 (실측 조회도 그만큼만)
+    wd_end = next(d for d in pd.date_range(end=end, periods=7)[::-1] if daytype_of(d) == "weekday")
+    wd_advice = client.post("/api/bus/advise", json={"route": route, "date": f"{wd_end:%Y-%m-%d}", "hour": 8,
+                                                     "use_llm": False}).json()
+    many = [d for d in pd.date_range(end=wd_end, periods=60)[::-1] if daytype_of(d) == "weekday"][:PAST_REVIEW_LIMIT + 5]
+    calls = []
+    real = bus.advisor.hour_state
+
+    def counting(route_, date, hour):
+        calls.append(date)
+        return real(route_, date, hour)
+
+    bus.advisor.hour_state = counting
+    try:
+        out = bus.review_history(wd_advice, [_item(i, f"{d:%Y-%m-%d}", "keep", "approved") for i, d in enumerate(many)])
+    finally:
+        del bus.advisor.hour_state
+    assert out["n"] == PAST_REVIEW_LIMIT and len(calls) == PAST_REVIEW_LIMIT
+
+
+def test_past_reviews_query_filters_until_date_and_reads_enough(monkeypatch):
+    """DB 쿼리: 권고 날짜까지만, 그리고 20건이 아니라 넉넉히(LIST_LIMIT_MAX) 읽음 (#62 리뷰 LOW 1)"""
+    import asyncio
+
+    from app.config import LIST_LIMIT_MAX
+    from app.db import database as db
+    from app.db import repository as repo
+
+    seen = []
+
+    class FakeResult:
+        def scalars(self):
+            return self
+
+        def all(self):
+            return []
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def execute(self, q):
+            seen.append(q)
+            return FakeResult()
+
+    monkeypatch.setitem(db.state, "available", True)
+    monkeypatch.setattr(db, "SessionLocal", lambda: FakeSession(), raising=False)
+    assert asyncio.run(repo.past_reviews("bus", "143", 8, until="2026-10-28")) == []
+    sql = str(seen[0].compile(compile_kwargs={"literal_binds": True}))
+    assert "target_date <= '2026-10-28'" in sql
+    assert f"LIMIT {LIST_LIMIT_MAX}" in sql
+    asyncio.run(repo.past_reviews("bus", "143", 8))                 # until 없으면 날짜 조건 없음
+    assert "target_date" not in str(seen[1].compile(compile_kwargs={"literal_binds": True})).split("WHERE")[1]
+
+
+def test_review_history_failure_does_not_block_advise(client, monkeypatch, caplog):
+    """이력 정리에서 예상 못 한 예외가 나도 /advise는 200, past_reviews는 null, 경고는 남김 (#62 리뷰 LOW 2)"""
+    from app.core import history
+    from app.core.registry import registry
+
+    bus = registry.get("bus")
+    meta = client.get("/api/bus/meta").json()
+    route, date = meta["routes"][0]["route"], meta["dates"]["max_date"]
+    asked = {}
+
+    async def fake_past_reviews(domain, target, hour, until=None, limit=100):
+        asked.update(domain=domain, target=target, hour=hour, until=until)
+        return [_item(1, date, "increase", "rejected")]
+
+    def broken(advice, items):
+        raise RuntimeError("정리 실패")
+
+    monkeypatch.setattr(history.repo, "past_reviews", fake_past_reviews)
+    monkeypatch.setattr(bus, "review_history", broken)
+    with caplog.at_level("WARNING", logger="app.core.history"):
+        r = client.post("/api/bus/advise", json={"route": route, "date": date, "hour": 8, "use_llm": False})
+    assert r.status_code == 200 and r.json()["past_reviews"] is None
+    assert asked == {"domain": "bus", "target": route, "hour": 8, "until": date}     # 권고 날짜까지만 읽게 넘김
+    assert any("지난 검토 이력을 정리하지 못해" in m for m in caplog.messages)

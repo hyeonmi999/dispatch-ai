@@ -93,7 +93,7 @@ RAG_DOCUMENT_SUFFIXES = (".pdf", ".txt")     # 규정 문서로 읽는 파일 (�
 
 # 목록 API가 한 번에 돌려주는 최대 개수
 LIST_LIMIT_MAX = 100
-PAST_REVIEW_LIMIT = 20         # 다음 권고 카드에 보여 줄 같은 노선·시간대의 지난 검토 이력 수 (점검표 #9)
+PAST_REVIEW_LIMIT = 20         # 다음 권고 카드에 쓸 같은 노선·시간대·요일유형의 지난 검토 이력 수 (점검표 #9). 요일유형으로 거른 뒤 자름
 
 # 배차 상담 챗봇 (app/core/agent.py)
 CHAT_MESSAGE_MAX = 500      # 질문 한 건의 최대 글자 수
