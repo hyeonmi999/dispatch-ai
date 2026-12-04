@@ -11,7 +11,7 @@
         :selected-route="route?.route"
         :db-available="dbAvailable"
         @select-route="(r) => emit('select-route', r)"
-        @reviewed="load"
+        @reviewed="onReviewed"
       />
     </template>
     <template v-else>
@@ -38,7 +38,7 @@ const props = defineProps({
   dbAvailable: { type: Boolean, default: false },
   refresh: { type: Number, default: 0 },
 })
-const emit = defineEmits(['select-route', 'goto'])
+const emit = defineEmits(['select-route', 'goto', 'changed'])
 const message = useMessage()
 const history = ref([])
 const saved = ref(null)
@@ -53,6 +53,16 @@ async function load() {
   } catch {
     history.value = []
   }
+  // 열어 둔 묶음도 다시 받음: 다른 패널(배차 권고)이나 다른 사람이 같은 권고를 검토하면 여기 카드가 예전 상태로 남았음
+  if (saved.value) {
+    const id = saved.value.batch_id
+    try {
+      const fresh = await api.advisoryBatch(id)
+      if (saved.value?.batch_id === id) saved.value = fresh
+    } catch {
+      /* 목록은 받았으니 카드는 그대로 둠 */
+    }
+  }
 }
 
 // 이력 항목(시간대 묶음) 클릭: 그 시간대의 노선별 저장된 권고를 열고, 날짜·시간도 그 시점으로 이동
@@ -63,6 +73,12 @@ async function open(h) {
   } catch (e) {
     message.error(errorMessage(e))
   }
+}
+
+// 여기서 검토하면 배차 권고 패널(같은 묶음을 띄워 둔 경우)도 알 수 있게 알림
+function onReviewed() {
+  load()
+  emit('changed')
 }
 
 onMounted(load)
