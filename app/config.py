@@ -98,6 +98,7 @@ LIST_LIMIT_MAX = 100
 CHAT_MESSAGE_MAX = 500      # 질문 한 건의 최대 글자 수
 CHAT_HISTORY_MAX = 10       # 이어 묻기에 쓰는 이전 대화 개수 상한
 CHAT_HISTORY_ITEM_MAX = 2000  # 이전 대화 한 건의 최대 글자 수
+CHAT_ROUTER_MAX_TOKENS = 16  # LLM에게 기능 이름 하나만 받을 때의 최대 토큰 (llm_router=true)
 CHAT_NOTE_MAX = 80          # use_llm일 때 문장 틀 답변 아래에 LLM이 덧붙이는 한 줄의 최대 글자 수
 CHAT_NOTE_MARK = "💬"       # 그 한 줄 앞에 붙는 표시 (문장 틀 답변과 구분)
 
@@ -230,6 +231,7 @@ DRIFT_MAE_RATIO = 1.2               # 주간 정류장·시간 MAE가 평가 MAE
 DRIFT_P90_COVERAGE_MIN = 85.0       # 노선·시간 합계가 P90 상한 이하인 비율(%)이 이보다 낮으면 (평가 구간 합격 범위 88~92%)
 DRIFT_MIN_DAYS = 3                  # 실측이 있는 날이 이보다 적으면 판정 보류
 DRIFT_LIST_LIMIT = 20               # GET /api/bus/drift 기본 개수
+CHAT_DRIFT_WEEKS = 5                # 챗봇이 예측 오차 점검을 답할 때 함께 요약하는 최근 점검 수
 DRIFT_RETRAIN_STEPS = [
     "학습 구간을 새 실측까지 옮길지 정하기: app/config.py의 BUS_VALID_START·BUS_TUNE_END (옮기면 평가 구간이 바뀌어 성능 비교·오차 설명을 다시 채점해야 함)",
     "python scripts/train_bus.py --mode real",
@@ -244,6 +246,7 @@ GUIDE_WALK_M = 500             # 이 거리 안의 정류장을 출발 후보로
 GUIDE_TRANSFER_M = 150         # 갈아탈 때 걸어서 옮길 수 있는 정류장 사이 거리
 GUIDE_PLACE_M = 300            # 이름으로 찾은 정류장 주변 이 거리 안의 정류장도 타고 내릴 곳으로 봄 (길 건너·다른 출구)
 GUIDE_WALK_M_PER_MIN = 70      # 걷는 속도 (분당 m)
+GUIDE_DIRECTION_MIN_M = 30     # 걸을 거리가 이보다 짧으면 방향(북동쪽 등)을 말하지 않음 (좌표 오차로 방향이 뒤집힐 수 있는 거리)
 GUIDE_MAX_OPTIONS = 3          # 보여 줄 경로 수
 GUIDE_CANDIDATES = 12          # 시간·혼잡도를 계산해 볼 경로 후보 수 (정류장 수가 적은 순)
 GUIDE_SCAN_FACTOR = 10         # 운행하지 않는 노선을 건너뛰며 후보를 최대 몇 배까지 더 볼지
