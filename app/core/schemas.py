@@ -52,6 +52,29 @@ class ChatLocation(BaseModel):
     lng: float = Field(..., ge=124, le=132)
 
 
+class ChatFeedbackRequest(BaseModel):
+    helpful: bool = Field(..., description="True: 도움이 됐어요 / False: 아니에요")
+
+
+class ChatFeedbackResponse(BaseModel):
+    chat_id: int
+    helpful: bool
+    updated_at: str
+
+
+class ChatFeedbackItem(ChatFeedbackResponse):
+    question: str
+    answer: str
+    intent: str
+    tools: list[str] = Field(default_factory=list)
+    numbers_verified: bool | None = None
+
+
+class ChatFeedbackList(BaseModel):
+    db: dict
+    items: list[ChatFeedbackItem]
+
+
 class ChatRequest(LLMOptions):
     message: str = Field(..., min_length=2, max_length=CHAT_MESSAGE_MAX, examples=["160번 10월 28일 오후 3시에 혼잡해?"])
     history: list[ChatTurn] = Field(default_factory=list, max_length=CHAT_HISTORY_MAX,
@@ -62,7 +85,7 @@ class ChatRequest(LLMOptions):
 
 
 class ChatToolCall(BaseModel):
-    name: str = Field(..., description="predict / advise / ask / guide / route_info / simulate / optimize")
+    name: str = Field(..., description="predict / advise / ask / guide / route_info / simulate / optimize / drift")
     args: dict = Field(default_factory=dict)
     ok: bool = Field(True, description="False면 기능이 오류를 돌려줌 (answer에 이유)")
 
@@ -80,7 +103,7 @@ class ChatSource(BaseModel):
 class ChatResponse(BaseModel):
     domain: str
     answer: str
-    intent: str = Field(..., description="predict / advise / ask / guide / route_info / simulate / optimize / clarify / out_of_scope")
+    intent: str = Field(..., description="predict / advise / ask / guide / route_info / simulate / optimize / drift / clarify / out_of_scope")
     slots: dict = Field(default_factory=dict, description="질문에서 뽑은 값 (route, date, hour, interval, origin, destination)")
     tools: list[ChatToolCall] = Field(default_factory=list, description="부른 기능 목록")
     sources: list[ChatSource] = Field(default_factory=list, description="근거 조항")
