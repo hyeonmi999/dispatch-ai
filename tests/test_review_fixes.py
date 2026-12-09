@@ -79,6 +79,50 @@ def test_places_ignore_time_words_and_function_words():
     assert extract_places("서울역에서 서울역버스환승센터 어떻게 가?") == {"origin": "서울역", "destination": "서울역버스환승센터"}
 
 
+@pytest.mark.parametrize("message, expected", [
+    # 이슈 #63 (박성훈 전체 점검): 여러 낱말 장소가 한 낱말로 잘려 엉뚱한 정류장으로 안내했음 ("출구" → 길음역출구)
+    ("강남역 1번 출구에서 종로3가 어떻게 가?", {"origin": "강남역1번출구", "destination": "종로3가"}),
+    ("시청역 2번출구에서 혜화역 어떻게 가?", {"origin": "시청역2번출구", "destination": "혜화역"}),
+    ("고려대 정문에서 안암역 어떻게 가?", {"origin": "고려대정문", "destination": "안암역"}),
+    ("정릉우체국앞에서 서울역 버스환승센터 어떻게 가?", {"origin": "정릉우체국앞", "destination": "서울역버스환승센터"}),
+    # 앞에 온 도착 이름·노선번호는 출발 이름에 붙이지 않음
+    ("종로3가까지 강남역에서 어떻게 가?", {"origin": "강남역", "destination": "종로3가까지"}),
+    ("효창공원역에서 서울역까지 급하게 어떻게 가?", {"origin": "효창공원역", "destination": "서울역까지"}),
+])
+def test_places_keep_multi_word_names(message, expected):
+    assert extract_places(message) == expected
+
+
+@pytest.mark.parametrize("message, date, hour", [
+    # 이슈 #63: 오전·오후 없는 1~5시는 오후로 (그 시간엔 대부분 노선이 운행하지 않음), "밤 12시"는 다음 날 0시
+    ("143번 내일 3시 30분에 붐벼?", "2026-11-20", 15),
+    ("143번 10월 28일 밤 12시에 붐벼?", "2026-10-29", 0),
+    ("143번 내일 새벽 3시에 붐벼?", "2026-11-20", 3),           # 새벽·오전을 말하면 그대로
+    ("143번 내일 오전 5시에 붐벼?", "2026-11-20", 5),
+    ("N13번 내일 2시에 붐벼?", "2026-11-20", 2),               # 심야버스는 그대로
+    ("143번 내일 8시에 붐벼?", "2026-11-20", 8),               # 6시부터는 예전과 같음
+])
+def test_hour_without_am_pm(message, date, hour):
+    slots = extract(message, ROUTES, TODAY, ALL_ROUTES)
+    assert (slots["date"], slots["hour"]) == (date, hour)
+
+
+@pytest.mark.parametrize("message, hours", [
+    # 재현 (PR #68 리뷰 MEDIUM): 범위에는 오후 규칙이 없어 hour 15인데 hours [3, 4, 5] → 새벽 3~5시를 최적화했음
+    ("11월 20일 3시부터 5시까지 전 노선 최적화해줘", [15, 16, 17]),
+    ("내일 1~3시 전체 노선 최적화", [13, 14, 15]),
+    ("내일 3시부터 9시 전체 노선 최적화", list(range(15, 22))),   # 시작을 오후로 봤으면 끝도 오후
+    ("내일 오전 3시~5시 전체 노선 최적화", [3, 4, 5]),             # 시작에 붙은 말을 끝도 따름
+    ("내일 새벽 3시부터 5시 전체 노선 최적화", [3, 4, 5]),
+    ("내일 7시부터 9시 전체 노선 최적화", [7, 8, 9]),              # 6시부터는 예전과 같음
+    ("N13번 내일 1시부터 3시", [1, 2, 3]),                         # 심야버스는 그대로
+])
+def test_hour_range_uses_same_pm_rule(message, hours):
+    slots = extract(message, ROUTES, TODAY, ALL_ROUTES)
+    assert slots["hours"] == hours
+    assert slots["hour"] in hours           # 한 문장 안의 hour와 hours가 엇갈리지 않음
+
+
 # ==================================================
 # 3. 이전 대화 이어 쓰기
 # ==================================================

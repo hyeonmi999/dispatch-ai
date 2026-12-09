@@ -101,6 +101,9 @@ CHAT_HISTORY_ITEM_MAX = 2000  # 이전 대화 한 건의 최대 글자 수
 CHAT_ROUTER_MAX_TOKENS = 16  # LLM에게 기능 이름 하나만 받을 때의 최대 토큰 (llm_router=true)
 CHAT_NOTE_MAX = 80          # use_llm일 때 문장 틀 답변 아래에 LLM이 덧붙이는 한 줄의 최대 글자 수
 CHAT_NOTE_MARK = "💬"       # 그 한 줄 앞에 붙는 표시 (문장 틀 답변과 구분)
+# 그 한 줄을 붙일지. 검증을 통과하는 문장이 드물고(30건 중 15건, 점검 3번 중 0번) 통과해도 상투적이라
+# 응답 시간만 늘어 기본으로 끔 (이슈 #63, 2026-12-04). use_llm=true여도 규정 답변의 LLM 요약은 그대로
+CHAT_NOTE_ENABLED = False
 
 
 # ==================================================

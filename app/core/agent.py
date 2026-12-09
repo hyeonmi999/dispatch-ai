@@ -28,7 +28,7 @@ import time
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from app.config import CHAT_DRIFT_WEEKS, CHAT_NOTE_MARK, CHAT_ROUTER_MAX_TOKENS, CHAT_NOTE_MAX, GUIDE_START_HOUR_NOTE, GUIDE_WALK_M_PER_MIN, NOT_FOUND_ANSWER, RAG_TOP_K
+from app.config import CHAT_DRIFT_WEEKS, CHAT_NOTE_ENABLED, CHAT_NOTE_MARK, CHAT_ROUTER_MAX_TOKENS, CHAT_NOTE_MAX, GUIDE_START_HOUR_NOTE, GUIDE_WALK_M_PER_MIN, NOT_FOUND_ANSWER, RAG_TOP_K
 from app.core import llm as llm_module
 from app.core.domain import DomainAdapter, InvalidRequest
 from app.core.llm import LLMConfigError
@@ -169,6 +169,7 @@ def classify(message: str, has_route: bool) -> str | None:
 RELATIVE_DAYS = {"그저께": -2, "어제": -1, "내일모레": 2, "낼모레": 2, "모레": 2, "오늘": 0, "내일": 1}
 PM_WORDS = ("오후", "저녁", "밤", "낮")
 NIGHT_PM_FROM = 6          # "밤 10시"는 22시, "밤 1시"는 1시 (밤은 6시부터만 오후로 봄)
+BARE_PM_HOURS = range(1, 6)   # 오전·오후 없이 1~5시라고 하면 오후로 봄. 새벽·오전을 말했거나 심야버스(N…)면 그대로 (이슈 #63)
 COMMUTE_HOURS = {"출근": 8, "퇴근": 18}     # "출근 시간"처럼 시각 없이 물을 때의 대표 시간대
 COMMUTE_RANGES = {"출근": [7, 8, 9], "퇴근": [17, 18, 19]}   # 여러 시간대를 받는 기능(전 노선 최적화)에 쓰는 범위
 _HOUR_RANGE_RE = re.compile(r"(오전|오후|아침|낮|저녁|밤|새벽)?\s*(\d{1,2})\s*시?\s*(?:~|-|부터|에서)\s*(오전|오후|아침|낮|저녁|밤|새벽)?\s*(\d{1,2})\s*시")
@@ -250,12 +251,17 @@ def extract(message: str, routes: list[str], today: dt.date, all_routes: list[st
 
     # 시간: "오후 3시" · "15시" · "15:00" · "출근 시간"
     hour = None
+    night_route = str(slots.get("route", "")).upper().startswith("N")
     if m := _HOUR_RE.search(message):
         hour = int(m.group(2))
         if _is_pm(m.group(1), hour):
             hour += 12
+        elif m.group(1) is None and hour in BARE_PM_HOURS and not night_route:
+            hour += 12          # 오전·오후 없는 "3시"는 오후 3시 (그 시간엔 대부분 노선이 운행하지 않음, 이슈 #63)
         elif m.group(1) in ("오전", "밤", "새벽") and hour == 12:
             hour = 0
+            if m.group(1) == "밤" and found:     # "밤 12시"는 다음 날 0시 (이슈 #63)
+                slots["date"] = (found + dt.timedelta(days=1)).isoformat()
     elif m := _CLOCK_RE.search(message):
         hour = int(m.group(1))
     else:
@@ -267,11 +273,15 @@ def extract(message: str, routes: list[str], today: dt.date, all_routes: list[st
         slots["hour"] = hour
 
     # 시간 범위: "6시부터 9시", "7~9시", "출근 시간" → 여러 시간대 (전 노선 최적화용)
+    # 오전·오후 없는 1~5시는 하나짜리 시각과 같은 규칙으로 오후 ("3시부터 5시까지" → 15~17시, PR #68 리뷰)
     def clock(word, value):
         value = int(value)
-        return value + 12 if _is_pm(word, value) else value
+        bare_pm = word is None and value in BARE_PM_HOURS and not night_route
+        return value + 12 if _is_pm(word, value) or bare_pm else value
     if m := _HOUR_RANGE_RE.search(message):
         start, end = clock(m.group(1), m.group(2)), clock(m.group(3) or m.group(1), m.group(4))
+        if m.group(1) is None and m.group(3) is None and start != int(m.group(2)) and start > end and end + 12 <= 23:
+            end += 12           # "3시부터 9시" → 15~21시: 시작을 오후로 봤으면 끝도 오후
         if 0 <= start <= end <= 23:
             slots["hours"] = list(range(start, end + 1))
     elif "hour" in slots and not _HOUR_RE.search(message) and not _CLOCK_RE.search(message):
@@ -298,6 +308,8 @@ _NOT_A_PLACE_RE = re.compile(
 NOT_PLACE_WORDS = {"가는", "가려는", "가는데", "가려고", "갈", "가", "타고", "타는", "버스", "버스로", "버스는", "노선", "어떤", "무슨",
                    "몇", "번", "좀", "빨리", "제일", "가장", "그럼", "그러면", "아니", "혹시",
                    "어느", "제가", "내가", "있는", "이", "출발해", "출발해서", "현재"}      # 2026-12-01 E-3: "제가 있는 이 위치에서 … 어떤"
+_PLACE_NUMBER_RE = re.compile(r"^\d+번$")     # "1번 출구"의 1번: 장소 이름 가운데에서만 이어 붙임
+TO_SUFFIXES = ("까지", "으로", "에")            # 도착 이름 끝의 조사 ('로'는 "을지로"처럼 이름 끝과 같아서 넣지 않음)
 # 문장에서 길안내 표현이 시작되는 곳을 찾을 때는 '환승'을 빼고 봄 ("서울역버스환승센터"에서 자르지 않게)
 GUIDE_CUT_WORDS = tuple(w for w in GUIDE_WORDS + GUIDE_NO_ROUTE_WORDS if w != "환승")
 
@@ -309,23 +321,49 @@ def extract_places(message: str) -> dict:
     """
     positions = [message.find(w) for w in GUIDE_CUT_WORDS if w in message]
     head = message[:min(positions)] if positions else message
+    tokens = head.split()
+    is_place = lambda t: not _NOT_A_PLACE_RE.match(t) and t not in NOT_PLACE_WORDS and not _has(t, HERE_WORDS)  # noqa: E731
+    ends_place = lambda t: t.endswith(TO_SUFFIXES)                                                              # noqa: E731
     out: dict = {}
-    rest = []
-    for token in head.split():
+    used: set[int] = set()
+    for i, token in enumerate(tokens):
         suffix = next((s for s in FROM_SUFFIXES if token.endswith(s) and len(token) > len(s)), None)
         taken = "origin" in out or "from_here" in out
         if token in HERE_FROM and not taken:
             out["from_here"] = True
+            used.add(i)
         elif suffix and not taken:
             name = token[: -len(suffix)]
+            used.add(i)
             if _has(name, HERE_WORDS):
                 out["from_here"] = True
-            else:
-                out["origin"] = name
-        elif not _NOT_A_PLACE_RE.match(token) and token not in NOT_PLACE_WORDS and not _has(token, HERE_WORDS):
-            rest.append(token)
-    if rest:
-        out["destination"] = rest[-1]
+                continue
+            # 바로 앞에 붙은 장소 낱말도 이름의 일부: "강남역 1번 출구에서" → 강남역1번출구 (이슈 #63: 전에는 "출구"만 남음)
+            # 도착 조사로 끝나는 낱말("종로3가까지")에서는 멈추고, 맨 앞의 "N번"(노선번호)은 붙이지 않음
+            j = i - 1
+            while j >= 0 and not ends_place(tokens[j]) and (is_place(tokens[j]) or _PLACE_NUMBER_RE.match(tokens[j])):
+                j -= 1
+            parts = tokens[j + 1:i] + [name]
+            while len(parts) > 1 and _PLACE_NUMBER_RE.match(parts[0]):
+                parts.pop(0)
+            used.update(range(i - len(parts) + 1, i))
+            out["origin"] = "".join(parts)
+    # 도착: 출발에 쓰지 않은 낱말 중 마지막 장소 낱말 덩어리. "서울역 버스환승센터" → 서울역버스환승센터 (이슈 #63)
+    # "까지·으로·에"로 끝나는 덩어리가 있으면 그것이 도착 ("서울역까지 급하게" → 서울역까지)
+    run: list[str] = []
+    last: list[str] = []
+    marked: list[str] = []
+    for i, token in enumerate(tokens):
+        if i not in used and (is_place(token) or (run and _PLACE_NUMBER_RE.match(token))):
+            run.append(token)
+            if not ends_place(token):
+                continue
+            marked = run
+        if run:
+            last, run = run, []
+    last = marked or run or last
+    if last:
+        out["destination"] = "".join(last)
     return out
 
 
@@ -1142,7 +1180,7 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
     evidence = {k: v for k, v in facts.items() if k != "data"}
     # 답변은 항상 문장 틀 그대로. use_llm이면 그 아래에 LLM이 쓴 확인 사항 한 줄만 붙이고, 확인을 못 넘으면 붙이지 않음
     verified = verify_numbers(answer, evidence, slots)
-    if use_llm and intent in ("predict", "advise"):   # 길안내·노선 정보는 줄 단위 목록이라 붙이지 않음
+    if use_llm and CHAT_NOTE_ENABLED and intent in ("predict", "advise"):   # 길안내·노선 정보는 줄 단위 목록이라 붙이지 않음
         note = _note(llm, message, answer, evidence)
         if note:
             return done(intent, f"{answer}\n{CHAT_NOTE_MARK} {note}", tools, sources, verified=verified, used_llm=llm, data=data)
