@@ -118,7 +118,8 @@ def fleet_check(inputs: dict, plan: dict) -> list[dict]:
         trips = [float(t) for t in r["current"]]
         for hour in hours:
             trips[hour] = plan[route, hour]
-        limits = _fleet_limits(r, hours)          # 현행이 이미 넘는 순간은 현행 값까지 허용한 한도
+        # 채점은 진짜 인가대수 기준 (최적화의 여유 BUS_OPT_FLEET_MARGIN은 빼지 않음). 현행이 이미 넘는 순간은 현행 값까지
+        limits = _fleet_limits(r, hours, margin=0)
         on_road = {m: _on_road(trips, r["run_minutes"], m) for m in _checkpoints(r["run_minutes"], hours)}
         rows.append({
             "date": inputs["date"], "route": route, "fleet": r["fleet"],

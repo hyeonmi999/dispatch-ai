@@ -33,6 +33,23 @@
       <SourceList :sources="a.evidence.sources" />
     </template>
 
+    <template v-if="past && past.n">
+      <div class="sec">지난 검토 이력 <span class="sm">같은 노선·시간대·요일유형 · 권고 숫자는 그대로</span></div>
+      <ul class="rationale">
+        <li v-for="(n, i) in past.notes" :key="i">{{ n }}</li>
+      </ul>
+      <table class="past">
+        <tbody>
+          <tr v-for="it in past.items" :key="it.id">
+            <td class="num">{{ it.date }}</td>
+            <td>{{ ACTIONS[it.action] || it.action }}</td>
+            <td>{{ STATUS[it.review_status] || it.review_status }}</td>
+            <td class="num">{{ it.actual_congestion == null ? '실측 전' : `실제 ${fmtCongestion(it.actual_congestion)}` }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </template>
+
     <div class="foot">
       <div class="conf">
         <span class="sm">신뢰도</span>
@@ -40,8 +57,12 @@
         <span class="num sm">{{ Math.round(a.confidence * 100) }}%</span>
       </div>
       <span v-if="reviewed" class="done">{{ STATUS[reviewed] }} 완료</span>
-      <div v-else class="rv" role="group" :aria-label="`${a.route}번 권고 검토`">
-        <button v-for="(label, key) in STATUS" :key="key" :disabled="!canReview" @click="review(key)">{{ label }}</button>
+      <div v-else class="rv-wrap">
+        <input v-model="note" class="note" :disabled="!canReview" maxlength="200" placeholder="사유 (선택, 다음 권고에 보임)"
+               :aria-label="`${a.route}번 권고 검토 사유`" />
+        <div class="rv" role="group" :aria-label="`${a.route}번 권고 검토`">
+          <button v-for="(label, key) in STATUS" :key="key" :disabled="!canReview" @click="review(key)">{{ label }}</button>
+        </div>
       </div>
     </div>
     <div class="sm meta">
@@ -67,6 +88,9 @@ const a = computed(() => props.advice)
 const reviewed = ref(props.advice.review_status && props.advice.review_status !== 'pending' ? props.advice.review_status : null)
 const canReview = computed(() => props.dbAvailable && a.value.advisory_id != null)
 const STATUS = { approved: '승인', held: '보류', rejected: '반려' }
+const ACTIONS = { increase: '증차', increase_limited: '증차(한계)', decrease: '감차', keep: '유지' }
+const past = computed(() => a.value.past_reviews)
+const note = ref('')
 
 function levelOf(c) {
   if (c < 0.45) return '여유'
@@ -77,7 +101,7 @@ function levelOf(c) {
 
 async function review(status) {
   try {
-    await api.review(a.value.advisory_id, { status, reviewer: '배차 담당자', note: '' })
+    await api.review(a.value.advisory_id, { status, reviewer: '배차 담당자', note: note.value.trim() })
     reviewed.value = status
     message.success(`권고 #${a.value.advisory_id} ${STATUS[status]} 처리됨`)
     emit('reviewed', status)
@@ -107,5 +131,9 @@ dd small { font-size: 11px; color: var(--ink3); margin-left: 2px; }
 .rv button:last-child { border-right: 0; }
 .rv button:hover:not(:disabled) { background: var(--ink); color: var(--panel); }
 .rv button:disabled { opacity: 0.45; cursor: not-allowed; }
+.past { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+.past td { padding: 2px 4px; border-bottom: 1px solid var(--line); color: var(--ink2); }
+.rv-wrap { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.note { font-size: 12px; padding: 3px 6px; min-height: 28px; border: 1px solid var(--line); background: transparent; color: var(--ink); width: 180px; }
 .meta { text-align: right; margin-top: 6px; overflow-wrap: anywhere; }
 </style>

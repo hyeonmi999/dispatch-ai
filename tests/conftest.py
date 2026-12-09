@@ -30,7 +30,8 @@ def sample_model():
         subprocess.run([sys.executable, "scripts/make_sample_data.py"], cwd=ROOT, check=True)
     if not (ROOT / "data/processed/bus_sample_store.parquet").exists():
         subprocess.run([sys.executable, "scripts/train_bus.py", "--mode", "sample"], cwd=ROOT, check=True)
-    if not (ROOT / "models/bus/sample/p90.json").exists():
+    p90 = ROOT / "models/bus/sample/p90.json"
+    if not p90.exists() or '"peak"' not in p90.read_text(encoding="utf-8"):     # 옛 비율표(최대 혼잡 구간 기준 없음)면 다시 만듦
         subprocess.run([sys.executable, "scripts/calibrate_p90.py", "--mode", "sample"], cwd=ROOT, check=True)
 
 
