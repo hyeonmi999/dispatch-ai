@@ -3,7 +3,7 @@
     <div ref="listEl" class="list" aria-live="polite">
       <!-- 빈 상태 -->
       <div v-if="!turns.length && !loading" class="empty">
-        <p class="empty-note">노선·날짜·시간을 넣어 물어보세요. 예측·배차 권고·운수 규정 중 맞는 기능을 불러 답합니다.</p>
+        <p class="empty-note">노선·날짜·시간을 넣어 물어보세요. 예측·배차 권고·운수 규정·길안내·노선 정보·간격 시뮬레이션·전 노선 최적화·예측 오차 점검 중 맞는 기능을 불러 답합니다.</p>
         <button v-for="q in examples" :key="q" class="ex" @click="send(q)">{{ q }}</button>
       </div>
 
@@ -67,7 +67,8 @@
     <GuideModal v-model:show="guideOpen" :guide="guideData" :geometries="geometries" />
 
     <div class="opts">
-      <label><input v-model="useLlm" type="checkbox" />{{ llm === 'qwen' ? '로컬 모델' : 'GPT-4o-mini' }}로 문장 다듬기 (느림)</label>
+      <!-- 예측·권고 답에 붙이던 💬 한 줄은 꺼 두어(CHAT_NOTE_ENABLED, #68) 지금은 규정 답의 요약에만 쓰임 -->
+      <label title="예측·권고·길안내 답은 숫자 그대로 문장 틀로 답합니다. 이 옵션은 규정 질문의 답을 조항 요약으로 바꿉니다."><input v-model="useLlm" type="checkbox" />규정 답을 {{ llm === 'qwen' ? '로컬 모델' : 'GPT-4o-mini' }}로 요약 (느림)</label>
       <label title="규칙이 어느 기능인지 모르는 질문만 LLM에게 물어 기능을 고릅니다. 값과 숫자는 그대로 기능이 계산합니다."><input v-model="llmRouter" type="checkbox" />모르는 표현은 LLM이 기능 고르기 (실험)</label>
       <label :title="locationNote"><input ref="hereBox" type="checkbox" :checked="!!here" @change="toggleHere" />현재 위치 사용 (길안내)</label>
       <button v-if="turns.length" class="link" :disabled="loading" @click="turns = []">대화 지우기</button>
