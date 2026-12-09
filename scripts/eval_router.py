@@ -1,0 +1,177 @@
+"""
+챗봇 기능 선택의 일반화 채점 (계획서 oh-evaluation.md Task E-3)
+
+묻는 것
+1) 키워드 규칙은 **처음 보는 표현**에서도 맞는 기능을 고르는가 — 원래 문항 대 바꿔 쓴 문항
+2) 같은 일을 LLM에게 시키면 어떤가 — 정확도와 문항당 시간
+
+- 원래 문항: eval/agent_eval.json(F-33 15문항) + eval/agent_eval_extra.json(30문항)
+- 바꿔 쓴 문항: eval/agent_eval.paraphrase.json (문항마다 3개. 누가 어떻게 만들었는지는 그 파일의 meta에 있음)
+- 키워드 규칙: 서비스가 쓰는 app/core/agent.py 그대로 (agent.run). 기능만 맞으면 정답 (답변 문구는 보지 않음)
+- LLM 분류(--router llm): 채점 스크립트 안에서만 비교. 서비스 코드는 바꾸지 않음.
+  LLM에게 기능 목록과 질문을 주고 기능 이름 하나만 고르게 함 (값 뽑기·기능 실행은 하지 않음)
+
+사용 (서버는 끄고 실행)
+  python scripts/eval_router.py --name router_1 --today 2026-10-28                 # 키워드 규칙만 (LLM 없음)
+  python scripts/eval_router.py --name router_1 --today 2026-10-28 --router llm    # LLM 분류도 함께 (로컬 모델)
+결과: eval/results/<이름>.json
+"""
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import statistics
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from app.core import agent  # noqa: E402
+from scripts.eval_agent import expected_tools  # noqa: E402
+
+BASE_FILES = ("eval/agent_eval.json", "eval/agent_eval_extra.json")
+PARAPHRASE_FILE = "eval/agent_eval.paraphrase.json"
+
+# LLM에게 보여 주는 기능 목록 (이름: 무엇을 하는 기능인지). 서비스의 기능 이름과 같음
+TOOLS = {
+    "predict": "어느 노선에 몇 명이 탈지, 얼마나 붐빌지 (승객 수·혼잡도 예측)",
+    "advise": "버스를 늘리거나 줄여야 하는지 (증차·감차 권고, 배차간격이 알맞은지)",
+    "simulate": "배차간격을 몇 분으로 바꾸면 혼잡도·필요한 버스가 어떻게 되는지",
+    "optimize": "여러 노선 전체의 배차를 한꺼번에 가장 좋게 짜기",
+    "ask": "법령·조례·절차·신고·인가·과징금 같은 규정 질문",
+    "guide": "어디에서 어디로 가는 버스 길안내",
+    "route_info": "한 노선의 기점·종점·첫차·막차·배차간격 같은 기본 정보",
+    "drift": "예측 모델이 얼마나 빗나갔는지, 재학습이 필요한지",
+    "none": "버스 배차·운수와 관계없는 질문",
+}
+ROUTER_SYSTEM = ("당신은 서울 시내버스 배차 상담 챗봇의 분류기입니다. 사용자의 질문이 아래 기능 가운데 어느 것에 해당하는지 고르세요.\n"
+                 + "\n".join(f"- {name}: {what}" for name, what in TOOLS.items())
+                 + "\n기능 이름 하나만 영어 소문자로 쓰세요. 설명이나 다른 말은 쓰지 마세요.")
+
+
+def load_items() -> tuple[list[dict], str]:
+    """원래 문항과 바꿔 쓴 문항을 한 목록으로. 바꿔 쓴 문항은 원래 문항의 기대 기능·위치·이전 대화를 그대로 물려받음"""
+    digest, base = hashlib.sha256(), {}
+    for name in BASE_FILES:
+        data = (ROOT / name).read_bytes()
+        digest.update(data)
+        for item in json.loads(data.decode("utf-8")):
+            base[item["id"]] = item
+    data = (ROOT / PARAPHRASE_FILE).read_bytes()
+    digest.update(data)
+    package = json.loads(data.decode("utf-8"))
+    items = [{**item, "variant": "original", "base_id": item["id"]} for item in base.values()]
+    for base_id, questions in package["items"].items():
+        if base_id not in base:
+            raise ValueError(f"바꿔 쓴 문항의 원래 문항이 없습니다: {base_id}")
+        for number, question in enumerate(questions, start=1):
+            items.append({**base[base_id], "id": f"{base_id}-p{number}", "q": question, "variant": "paraphrase", "base_id": base_id})
+    return items, digest.hexdigest()
+
+
+def expected_label(item: dict) -> str | None:
+    """기대하는 기능 이름 하나. 범위 밖은 'none', 빠진 값을 되묻는 문항은 None(기능 선택을 채점하지 않음)"""
+    tools = expected_tools(item)
+    if tools:
+        return tools[0]
+    return None if item.get("intent") == "clarify" else "none"
+
+
+def keyword_label(response: dict) -> str:
+    """키워드 규칙이 고른 기능. 되묻기는 그 의도를 알 수 없으므로 'clarify'"""
+    if response["tools"]:
+        return response["tools"][0]["name"]
+    return "none" if response["intent"] == "out_of_scope" else response["intent"]
+
+
+def llm_label(text: str) -> str:
+    """LLM이 쓴 글에서 기능 이름을 읽음. 목록에 없는 말이면 'invalid'"""
+    words = text.strip().lower().replace("`", " ").replace(".", " ").replace(":", " ").split()
+    for word in words:
+        if word in TOOLS:
+            return word
+    return "invalid"
+
+
+def summarize(rows: list[dict], key: str) -> dict:
+    out = {}
+    for variant in ("original", "paraphrase"):
+        group = [r for r in rows if r["variant"] == variant and r.get(key) is not None]
+        correct = sum(r[key] == r["expected"] for r in group)
+        out[variant] = {"n": len(group), "correct": correct, "accuracy": round(correct / len(group), 3) if group else None}
+    # 원래 문항은 맞혔는데 바꿔 쓴 문항에서 틀린 것: 표현에 기대고 있었다는 뜻
+    original_ok = {r["base_id"] for r in rows if r["variant"] == "original" and r.get(key) == r["expected"]}
+    out["lost_on_paraphrase"] = sum(r["variant"] == "paraphrase" and r["base_id"] in original_ok and r.get(key) != r["expected"]
+                                    and r.get(key) is not None for r in rows)
+    return out
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--name", required=True)
+    p.add_argument("--today", required=True, help="문항의 '오늘' (YYYY-MM-DD)")
+    p.add_argument("--router", choices=("keyword", "llm"), default="keyword", help="llm이면 LLM 분류도 함께 채점")
+    p.add_argument("--llm", default="qwen")
+    args = p.parse_args()
+
+    items, sha = load_items()
+    now = dt.datetime.combine(dt.date.fromisoformat(args.today), dt.time(12))
+    from app.domains.bus.adapter import BusAdapter
+    from app.core import llm as llm_module
+    adapter = BusAdapter()
+    adapter.startup()
+
+    rows = []
+    # 1) 키워드 규칙: 서비스 그대로. 검색 모델은 CPU에 올림 (LLM 분류와 같이 돌릴 때 GPU가 모자라지 않게)
+    device, llm_module.get_device = llm_module.get_device, lambda: "cpu"
+    try:
+        for item in items:
+            expected = expected_label(item)
+            t0 = time.perf_counter()
+            response = agent.run(adapter, item["q"], history=item.get("history"), use_llm=False, location=item.get("location"), now=now)
+            rows.append({"id": item["id"], "base_id": item["base_id"], "variant": item["variant"], "q": item["q"],
+                         "expected": expected, "expected_intent": item.get("intent"),
+                         "keyword": keyword_label(response) if expected is not None else None,
+                         "keyword_intent": response["intent"], "keyword_seconds": round(time.perf_counter() - t0, 3)})
+    finally:
+        llm_module.get_device = device
+    for row in rows:      # 되묻기 문항: 기능이 아니라 '되물었는가'를 봄
+        if row["expected"] is None:
+            row["clarify_ok"] = row["keyword_intent"] == "clarify"
+
+    # 2) LLM 분류
+    if args.router == "llm":
+        for row in rows:
+            if row["expected"] is None:
+                continue
+            t0 = time.perf_counter()
+            raw = llm_module.generate(args.llm, ROUTER_SYSTEM, row["q"], 16)
+            row.update(llm=llm_label(raw), llm_raw=raw.strip()[:60], llm_seconds=round(time.perf_counter() - t0, 3))
+            mark = lambda key: "O" if row[key] == row["expected"] else "X"
+            print(f"{row['id']:8s} 기대 {row['expected']:10s} 규칙 {mark('keyword')} {row['keyword']:10s} LLM {mark('llm')} {row['llm']:10s} {row['q'][:36]}", flush=True)
+
+    scored = [r for r in rows if r["expected"] is not None]
+    clarify = [r for r in rows if r["expected"] is None]
+    summary = {
+        "name": args.name, "today": args.today, "dataset_sha256": sha,
+        "items": {"original": sum(r["variant"] == "original" for r in rows), "paraphrase": sum(r["variant"] == "paraphrase" for r in rows)},
+        "keyword": {**summarize(scored, "keyword"),
+                    "median_seconds": round(statistics.median(r["keyword_seconds"] for r in scored), 3),
+                    "clarify_asked_back": f"{sum(r['clarify_ok'] for r in clarify)}/{len(clarify)}"},
+    }
+    if args.router == "llm":
+        summary["llm"] = {**summarize(scored, "llm"), "model": llm_module.OPENAI_MODEL_NAME if args.llm == "openai" else llm_module.LOCAL_MODEL_NAME,
+                          "median_seconds": round(statistics.median(r["llm_seconds"] for r in scored), 3),
+                          "invalid": sum(r["llm"] == "invalid" for r in scored),
+                          "note": "기능 이름만 고르는 시간. 값 뽑기와 기능 실행 시간은 들어 있지 않음 (키워드 규칙의 시간에는 들어 있음)"}
+    print("=" * 60, "\n", json.dumps(summary, ensure_ascii=False, indent=1))
+    out = ROOT / "eval/results" / f"{args.name}.json"
+    out.write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("결과:", out)
+
+
+if __name__ == "__main__":
+    main()
