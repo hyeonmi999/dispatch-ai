@@ -204,7 +204,7 @@ GET /api/bus/traffic/snapshots?limit=50
 | `llm_router` (요청) | `true`면 키워드 규칙이 어느 기능인지 모르는 질문만 LLM에게 물어 기능을 고름. 기본 `false`(규칙만). LLM은 기능 이름만 고르고 값·숫자는 예전대로 (Task E-3, 2026-12-01) |
 | `routed_by` | 기능을 고른 쪽: `rule`(키워드 규칙) · `llm`(규칙이 몰라 LLM이 고름. `llm_router=true`일 때만) |
 | `intent` | `predict` · `advise` · `ask` · `guide` · `route_info` · `simulate` · `optimize` · `drift`(예측 오차 점검·재학습 권고) · `clarify`(빠진 값 되묻기) · `out_of_scope` |
-| `tools[].name` | 실제로 부른 기능: `predict`(F-02) · `advise`(F-04) · `ask`(F-05) · `guide`(F-28) · `route_info`(F-29) · `simulate`(F-12) · `optimize`(F-13) · `drift`(요청 R-3, 2-3절의 점검 결과를 읽기만 함). 되묻기·범위 밖은 빈 목록 |
+| `tools[].name` | 실제로 부른 기능: `predict`(F-02) · `advise`(F-04) · `ask`(F-05) · `guide`(F-28) · `route_info`(F-29) · `simulate`(F-12) · `optimize`(F-13) · `drift`(요청 R-3, 2-3절의 점검 결과를 읽기만 함. 가장 최근 점검에 담당자 결정(2-3절 `review`)이 있으면 답에 넣고, DB가 꺼져 있으면 결정은 말하지 않음 — 2026-12-04). 되묻기·범위 밖은 빈 목록 |
 | `slots.from_here` | `true`면 "여기서 ○○ 어떻게 가?"처럼 현재 위치에서 출발하는 질문인데 `location`이 없었다는 뜻. 화면은 위치를 얻어 같은 질문을 다시 보냄 |
 | `llm_rejected` | `true`면 LLM이 덧붙인 한 줄을 버리고 문장 틀 답변만 보냄 (금지된 낱말이 있거나, 한 줄이 아니거나, LLM이 실패함). 답변의 숫자·권고는 어느 경우에도 문장 틀 그대로 |
 | `data` | 길안내 답변일 때만 `/api/bus/guide` 응답 전체. 화면이 '지도로 보기' 팝업에 씀 |

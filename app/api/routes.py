@@ -13,6 +13,7 @@
 #   GET  /api/advisories/batches       권고 이력 (시간대별 전체 노선 묶음)
 #   POST /api/advisories/{id}/review   담당자 검토 결과 기록
 
+import anyio
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
@@ -42,6 +43,15 @@ def get_domain(name: str) -> DomainAdapter:
 
 def validation_error(e: ValidationError) -> HTTPException:
     return HTTPException(422, e.errors(include_url=False, include_context=False))
+
+
+def retrain_reviews_reader(domain: str):
+    """챗봇(스레드에서 돎)이 재학습 결정을 읽는 함수. DB가 꺼져 있으면 None (결정이 '없음'과 구분)"""
+    def read(check_ids: list[str]) -> dict | None:
+        if not db.state["available"]:
+            return None
+        return anyio.from_thread.run(repo.get_retrain_reviews, domain, check_ids)
+    return read
 
 
 # ==================================================
@@ -136,7 +146,7 @@ async def chat(domain: str, req: ChatRequest):
     location = req.location.model_dump() if req.location else None
     result = await run_in_threadpool(
         agent.run, adapter, req.message, history, req.llm, req.embedding, req.use_llm, location, role=req.role,
-        llm_router=req.llm_router)
+        llm_router=req.llm_router, drift_reviews=retrain_reviews_reader(domain))
     chat_id = await repo.save_chat(domain, req.message, result)
     return {**result, "domain": domain, "chat_id": chat_id, "db_saved": chat_id is not None}
 

@@ -95,3 +95,84 @@ def test_chat_api_returns_drift_tool(client, tmp_path, monkeypatch):
     _save(tmp_path, _check("2026-10-26", "2026-11-01"))
     body = client.post("/api/bus/chat", json={"message": "모델 점검 결과 알려줘"}).json()
     assert body["intent"] == "drift" and body["tools"][0]["name"] == "drift" and body["tools"][0]["ok"] is True
+
+
+# --- 담당자 결정 읽기 (PR #50 리뷰 M3) ---
+# 결정은 DB(retrain_review)에 있고 챗봇은 스레드에서 돎. 서버는 DB를 읽는 함수(drift_reviews)를 넘기고,
+# 챗봇은 그 함수로 가장 최근 점검의 결정만 읽음. 함수가 없거나(테스트·채점) None을 주면(DB 꺼짐) 지금처럼 안내만 함
+
+def _retrain_weeks(tmp_path, monkeypatch):
+    monkeypatch.setattr(drift, "RESULTS_DIR", tmp_path)
+    latest = _check("2026-10-26", "2026-11-01", verdict="retrain", ratio=1.35, coverage=80.0)
+    _save(tmp_path, _check("2026-10-19", "2026-10-25"), latest)
+    return latest["id"]
+
+
+def test_staff_decision_is_read_and_shown(client, bus, tmp_path, monkeypatch):
+    latest = _retrain_weeks(tmp_path, monkeypatch)
+    asked = []
+
+    def reviews(check_ids):
+        asked.append(list(check_ids))
+        return {latest: {"status": "held", "reviewer": "배차 담당자", "note": "11/09 주 실측까지 보고 정함",
+                         "reviewed_at": "2026-11-03 09:15:00"}}
+
+    out = agent.run(bus, "재학습해야 해?", now=NOW, drift_reviews=reviews)
+    answer = out["answer"]
+    assert asked == [[latest]]                                   # 가장 최근 점검 하나만 물음
+    assert "담당자 결정: 보류 (배차 담당자 · 2026-11-03 09:15)" in answer and "사유: 11/09 주 실측까지 보고 정함" in answer
+    assert out["numbers_verified"] is True                       # 결정 시각·사유 속 숫자도 근거에서 옴
+    assert "챗봇은 결정하지 않습니다" in answer
+
+
+def test_multiline_note_stays_on_one_line(client, bus, tmp_path, monkeypatch):
+    latest = _retrain_weeks(tmp_path, monkeypatch)
+    review = {"status": "rejected", "reviewer": "", "note": "기사 수급 어려움\n다음 달 다시", "reviewed_at": None}
+    out = agent.run(bus, "재학습해야 해?", now=NOW, drift_reviews=lambda ids: {latest: review})
+    assert "담당자 결정: 반려 — 사유: 기사 수급 어려움 다음 달 다시\n" in out["answer"]     # 누가·언제가 비면 괄호도 없음
+
+
+def test_retrain_without_decision_says_not_decided_yet(client, bus, tmp_path, monkeypatch):
+    _retrain_weeks(tmp_path, monkeypatch)
+    out = agent.run(bus, "재학습해야 해?", now=NOW, drift_reviews=lambda ids: {})
+    assert "아직 담당자 결정이 없습니다" in out["answer"] and out["numbers_verified"] is True
+
+
+def test_ok_week_without_decision_adds_nothing(client, bus, tmp_path, monkeypatch):
+    monkeypatch.setattr(drift, "RESULTS_DIR", tmp_path)
+    _save(tmp_path, _check("2026-10-26", "2026-11-01"))
+    out = agent.run(bus, "재학습해야 해?", now=NOW, drift_reviews=lambda ids: {})
+    assert "담당자 결정" not in out["answer"]                    # 정할 것이 없는 주
+
+
+@pytest.mark.parametrize("reviews", [None, lambda ids: None, "raise"])
+def test_unknown_decision_keeps_old_answer(client, bus, tmp_path, monkeypatch, reviews):
+    # 함수 없음(테스트·채점) / DB 꺼짐(None) / 읽다가 실패: 결정이 '없다'고 말하지 않고 화면을 보라는 안내만
+    _retrain_weeks(tmp_path, monkeypatch)
+    if reviews == "raise":
+        def reviews(ids):
+            raise RuntimeError("DB 연결 끊김")
+    out = agent.run(bus, "재학습해야 해?", now=NOW, drift_reviews=reviews)
+    assert "담당자 결정" not in out["answer"] and "모델 점검 패널" in out["answer"]
+    assert out["intent"] == "drift" and out["tools"][0]["ok"] is True
+
+
+def test_chat_api_reads_decision_from_db(client, tmp_path, monkeypatch):
+    # 서버 경로: 챗봇 스레드에서 비동기 DB 함수를 부르는 다리(anyio.from_thread)가 실제로 도는지
+    from app.api import routes
+    from app.db import database as db
+    latest = _retrain_weeks(tmp_path, monkeypatch)
+
+    async def fake_reviews(domain, check_ids):
+        assert domain == "bus" and check_ids == [latest]
+        return {latest: {"status": "approved", "reviewer": "박성훈", "note": "", "reviewed_at": "2026-11-03 09:15:00"}}
+
+    monkeypatch.setitem(db.state, "available", True)
+    monkeypatch.setattr(routes.repo, "get_retrain_reviews", fake_reviews)
+    monkeypatch.setattr(routes.repo, "save_chat", lambda *a, **k: _none())
+    body = client.post("/api/bus/chat", json={"message": "재학습해야 해?"}).json()
+    assert "담당자 결정: 승인 (박성훈 · 2026-11-03 09:15)" in body["answer"] and "사유" not in body["answer"]
+
+
+async def _none():
+    return None
