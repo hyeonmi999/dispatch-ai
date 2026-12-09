@@ -48,7 +48,7 @@ from app.core.domain import InvalidRequest
 from app.domains.bus.advisor import BusAdvisor, congestion_level
 from app.domains.bus.calibration import optimizer_table, ratio_for
 from app.domains.bus.fleet import (
-    HOURS_PER_DAY, checkpoints as _checkpoints, minutes_on_road as _minutes_on_road, on_road as _on_road, run_at,
+    HOURS_PER_DAY, checkpoints as _checkpoints, minutes_on_road as _minutes_on_road, on_road as _on_road, peak_on_road, run_at,
 )
 
 LOAD_SCALE = 100       # 승객 수를 정수로 다루려고 1/100명 단위로 바꿈
@@ -286,9 +286,10 @@ def build_result(inputs: dict, plan: dict, weights: dict, method: str, status: s
 
         for hour in hours:
             cell, cur, rec = r["cells"][hour], r["current"][hour], plan[route, hour]
-            # 이 시간대(정시 ~ 다음 정시)에 도로 위 버스가 가장 많은 순간
-            in_hour = [m for m in limits if hour * 60 < m <= (hour + 1) * 60]
-            buses = max((_on_road(after, r["run_minutes"], m) for m in in_hour), default=0.0)
+            # 필요한 버스 = 이 시각 출발 버스가 도로에 있는 동안(정시 ~ 정시 + 한 바퀴) 가장 많은 순간의 대수.
+            # 시뮬레이션·시간대별 권고와 같은 함수(fleet.peak_on_road)를 씀. 전에는 여기만 '정시 ~ 다음 정시'로 따로 세어
+            # 같은 운행횟수인데 시뮬레이션 46대 / 최적화 39대처럼 달랐음 (2026-12-04 점검 9번)
+            buses = peak_on_road(after, r["run_minutes"], hour)
             limited_by = _can_add(r, after, hour, limits) if _overload(cell, rec) > 0 else None
             if limited_by:
                 binding.append(f"{route}번 {hour}시: {limited_by}")
@@ -298,7 +299,7 @@ def build_result(inputs: dict, plan: dict, weights: dict, method: str, status: s
                 "current_trips": cur, "recommended_trips": rec, "change": rec - cur,
                 "action": "increase" if rec > cur else "decrease" if rec < cur else "keep",
                 "interval": round(60.0 / rec, 1),
-                "buses_needed": math.ceil(buses - 1e-6), "fleet": r["fleet"], "fleet_estimated": r["fleet_estimated"],
+                "buses_needed": buses, "fleet": r["fleet"], "fleet_estimated": r["fleet_estimated"],
                 "fleet_margin": int(r.get("fleet_margin", BUS_OPT_FLEET_MARGIN)),
                 "max_congestion_before": round(_congestion(cell, cur, upper=False), 3),
                 "max_congestion_after": round(_congestion(cell, rec, upper=False), 3),

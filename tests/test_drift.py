@@ -127,3 +127,13 @@ def test_drift_review_api_saves_decision(client, saved, monkeypatch):
                        json={"status": "approved", "reviewer": "박성훈", "note": "재학습"}).json()
     assert calls == [("bus", saved["id"], "retrain", "approved", "박성훈", "재학습")]
     assert body["review"]["status"] == "approved" and body["next_steps"]
+
+
+def test_drift_review_api_rejects_check_without_retrain(client, tmp_path, monkeypatch):
+    """'그대로'·'판정 보류' 점검에는 결정을 남기지 않음 (화면도 재학습 권고일 때만 버튼을 보여 줌)"""
+    monkeypatch.setattr(drift, "RESULTS_DIR", tmp_path)
+    ok = drift.judge(_rows(err=1.0), kind="replay", reference_mae=1.0, table=TABLE)
+    drift.save_check(ok)
+    assert ok["verdict"] == "ok"
+    res = client.post(f"/api/bus/drift/{ok['id']}/review", json={"status": "approved"})
+    assert res.status_code == 409 and "재학습 권고가 아닌" in res.json()["detail"]

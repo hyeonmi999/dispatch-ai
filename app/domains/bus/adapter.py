@@ -499,6 +499,7 @@ class BusAdapter(DomainAdapter):
             self._check_route(route)
             try:
                 day = self.advisor.analyze_day(route, date)
+                runs = self.advisor.runtime_by_hour(route, date)
             except ValueError as e:
                 raise HTTPException(422, str(e))
             return {
@@ -510,7 +511,9 @@ class BusAdapter(DomainAdapter):
                     {"hour": int(r.hour), "actual": _num(r.actual, 0), "pred": _num(r.pred, 0),
                      "baseline": _num(r.baseline, 0), "trips": _num(r.trips, 1),
                      "max_congestion": _num(r.max_congestion, 3),
-                     "level": congestion_level(r.max_congestion) if pd.notna(r.max_congestion) else None}
+                     "level": congestion_level(r.max_congestion) if pd.notna(r.max_congestion) else None,
+                     # 그 시각 출발 버스의 한 바퀴 운행시간 (시뮬레이션·최적화와 같은 값, 점검 2026-12-04)
+                     "run": runs[int(r.hour)]}
                     for r in day["hourly"].itertuples()
                 ],
             }
@@ -605,6 +608,9 @@ class BusAdapter(DomainAdapter):
             item = drift.load_check(check_id)
             if item is None:
                 raise HTTPException(404, f"점검 결과가 없습니다: {check_id}")
+            if not item.get("recommend"):
+                # 화면도 재학습 권고일 때만 결정 버튼을 보여 줌. '그대로'·'판정 보류'에 승인이 남으면 이력이 헷갈림
+                raise HTTPException(409, f"재학습 권고가 아닌 점검({item['verdict']})에는 결정을 남기지 않습니다: {check_id}")
             try:
                 review = await repo.save_retrain_review("bus", check_id, item["verdict"], req.status, req.reviewer, req.note)
             except Exception as e:

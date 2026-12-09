@@ -214,6 +214,7 @@
             :embedding="embedding"
             :db-available="!!health?.db?.available"
             @select-route="(r) => (selected = r)"
+            :refresh="adviceTick"
             @changed="historyTick++"
           />
         </template>
@@ -261,6 +262,7 @@
             :refresh="historyTick"
             @select-route="(r) => (selected = r)"
             @goto="goto"
+            @changed="adviceTick++"
           />
         </template>
       </PanelGrid>
@@ -336,6 +338,7 @@ const layout = ref(saved?.layout ?? makeLayout('ops'))
 const preset = ref(saved ? saved.preset : 'ops')
 const visibleCount = computed(() => panelIds.value.filter((id) => layout.value[id].on).length)
 const historyTick = ref(0)
+const adviceTick = ref(0) // 권고 이력에서 검토하면 배차 권고 패널이 검토 상태를 다시 받음
 
 // 배치를 바꾸면(끌기·크기·패널 켜고 끄기) 내 탭을 연 상태에서는 그 탭에 바로 저장 (Task P-6 자동 저장)
 function commitLayout(next) {

@@ -32,7 +32,7 @@
       </div>
     </dl>
     <p class="need"><b :class="{ hi: need.high }">추가 배차 필요성: {{ need.label }}</b><br />{{ need.text }}</p>
-    <p class="sm base">작년 같은 요일 {{ n(hourRow?.baseline) }}명/h · 왕복 {{ route.run_minutes }}분 · {{ hour }}시 기준</p>
+    <p class="sm base">작년 같은 요일 {{ n(hourRow?.baseline) }}명/h · 한 바퀴 {{ run.minutes }}분<template v-if="run.note"> ({{ run.note }})</template> · {{ hour }}시 기준</p>
   </div>
 </template>
 
@@ -49,6 +49,15 @@ const props = defineProps({
 const interval = computed(() => (props.hourRow?.trips ? (60 / props.hourRow.trips).toFixed(1) : '-'))
 const pct = computed(() => Math.min(100, (props.hourRow?.max_congestion || 0) * 100))
 const n = (v) => (v == null ? '-' : Math.round(v).toLocaleString())
+
+// 그 시각 출발 버스의 한 바퀴 운행시간: 시뮬레이션·최적화와 같은 표 값 (예전엔 노선 기본정보 고정값만 보여 숫자가 달랐음)
+const run = computed(() => {
+  const r = props.hourRow?.run
+  if (!r) return { minutes: props.route?.run_minutes ?? '-', note: '' }
+  if (r.source === 'table') return { minutes: r.minutes, note: `${r.asof.slice(5).replace('-', '/')} 기준 최근 ${r.weeks}주 실측 중앙값, 기본 ${r.fixed_minutes}분` }
+  if (r.source === 'table_filled') return { minutes: r.minutes, note: '이 시각 실측이 적어 노선 기본값' }
+  return { minutes: r.minutes, note: '노선 기본값' }
+})
 
 // 혼잡도 기준 간단 판정 (상세 수치는 배차 권고에서)
 const need = computed(() => {
