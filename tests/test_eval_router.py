@@ -4,7 +4,10 @@ scripts/eval_router.py의 채점 규칙만 확인함 (LLM·실데이터 없이 �
 """
 import pytest
 
-from scripts.eval_router import ROUTER_SYSTEM, TOOLS, expected_label, keyword_label, llm_label, slots_ok, summarize
+from scripts.eval_router import (
+    NEGATIVE_FILE, ROUTER_SYSTEM, TOOLS, expected_label, keyword_label, llm_label, load_negatives, picked_label, slots_ok, summarize,
+    summarize_negatives,
+)
 from app.core import agent
 
 
@@ -78,3 +81,39 @@ def test_slots_are_checked_apart_from_the_function():
     ]
     s = summarize(rows, "keyword")
     assert s["paraphrase"]["correct"] == 3 and s["paraphrase_with_slots"] == {"n": 2, "correct": 1, "accuracy": 0.5}
+
+
+# ==================================================
+# 음성 문항 (PR #53 리뷰: 넓힌 낱말이 다른 기능의 질문을 가로채는지)
+# ==================================================
+
+def test_picked_label_counts_asking_back_by_the_chosen_function():
+    """값이 빠져 되물어도 어느 기능으로 갔는지가 오탐의 기준"""
+    assert picked_label({"tools": [{"name": "advise", "ok": True}], "intent": "advise"}, None) == "advise"
+    assert picked_label({"tools": [], "intent": "clarify"}, "simulate") == "simulate"
+    assert picked_label({"tools": [], "intent": "clarify"}, None) == "clarify"
+    assert picked_label({"tools": [], "intent": "out_of_scope"}, None) == "none"
+
+
+def test_negative_file_format():
+    items, sha = load_negatives(NEGATIVE_FILE)
+    allowed = set(agent.HANDLERS) | {"none"}
+    assert len(sha) == 64 and len({i["id"] for i in items}) == len(items)
+    assert all(i["expect"] in allowed and i["trigger_intent"] in allowed for i in items)
+    assert {i["polarity"] for i in items} == {"negative", "positive"}
+    # 음성 문항은 문장에 든 낱말의 기능이 정답이 아니고, 대조군은 그 기능이 정답
+    assert all((i["expect"] != i["trigger_intent"]) == (i["polarity"] == "negative") for i in items)
+    assert all(i["trigger_word"] in i["q"] for i in items)
+
+
+def test_negative_summary_counts_false_positives_to_the_trigger():
+    rows = [
+        {"id": "N1", "polarity": "negative", "expected": "predict", "trigger_intent": "simulate", "keyword": "simulate"},     # 낱말에 끌려감
+        {"id": "N2", "polarity": "negative", "expected": "none", "trigger_intent": "guide", "keyword": "ask"},               # 틀렸지만 낱말 탓은 아님
+        {"id": "N3", "polarity": "negative", "expected": "route_info", "trigger_intent": "advise", "keyword": "route_info"},
+        {"id": "P1", "polarity": "positive", "expected": "advise", "trigger_intent": "advise", "keyword": "advise"},
+    ]
+    s = summarize_negatives(rows, "keyword")
+    assert s["negative"] == {"n": 3, "correct": 1, "accuracy": 0.333, "to_trigger": 1}
+    assert s["positive"] == {"n": 1, "correct": 1, "accuracy": 1.0}
+    assert s["wrong"] == {"N1": "predict → simulate", "N2": "none → ask"}
