@@ -18,6 +18,7 @@ from app.config import (
 )
 
 MANIFEST_NAME = "documents.json"
+DEFAULTS_NAME = "document_defaults.json"
 DOCUMENT_SUFFIXES = set(RAG_DOCUMENT_SUFFIXES)
 
 logger = logging.getLogger(__name__)
@@ -50,9 +51,9 @@ class DocumentList(BaseModel):
     items: list[DocumentInfo]
 
 
-def read_document_manifest(root: Path) -> dict:
+def read_document_manifest(root: Path, *, filename: str = MANIFEST_NAME) -> dict:
     try:
-        records = json.loads((root / MANIFEST_NAME).read_text(encoding="utf-8"))
+        records = json.loads((root / filename).read_text(encoding="utf-8"))
         if not isinstance(records, dict) or not all(isinstance(value, dict) for value in records.values()):
             raise ValueError("문서 목록 형식 오류")
         return records
@@ -71,8 +72,9 @@ def managed_document_dir(root: Path) -> Path:
 
 
 def document_records(root: Path) -> dict:
-    # 이전 버전의 목록도 읽고 운영 목록의 수정 사항을 우선합니다.
-    return {**read_document_manifest(root), **read_document_manifest(managed_document_dir(root))}
+    # 공유하는 공개 기본값보다 이전 버전·운영 목록의 수정 사항을 우선합니다.
+    return {**read_document_manifest(root, filename=DEFAULTS_NAME),
+            **read_document_manifest(root), **read_document_manifest(managed_document_dir(root))}
 
 
 def document_files(root: Path, *, strict: bool = True, reveal_duplicates: bool = True) -> list[Path]:
