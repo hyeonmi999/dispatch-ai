@@ -52,6 +52,29 @@ class ChatLocation(BaseModel):
     lng: float = Field(..., ge=124, le=132)
 
 
+class ChatFeedbackRequest(BaseModel):
+    helpful: bool = Field(..., description="True: 도움이 됐어요 / False: 아니에요")
+
+
+class ChatFeedbackResponse(BaseModel):
+    chat_id: int
+    helpful: bool
+    updated_at: str
+
+
+class ChatFeedbackItem(ChatFeedbackResponse):
+    question: str
+    answer: str
+    intent: str
+    tools: list[str] = Field(default_factory=list)
+    numbers_verified: bool | None = None
+
+
+class ChatFeedbackList(BaseModel):
+    db: dict
+    items: list[ChatFeedbackItem]
+
+
 class ChatRequest(LLMOptions):
     message: str = Field(..., min_length=2, max_length=CHAT_MESSAGE_MAX, examples=["160번 10월 28일 오후 3시에 혼잡해?"])
     history: list[ChatTurn] = Field(default_factory=list, max_length=CHAT_HISTORY_MAX,

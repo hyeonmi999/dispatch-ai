@@ -179,3 +179,55 @@ def test_guide_api_keeps_walk_fields(client):
     leg = option["legs"][0]
     assert {"board_walk_min", "walk_dir", "exit_walk_min", "exit_walk_dir"} <= set(leg)
     assert leg["walk_min"] == leg["board_walk_min"] + leg["exit_walk_min"] and leg["board_walk_min"] >= 1
+
+
+def test_named_stops_close_together_get_walk_and_bus(client, bus):
+    """이슈 #22: 이름으로 말한 두 정류장이 300m 안이면 걸어갈 거리만 답했음. 직선거리라 못 걷는 길일 수 있으므로 버스 경로도 함께"""
+    rows = [_stop("K1", 1, "강건너편", 0), _stop("K1", 2, "강이쪽", 250), _stop("K1", 3, "케이종점", 3000)]
+    guide = _guide(bus, rows, ("K1",))
+    result = guide.find(dt.date.fromisoformat(_date(client)), 10, "강이쪽", origin="강건너편")
+    assert result["walk_only"]["walk_m"] == 250 and [o["routes"] for o in result["options"]] == [["K1"]]
+    # 현재 위치에서 출발해 도착지 바로 옆이면 예전처럼 걸어갈 거리만 (버스 한 정류장을 권하지 않음)
+    near = guide.find(dt.date.fromisoformat(_date(client)), 10, "강이쪽", lat=LAT, lng=LNG)
+    assert near["walk_only"] and near["options"] == [] and near["recommendation"] is None
+
+    bus.__dict__["guide_engine"] = guide
+    try:
+        out = agent.run(bus, f"강건너편에서 강이쪽 어떻게 가? {_date(client)} 10시", now=NOW)
+    finally:
+        bus.__dict__.pop("guide_engine", None)
+    answer = out["answer"]
+    assert out["numbers_verified"] is True
+    assert "걸어서 약 250m" in answer and "직선거리 기준" in answer and "1안 직행" in answer and "K1번" in answer
+    assert "버스를 탈 필요가 없습니다" not in answer and "추천은" not in answer      # 걸을 수 있는 거리에서 버스를 추천하지는 않음
+
+
+def test_same_name_origin_is_picked_by_current_location(client, bus):
+    """이슈 #22: 같은 이름의 출발 정류장이 여러 곳이면 도착지에서 가까운 곳으로 추정했음. 현재 위치를 알면 사용자와 가까운 곳으로"""
+    far_north = 30_000
+    rows = [
+        # 남쪽 가나빌라: 도착지(공통종점)까지 가깝지만 사용자는 여기 없음
+        _stop("S7", 1, "가나빌라", 0), _stop("S7", 2, "공통종점", 2000),
+        # 북쪽 가나빌라: 사용자가 있는 곳. 도착지까지 멀지만 노선이 이어짐
+        _stop("N7", 1, "가나빌라", 0, far_north), _stop("N7", 2, "북쪽중간", 0, 15_000), _stop("N7", 3, "공통종점", 2000, 300),
+    ]
+    guide = _guide(bus, rows, ("S7", "N7"))
+    date = dt.date.fromisoformat(_date(client))
+    guess = guide.find(date, 10, "공통종점", origin="가나빌라")                          # 위치를 모르면 예전처럼 도착지 기준
+    assert guess["origin"]["ambiguous"] is True and guess["origin"]["picked_by"] == "other_end"
+    assert [o["routes"] for o in guess["options"]] == [["S7"]]
+    here = {"lat": LAT + far_north / 111_320, "lng": LNG}
+    picked = guide.find(date, 10, "공통종점", origin="가나빌라", **here)
+    assert picked["origin"]["picked_by"] == "location" and abs(picked["origin"]["lat"] - here["lat"]) < 0.001
+    assert [o["routes"] for o in picked["options"]] == [["N7"]]
+    assert picked["origin"]["label"] == "가나빌라" and picked["origin"]["walk_dir"] is None      # 출발지는 말한 정류장 그대로
+
+    bus.__dict__["guide_engine"] = guide
+    try:
+        out = agent.run(bus, f"가나빌라에서 공통종점 어떻게 가? {_date(client)} 10시", location=here, now=NOW)
+        plain = agent.run(bus, f"가나빌라에서 공통종점 어떻게 가? {_date(client)} 10시", now=NOW)
+    finally:
+        bus.__dict__.pop("guide_engine", None)
+    assert "현재 위치에서 가까운 가나빌라(으)로 안내합니다" in out["answer"] and "N7번" in out["answer"]
+    assert out["answer"].startswith("🧭 가나빌라 → 공통종점") and out["numbers_verified"] is True
+    assert "도착지에서 가까운 곳부터" in plain["answer"] and "S7번" in plain["answer"]

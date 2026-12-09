@@ -19,7 +19,7 @@
       <template v-if="walk.walk_m">
         <b class="big num">{{ walk.walk_m }}m</b>
         <span class="num">약 {{ walk.walk_min }}분</span>
-        <span class="sm why">버스를 탈 필요가 없습니다. 직선거리 기준이라 다리·고가처럼 걸어서 건널 수 없는 길일 수 있습니다.</span>
+        <span class="sm why">{{ options.length ? '걸어갈 수 있는 거리입니다. 직선거리 기준이라 걸어서 건널 수 없는 길이면 아래 버스 경로를 이용하세요.' : '버스를 탈 필요가 없습니다. 직선거리 기준이라 다리·고가처럼 걸어서 건널 수 없는 길일 수 있습니다.' }}</span>
       </template>
       <span v-else>이미 도착 정류장에 있습니다.</span>
     </div>
@@ -123,7 +123,7 @@ const title = computed(() => {
 const sameNameNotes = computed(() =>
   [[props.guide?.origin, '도착지'], [props.guide?.destination, '출발지']]
     .filter(([place]) => place?.ambiguous)
-    .map(([place, other]) => `'${place.stop}' 이름의 정류장이 멀리 떨어진 여러 곳에 있어, ${other}에서 가까운 곳으로 안내했습니다. 다른 곳이면 정류장 이름을 더 자세히 알려 주세요.`))
+    .map(([place, other]) => `'${place.stop}' 이름의 정류장이 멀리 떨어진 여러 곳에 있어, ${place.picked_by === 'location' ? '현재 위치' : other}에서 가까운 곳으로 안내했습니다. 다른 곳이면 정류장 이름을 더 자세히 알려 주세요.`))
 const view = computed(() => (props.guide ? { ...props.guide, index: index.value } : null))
 
 // 팝업을 열 때마다 추천 경로부터 보여 줌

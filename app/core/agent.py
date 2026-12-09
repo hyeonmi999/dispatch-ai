@@ -686,7 +686,9 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
                      " 경로마다 타는 정류장이 다를 수 있어, 걷는 거리는 아래 🚶 줄에 따로 적었습니다.")
 
     same_name_notes = [
-        f"ℹ️ '{asked or place['stop']}'(으)로 찾은 정류장이 멀리 떨어진 여러 곳에 있어, {other}에서 가까운 곳부터 찾아 {place['stop']}(으)로 안내합니다."
+        (f"ℹ️ '{asked or place['stop']}'(으)로 찾은 정류장이 멀리 떨어진 여러 곳에 있어, 현재 위치에서 가까운 {place['stop']}(으)로 안내합니다."
+         if place.get("picked_by") == "location" else
+         f"ℹ️ '{asked or place['stop']}'(으)로 찾은 정류장이 멀리 떨어진 여러 곳에 있어, {other}에서 가까운 곳부터 찾아 {place['stop']}(으)로 안내합니다.")
         for place, asked, other in ((origin, slots.get("origin"), "도착지"), (dest, slots.get("destination"), "출발지"))
         if place.get("ambiguous")]
     lines += same_name_notes
@@ -696,9 +698,13 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
         start = "현재 위치" if here else origin["stop"]
         # 어느 정류장으로 잡았는지 알리는 줄은 남김: 다른 곳에 있는 사용자가 "바로 근처"를 그대로 믿지 않게 (이슈 #22)
         lines = [f"🧭 {start} → {dest['stop']}", *([history_note] if history_note else []), *same_name_notes,
-                 f"🚶 바로 근처입니다. 걸어서 약 {walk['walk_m']}m(약 {walk['walk_min']}분)라 버스를 탈 필요가 없습니다."
+                 (f"🚶 가까운 거리입니다. 걸어서 약 {walk['walk_m']}m(약 {walk['walk_min']}분)입니다." if options else
+                  f"🚶 바로 근처입니다. 걸어서 약 {walk['walk_m']}m(약 {walk['walk_min']}분)라 버스를 탈 필요가 없습니다.")
                  if walk["walk_m"] else "📍 이미 도착 정류장에 있습니다. 버스를 탈 필요가 없습니다."]
-        return args, "\n".join(lines), [], {**facts, "data": result}
+        if not options:
+            return args, "\n".join(lines), [], {**facts, "data": result}
+        # 정류장 이름으로 출발했으면 버스 경로도 함께: 걸을 거리는 직선거리라 실제로는 못 걷는 길일 수 있음 (이슈 #22)
+        lines.append("🚌 걸을 거리는 직선거리 기준입니다. 다리·고가처럼 걸어서 건널 수 없는 길이면 아래 버스 경로를 이용하세요.")
     if not options:
         lines.append("😢 두 정류장을 잇는 경로를 찾지 못했습니다 (직행·환승 한 번 기준).")
         return args, "\n".join(lines), [], {**facts, "data": result}
@@ -738,7 +744,7 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
                      | {"board": leg["board"]["name"], "alight": leg["alight"]["name"]} for leg in option["legs"]],
         })
 
-    rec = result["recommendation"]
+    rec = None if walk else result["recommendation"]      # 걸어갈 수 있는 거리면 버스 경로 가운데 하나를 추천하지 않음
     if rec:
         number = rec["index"] + 1
         facts["recommended_no"] = number
@@ -1005,6 +1011,8 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
         wants_here = bool(said.get("from_here")) or (not said.get("origin") and places.get("from_here") and not places.get("origin"))
         if said.get("origin"):
             slots["origin"] = said["origin"]
+            if location:      # 같은 이름의 정류장이 여러 곳일 때 사용자와 가까운 곳을 고르는 데만 씀 (출발지는 말한 정류장)
+                slots["lat"], slots["lng"] = location["lat"], location["lng"]
         elif wants_here or location:
             if location:
                 slots["lat"], slots["lng"] = location["lat"], location["lng"]

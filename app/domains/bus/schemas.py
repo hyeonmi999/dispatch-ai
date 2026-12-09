@@ -84,6 +84,7 @@ class BusGuidePlace(BaseModel):
     walk_m: int = 0
     far: bool = Field(False, description="True면 걸어갈 거리 안에 정류장이 없어 가장 가까운 정류장으로 안내")
     ambiguous: bool = Field(False, description="True면 같은 이름의 정류장이 멀리 떨어진 여러 곳에 있어, 상대편(출발지·도착지)에서 가장 가까운 곳으로 고름")
+    picked_by: str | None = Field(None, description="같은 이름이 여러 곳일 때(ambiguous) 고른 기준: location(현재 위치에서 가까운 곳) / other_end(상대편에서 가까운 곳)")
     walk_min: int = Field(0, description="현재 위치에서 가장 가까운 정류장까지 걷는 시간(분). 정류장 이름으로 출발하면 0")
     walk_dir: str | None = Field(None, description="현재 위치에서 가장 가까운 정류장을 보는 방향 ('북동쪽' 등). 정류장 이름으로 출발하면 null")
 
@@ -114,7 +115,7 @@ class BusGuideResponse(BaseModel):
     destination: BusGuidePlace
     options: list[BusGuideOption] = Field(..., description="빠른 순. 경로가 없으면 빈 목록")
     recommendation: BusGuideRecommendation | None = None
-    walk_only: BusGuideWalkOnly | None = Field(None, description="출발지가 도착지 바로 옆이면 걸어갈 거리. 이때 options는 빈 목록")
+    walk_only: BusGuideWalkOnly | None = Field(None, description="출발지가 도착지 바로 옆이면 걸어갈 거리(직선). 현재 위치에서 출발했으면 options는 빈 목록, 정류장 이름으로 출발했으면 버스 경로도 함께 줌")
     assumption: str
     basis: list[BusGuideBasis] = Field(default_factory=list, description="값마다의 계산 방법과 자료 출처 (화면이 '출처·계산 기준'으로 따로 보여 줌)")
 

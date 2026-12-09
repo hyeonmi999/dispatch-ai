@@ -636,7 +636,10 @@ class BusGuide:
 
         options = []
         # 정류장 수가 적은 후보부터 계산. 그 시간대에 안 다니는 노선(심야버스 등)은 빼고, 쓸 수 있는 후보가 찰 때까지 더 봄
-        for legs in ([] if walk_only else self._candidates(origins, dests)[:GUIDE_CANDIDATES * GUIDE_SCAN_FACTOR]):
+        # 현재 위치가 도착지 바로 옆이면 걸어갈 거리만 알림. 정류장 이름으로 출발했으면 버스 경로도 함께 찾음:
+        # 걸을 거리는 직선거리라 다리·고가처럼 걸어서 건널 수 없는 길일 수 있음 (이슈 #22)
+        skip_bus = walk_only is not None and not origin_place
+        for legs in ([] if skip_bus else self._candidates(origins, dests)[:GUIDE_CANDIDATES * GUIDE_SCAN_FACTOR]):
             if len(options) >= GUIDE_CANDIDATES:
                 break
             try:
@@ -679,7 +682,13 @@ class BusGuide:
         # 경로가 있는(또는 걸어갈 수 있는) 첫 번째 곳으로 안내. 어디에도 경로가 없으면 가장 가까운 곳 기준으로 답함
         here = [{"lat": lat, "lng": lng}]
         origin_places, dest_places = (self.places(named) if origin else [here]), self.places(named_dests)
-        pairs = sorted(((o, d) for o in origin_places for d in dest_places), key=lambda pair: self.gap_m(*pair))
+        # 출발 정류장 이름이 여러 곳인데 현재 위치를 알면, 사용자와 가까운 곳을 먼저 봄 (도착지 기준 추정보다 확실함, 이슈 #22)
+        by_location = bool(origin) and lat is not None and lng is not None and len(origin_places) > 1
+        if by_location:
+            pairs = sorted(((o, d) for o in origin_places for d in dest_places),
+                           key=lambda pair: (round(self.gap_m(here, pair[0])), self.gap_m(*pair)))
+        else:
+            pairs = sorted(((o, d) for o in origin_places for d in dest_places), key=lambda pair: self.gap_m(*pair))
         plan = None
         for origin_place, dest_place in pairs[:GUIDE_PLACE_TRIES]:
             tried = self._plan(date, hour, origin_place if origin else None, dest_place, lat, lng)
@@ -698,6 +707,8 @@ class BusGuide:
             "date": f"{day['date']:%Y-%m-%d}", "hour": hour, "is_forecast": day["is_future"],
             "origin": {"label": origin_label, "stop": origin_name, "lat": first_origin["lat"], "lng": first_origin["lng"],
                        "walk_m": origin_walk_m, "far": far, "ambiguous": len(origin_places) > 1,
+                       # 같은 이름이 여러 곳일 때 무엇을 기준으로 골랐는지: location(현재 위치) / other_end(도착지에서 가까운 곳)
+                       "picked_by": ("location" if by_location else "other_end") if len(origin_places) > 1 else None,
                        # 현재 위치에서 가장 가까운 정류장까지 걷는 시간·방향 (정류장 이름으로 출발하면 0분·None)
                        "walk_min": walk_minutes(origin_walk_m),
                        "walk_dir": (direction_of(lat, lng, first_origin["lat"], first_origin["lng"])
