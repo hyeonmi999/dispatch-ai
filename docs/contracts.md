@@ -201,8 +201,8 @@ GET /api/bus/traffic/snapshots?limit=50
 | `use_llm` | `false`(기본)면 정해진 문장 틀로 답함. `true`면 규정 답변은 LLM이 요약함. **예측·권고 답변은 문장 틀 그대로이고, 그 아래에 LLM이 쓴 확인 사항 한 줄(`💬 …`)만 붙음** (2026-11-27, 이슈 #21. 전에는 LLM이 답변을 통째로 다시 썼음). 그 한 줄에 숫자·권고·혼잡 단계·많고 적음·전망을 말하는 낱말이 있으면 붙이지 않고 `llm_rejected: true`. 숫자가 든 문장은 LLM이 쓰지 않으므로 `numbers_verified`는 문장 틀 기준 |
 | `location` | 현재 위치. 길안내 질문에서 출발 정류장을 말하지 않았을 때만 씀. 응답의 `slots`·`tools`에는 좌표가 들어 있지만, 대화 기록(`chat_log`)에는 좌표를 빼고 `slots.location_used: true`만 남김 |
 | `role` | 문서 열람 역할 `citizen`(기본) · `staff` · `admin`. 규정 검색에 전달 (6번) |
-| `intent` | `predict` · `advise` · `ask` · `guide` · `route_info` · `simulate` · `optimize` · `clarify`(빠진 값 되묻기) · `out_of_scope` |
-| `tools[].name` | 실제로 부른 기능: `predict`(F-02) · `advise`(F-04) · `ask`(F-05) · `guide`(F-28) · `route_info`(F-29) · `simulate`(F-12) · `optimize`(F-13). 되묻기·범위 밖은 빈 목록 |
+| `intent` | `predict` · `advise` · `ask` · `guide` · `route_info` · `simulate` · `optimize` · `drift`(예측 오차 점검·재학습 권고) · `clarify`(빠진 값 되묻기) · `out_of_scope` |
+| `tools[].name` | 실제로 부른 기능: `predict`(F-02) · `advise`(F-04) · `ask`(F-05) · `guide`(F-28) · `route_info`(F-29) · `simulate`(F-12) · `optimize`(F-13) · `drift`(요청 R-3, 2-3절의 점검 결과를 읽기만 함). 되묻기·범위 밖은 빈 목록 |
 | `slots.from_here` | `true`면 "여기서 ○○ 어떻게 가?"처럼 현재 위치에서 출발하는 질문인데 `location`이 없었다는 뜻. 화면은 위치를 얻어 같은 질문을 다시 보냄 |
 | `llm_rejected` | `true`면 LLM이 덧붙인 한 줄을 버리고 문장 틀 답변만 보냄 (금지된 낱말이 있거나, 한 줄이 아니거나, LLM이 실패함). 답변의 숫자·권고는 어느 경우에도 문장 틀 그대로 |
 | `data` | 길안내 답변일 때만 `/api/bus/guide` 응답 전체. 화면이 '지도로 보기' 팝업에 씀 |
