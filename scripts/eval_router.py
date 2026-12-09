@@ -35,25 +35,13 @@ from scripts.eval_agent import expected_tools  # noqa: E402
 BASE_FILES = ("eval/agent_eval.json", "eval/agent_eval_extra.json")
 PARAPHRASE_FILE = "eval/agent_eval.paraphrase.json"
 
-# LLM에게 보여 주는 기능 목록 (이름: 무엇을 하는 기능인지). 서비스의 기능 이름과 같음
-TOOLS = {
-    "predict": "어느 노선에 몇 명이 탈지, 얼마나 붐빌지 (승객 수·혼잡도 예측)",
-    "advise": "버스를 늘리거나 줄여야 하는지 (증차·감차 권고, 배차간격이 알맞은지)",
-    "simulate": "배차간격을 몇 분으로 바꾸면 혼잡도·필요한 버스가 어떻게 되는지",
-    "optimize": "여러 노선 전체의 배차를 한꺼번에 가장 좋게 짜기",
-    "ask": "법령·조례·절차·신고·인가·과징금 같은 규정 질문",
-    "guide": "어디에서 어디로 가는 버스 길안내",
-    "route_info": "한 노선의 기점·종점·첫차·막차·배차간격 같은 기본 정보",
-    "drift": "예측 모델이 얼마나 빗나갔는지, 재학습이 필요한지",
-    "none": "버스 배차·운수와 관계없는 질문",
-}
-ROUTER_SYSTEM = ("당신은 서울 시내버스 배차 상담 챗봇의 분류기입니다. 사용자의 질문이 아래 기능 가운데 어느 것에 해당하는지 고르세요.\n"
-                 + "\n".join(f"- {name}: {what}" for name, what in TOOLS.items())
-                 + "\n기능 이름 하나만 영어 소문자로 쓰세요. 설명이나 다른 말은 쓰지 마세요.")
+from app.core.prompts import CHAT_ROUTER_SYSTEM_MESSAGE as ROUTER_SYSTEM  # noqa: E402
+from app.core.prompts import CHAT_ROUTER_TOOLS as TOOLS  # noqa: E402
 
 
-def load_items(paraphrase_file: str = PARAPHRASE_FILE) -> tuple[list[dict], str]:
-    """원래 문항과 바꿔 쓴 문항을 한 목록으로. 바꿔 쓴 문항은 원래 문항의 기대 기능·위치·이전 대화를 그대로 물려받음"""
+def load_items(paraphrase_file: str = PARAPHRASE_FILE) -> tuple[list[dict], str, dict]:
+    """원래 문항과 바꿔 쓴 문항을 한 목록으로. 바꿔 쓴 문항은 원래 문항의 기대 기능·값·위치·이전 대화를 그대로 물려받음.
+    돌려주는 값: 문항 목록, 파일 해시, 뜻이 모호하다고 표시된 문항 {id: 이유} (파일의 meta.ambiguous)"""
     digest, base = hashlib.sha256(), {}
     for name in BASE_FILES:
         data = (ROOT / name).read_bytes()
@@ -70,7 +58,13 @@ def load_items(paraphrase_file: str = PARAPHRASE_FILE) -> tuple[list[dict], str]
         for number, question in enumerate(questions, start=1):
             items.append({**base[base_id], "id": f"{base_id}-p{number}", "q": question, "variant": "paraphrase", "base_id": base_id,
                           "no": number})
-    return items, digest.hexdigest()
+    return items, digest.hexdigest(), dict(package.get("meta", {}).get("ambiguous", {}))
+
+
+def slots_ok(item: dict, response: dict) -> bool | None:
+    """문항에 적어 둔 값(노선·날짜·시간·간격)을 질문에서 그대로 읽었는가. 적어 둔 값이 없는 문항은 None"""
+    wanted = item.get("slots") or {}
+    return all(response["slots"].get(key) == value for key, value in wanted.items()) if wanted else None
 
 
 def expected_label(item: dict) -> str | None:
@@ -97,7 +91,7 @@ def llm_label(text: str) -> str:
     return "invalid"
 
 
-def summarize(rows: list[dict], key: str) -> dict:
+def summarize(rows: list[dict], key: str, ambiguous: dict | None = None) -> dict:
     out = {}
     for variant in ("original", "paraphrase"):
         group = [r for r in rows if r["variant"] == variant and r.get(key) is not None]
@@ -112,6 +106,19 @@ def summarize(rows: list[dict], key: str) -> dict:
         for group in [[r for r in rows if r.get("no") == no and r.get(key) is not None]]}
     out["lost_on_paraphrase"] = sum(r["variant"] == "paraphrase" and r["base_id"] in original_ok and r.get(key) != r["expected"]
                                     and r.get(key) is not None for r in rows)
+    # 뜻이 모호하다고 표시된 문항을 뺀 점수 (위의 점수는 그대로 두고 따로 냄. 뺀 문항과 이유를 함께 적음)
+    if ambiguous:
+        clear = [r for r in rows if r["variant"] == "paraphrase" and r.get(key) is not None and r["id"] not in ambiguous]
+        correct = sum(r[key] == r["expected"] for r in clear)
+        out["paraphrase_without_ambiguous"] = {"n": len(clear), "correct": correct, "accuracy": round(correct / len(clear), 3),
+                                               "excluded": ambiguous}
+    # 기능도 맞고 값(노선·날짜·시간·간격)도 맞게 읽은 수. 문항에 값을 적어 둔 것만 셈
+    slots_key = f"{key}_slots_ok"
+    for variant in ("original", "paraphrase"):
+        group = [r for r in rows if r["variant"] == variant and r.get(key) is not None and r.get(slots_key) is not None]
+        if group:
+            both = sum(r[key] == r["expected"] and r[slots_key] for r in group)
+            out[f"{variant}_with_slots"] = {"n": len(group), "correct": both, "accuracy": round(both / len(group), 3)}
     return out
 
 
@@ -119,12 +126,13 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--name", required=True)
     p.add_argument("--today", required=True, help="문항의 '오늘' (YYYY-MM-DD)")
-    p.add_argument("--router", choices=("keyword", "llm"), default="keyword", help="llm이면 LLM 분류도 함께 채점")
+    p.add_argument("--router", choices=("keyword", "llm", "hybrid"), default="keyword",
+                   help="llm: LLM 분류도 함께 채점 / hybrid: 서비스의 llm_router=true(규칙이 모를 때만 LLM)도 함께 채점")
     p.add_argument("--llm", default="qwen")
     p.add_argument("--paraphrases", default=PARAPHRASE_FILE, help="바꿔 쓴 문항 파일")
     args = p.parse_args()
 
-    items, sha = load_items(args.paraphrases)
+    items, sha, ambiguous = load_items(args.paraphrases)
     now = dt.datetime.combine(dt.date.fromisoformat(args.today), dt.time(12))
     from app.domains.bus.adapter import BusAdapter
     from app.core import llm as llm_module
@@ -142,6 +150,7 @@ def main():
             rows.append({"id": item["id"], "base_id": item["base_id"], "variant": item["variant"], "no": item.get("no"), "q": item["q"],
                          "expected": expected, "expected_intent": item.get("intent"),
                          "keyword": keyword_label(response) if expected is not None else None,
+                         "keyword_slots_ok": slots_ok(item, response) if expected is not None else None,
                          "keyword_intent": response["intent"], "keyword_seconds": round(time.perf_counter() - t0, 3)})
     finally:
         llm_module.get_device = device
@@ -160,20 +169,47 @@ def main():
             mark = lambda key: "O" if row[key] == row["expected"] else "X"
             print(f"{row['id']:8s} 기대 {row['expected']:10s} 규칙 {mark('keyword')} {row['keyword']:10s} LLM {mark('llm')} {row['llm']:10s} {row['q'][:36]}", flush=True)
 
+    # 3) 규칙 + LLM: 서비스의 llm_router=true 그대로 (규칙이 모르는 질문만 LLM이 기능을 고름)
+    if args.router == "hybrid":
+        device, llm_module.get_device = llm_module.get_device, lambda: "cpu"
+        try:
+            for row, item in zip(rows, items):
+                t0 = time.perf_counter()
+                response = agent.run(adapter, item["q"], history=item.get("history"), use_llm=False, location=item.get("location"),
+                                     now=now, llm=args.llm, llm_router=True)
+                row.update(hybrid=keyword_label(response) if row["expected"] is not None else None, hybrid_intent=response["intent"],
+                           hybrid_slots_ok=slots_ok(item, response) if row["expected"] is not None else None,
+                           hybrid_routed_by=response["routed_by"], hybrid_seconds=round(time.perf_counter() - t0, 3))
+                if row["expected"] is None:
+                    row["hybrid_clarify_ok"] = response["intent"] == "clarify"
+        finally:
+            llm_module.get_device = device
+
     scored = [r for r in rows if r["expected"] is not None]
     clarify = [r for r in rows if r["expected"] is None]
     summary = {
         "name": args.name, "today": args.today, "paraphrases": args.paraphrases, "dataset_sha256": sha,
         "items": {"original": sum(r["variant"] == "original" for r in rows), "paraphrase": sum(r["variant"] == "paraphrase" for r in rows)},
-        "keyword": {**summarize(scored, "keyword"),
+        "keyword": {**summarize(scored, "keyword", ambiguous),
                     "median_seconds": round(statistics.median(r["keyword_seconds"] for r in scored), 3),
                     "clarify_asked_back": f"{sum(r['clarify_ok'] for r in clarify)}/{len(clarify)}"},
+        # 읽는 법 (PR #52 리뷰, 김주혜): 되묻기 문항은 위 분모에 없고 clarify_asked_back으로 따로 셈.
+        # 정확도는 '맞는 기능을 골랐는가'이고, 값까지 맞게 읽은 수는 *_with_slots. 답변 내용의 정확도는 이 채점이 보지 않음
+        "scope": "기능 선택만 채점. 되묻기 문항은 분모에서 빼고 따로 셈. 값(노선·날짜·시간·간격)은 with_slots, 답변 내용은 eval_agent·eval_baseline",
     }
     if args.router == "llm":
-        summary["llm"] = {**summarize(scored, "llm"), "model": llm_module.OPENAI_MODEL_NAME if args.llm == "openai" else llm_module.LOCAL_MODEL_NAME,
+        summary["llm"] = {**summarize(scored, "llm", ambiguous), "model": llm_module.OPENAI_MODEL_NAME if args.llm == "openai" else llm_module.LOCAL_MODEL_NAME,
                           "median_seconds": round(statistics.median(r["llm_seconds"] for r in scored), 3),
                           "invalid": sum(r["llm"] == "invalid" for r in scored),
                           "note": "기능 이름만 고르는 시간. 값 뽑기와 기능 실행 시간은 들어 있지 않음 (키워드 규칙의 시간에는 들어 있음)"}
+    if args.router == "hybrid":
+        asked = [r for r in scored if r["hybrid_routed_by"] == "llm"]
+        summary["hybrid"] = {**summarize(scored, "hybrid", ambiguous), "model": llm_module.LOCAL_MODEL_NAME,
+                             "median_seconds": round(statistics.median(r["hybrid_seconds"] for r in scored), 3),
+                             "llm_picked": len(asked), "llm_picked_correct": sum(r["hybrid"] == r["expected"] for r in asked),
+                             # 규칙만으로는 맞혔는데 LLM이 끼어들어 틀린 것 (범위 밖 질문을 기능으로 보낸 경우 등)
+                             "broken_by_llm": sum(r["keyword"] == r["expected"] and r["hybrid"] != r["expected"] for r in scored),
+                             "clarify_asked_back": f"{sum(r['hybrid_clarify_ok'] for r in clarify)}/{len(clarify)}"}
     print("=" * 60, "\n", json.dumps(summary, ensure_ascii=False, indent=1))
     out = ROOT / "eval/results" / f"{args.name}.json"
     out.write_text(json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=1), encoding="utf-8")

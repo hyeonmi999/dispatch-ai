@@ -42,7 +42,8 @@
         <b>{{ i + 1 }}안 {{ o.kind === 'direct' ? '직행' : '환승' }}</b>
         <span class="num">약 {{ o.total_min }}분</span>
         <span v-if="split(o)" class="sm">{{ split(o) }}</span>
-        <span v-if="o.recommended" class="act up">추천</span>
+        <!-- 걸어갈 수 있는 거리면 버스 경로 가운데 하나를 추천하지 않음 (챗봇 답변과 같게) -->
+        <span v-if="o.recommended && !walk" class="act up">추천</span>
         <span v-if="o.fastest" class="act">가장 빠름</span>
         <span v-if="o.least_crowded && !o.fastest" class="act">덜 붐빔</span>
       </span>

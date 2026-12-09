@@ -4,7 +4,7 @@ scripts/eval_router.py의 채점 규칙만 확인함 (LLM·실데이터 없이 �
 """
 import pytest
 
-from scripts.eval_router import ROUTER_SYSTEM, TOOLS, expected_label, keyword_label, llm_label, summarize
+from scripts.eval_router import ROUTER_SYSTEM, TOOLS, expected_label, keyword_label, llm_label, slots_ok, summarize
 from app.core import agent
 
 
@@ -51,3 +51,30 @@ def test_summary_counts_what_was_lost_on_paraphrase():
     assert s["original"] == {"n": 2, "correct": 1, "accuracy": 0.5}
     assert s["paraphrase"] == {"n": 3, "correct": 1, "accuracy": 0.333}
     assert s["lost_on_paraphrase"] == 1
+
+
+def test_ambiguous_items_are_scored_separately_and_original_score_is_kept():
+    """PR #52 리뷰: 뜻이 모호한 문항은 점수를 고쳐 쓰지 않고, 뺀 점수와 이유·새 분모를 따로 냄"""
+    rows = [
+        {"id": "A", "base_id": "A", "variant": "original", "expected": "simulate", "keyword": "simulate"},
+        {"id": "A-p1", "base_id": "A", "variant": "paraphrase", "no": 1, "expected": "simulate", "keyword": "simulate"},
+        {"id": "A-p2", "base_id": "A", "variant": "paraphrase", "no": 2, "expected": "simulate", "keyword": "advise"},
+    ]
+    s = summarize(rows, "keyword", {"A-p2": "4분으로인지 4분만큼인지 모호"})
+    assert s["paraphrase"] == {"n": 2, "correct": 1, "accuracy": 0.5}                       # 원래 점수는 그대로
+    assert s["paraphrase_without_ambiguous"] == {"n": 1, "correct": 1, "accuracy": 1.0, "excluded": {"A-p2": "4분으로인지 4분만큼인지 모호"}}
+    assert "paraphrase_without_ambiguous" not in summarize(rows, "keyword")                 # 표시한 문항이 없으면 내지 않음
+
+
+def test_slots_are_checked_apart_from_the_function():
+    item = {"slots": {"route": "143", "hour": 8}}
+    assert slots_ok(item, {"slots": {"route": "143", "hour": 8, "date": "2026-10-28"}}) is True
+    assert slots_ok(item, {"slots": {"route": "143", "hour": 18}}) is False                 # 기능은 맞혀도 시간을 다르게 읽음
+    assert slots_ok({"q": "값을 적어 두지 않은 문항"}, {"slots": {}}) is None
+    rows = [
+        {"id": "A-p1", "base_id": "A", "variant": "paraphrase", "no": 1, "expected": "predict", "keyword": "predict", "keyword_slots_ok": True},
+        {"id": "A-p2", "base_id": "A", "variant": "paraphrase", "no": 2, "expected": "predict", "keyword": "predict", "keyword_slots_ok": False},
+        {"id": "B-p1", "base_id": "B", "variant": "paraphrase", "no": 1, "expected": "ask", "keyword": "ask", "keyword_slots_ok": None},
+    ]
+    s = summarize(rows, "keyword")
+    assert s["paraphrase"]["correct"] == 3 and s["paraphrase_with_slots"] == {"n": 2, "correct": 1, "accuracy": 0.5}

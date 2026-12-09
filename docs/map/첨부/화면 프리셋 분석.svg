@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1082" height="488" viewBox="0 0 1082 488" font-family="Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif">
+<rect width="1082" height="488" fill="#ffffff"/>
+<text x="8" y="24" font-size="18" font-weight="700" fill="#222">프리셋 「분석」 — 12열 격자</text>
+<line x1="1" y1="36" x2="1" y2="488" stroke="#eee"/>
+<line x1="91" y1="36" x2="91" y2="488" stroke="#eee"/>
+<line x1="181" y1="36" x2="181" y2="488" stroke="#eee"/>
+<line x1="271" y1="36" x2="271" y2="488" stroke="#eee"/>
+<line x1="361" y1="36" x2="361" y2="488" stroke="#eee"/>
+<line x1="451" y1="36" x2="451" y2="488" stroke="#eee"/>
+<line x1="541" y1="36" x2="541" y2="488" stroke="#eee"/>
+<line x1="631" y1="36" x2="631" y2="488" stroke="#eee"/>
+<line x1="721" y1="36" x2="721" y2="488" stroke="#eee"/>
+<line x1="811" y1="36" x2="811" y2="488" stroke="#eee"/>
+<line x1="901" y1="36" x2="901" y2="488" stroke="#eee"/>
+<line x1="991" y1="36" x2="991" y2="488" stroke="#eee"/>
+<line x1="1081" y1="36" x2="1081" y2="488" stroke="#eee"/>
+<rect x="4" y="39" width="534" height="120" rx="8" fill="#dbe8f7" stroke="#7a8796"/>
+<text x="14" y="61" font-size="15" font-weight="700" fill="#1f2a36">시간대별 승차</text>
+<text x="14" y="79" font-size="12" fill="#4a5866">ForecastChart.vue</text>
+<rect x="544" y="39" width="534" height="120" rx="8" fill="#fde9d0" stroke="#7a8796"/>
+<text x="554" y="61" font-size="15" font-weight="700" fill="#1f2a36">정류장별 혼잡도</text>
+<text x="554" y="79" font-size="12" fill="#4a5866">StopChart.vue</text>
+<rect x="4" y="165" width="444" height="156" rx="8" fill="#e3f1e3" stroke="#7a8796"/>
+<text x="14" y="187" font-size="15" font-weight="700" fill="#1f2a36">모델 성능</text>
+<text x="14" y="205" font-size="12" fill="#4a5866">MetricsCard.vue</text>
+<rect x="454" y="165" width="354" height="156" rx="8" fill="#efe3f3" stroke="#7a8796"/>
+<text x="464" y="187" font-size="15" font-weight="700" fill="#1f2a36">노선 현황</text>
+<text x="464" y="205" font-size="12" fill="#4a5866">Dashboard.vue</text>
+<rect x="814" y="165" width="264" height="156" rx="8" fill="#fff3c4" stroke="#7a8796"/>
+<text x="824" y="187" font-size="15" font-weight="700" fill="#1f2a36">배차 현황</text>
+<text x="824" y="205" font-size="12" fill="#4a5866">StatusPanel.vue</text>
+<rect x="4" y="327" width="534" height="156" rx="8" fill="#dff1f1" stroke="#7a8796"/>
+<text x="14" y="349" font-size="15" font-weight="700" fill="#1f2a36">배차 방식 비교</text>
+<text x="14" y="367" font-size="12" fill="#4a5866">BacktestPanel.vue</text>
+<rect x="544" y="327" width="534" height="156" rx="8" fill="#f6e0e0" stroke="#7a8796"/>
+<text x="554" y="349" font-size="15" font-weight="700" fill="#1f2a36">모델 점검</text>
+<text x="554" y="367" font-size="12" fill="#4a5866">DriftPanel.vue</text>
+</svg>
