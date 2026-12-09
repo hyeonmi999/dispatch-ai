@@ -99,11 +99,11 @@
 ### 2-2. `GET /api/bus/backtest` — 배차 방식 성능 비교 (F-14)
 
 ```
-응답: {"eval_window": {"start": "2026-09-30", "end": "2026-11-01", "days": 32},
+응답: {"eval_window": {"start": "2026-09-30", "end": "2026-11-29", "days": 60},
        "tune_window": {"start": "2026-09-01", "end": "2026-09-28", "days": 28}, "crowded_threshold": 0.8,
        "methods": [{"name": "현행", "label": "현행", "weights": null, "reference": false, "why": null,
-                    "cells": 3103, "route_days": 160, "overcrowded_cells": 641, "overcrowded_pct": 20.66,
-                    "total_trips": 24806.0, "trips_vs_current_pct": 0.0, "changed_cells": 0, "fleet_over_new_days": 0}, ...],
+                    "cells": 5819, "route_days": 300, "overcrowded_cells": 1092, "overcrowded_pct": 18.77,
+                    "total_trips": 47093.0, "trips_vs_current_pct": 0.0, "changed_cells": 0, "fleet_over_new_days": 0}, ...],
        "pick_order": ["새로 생긴 인가대수 초과 0건", ...], "notes": ["..."], "caution": "..."}
 ```
 
