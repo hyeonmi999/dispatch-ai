@@ -155,7 +155,7 @@ def test_route_info_for_route_with_missing_fields(client, bus):
     bus.__dict__["guide_engine"] = BusGuide(bus.advisor, bus.dataset.routes, network=(pd.DataFrame(rows), info))
     try:
         body = BusRouteInfoResponse(**bus.route_info({"route": "N13"}))
-        assert body.route_type is None and body.company is None and body.predicted is False
+        assert body.route_type is None and body.company is None and body.predicted is False and body.run_by_hour is None
         out = agent.run(bus, "N13번 노선 알려줘", now=NOW)
         assert out["intent"] == "route_info" and out["tools"][0]["ok"] is True and "N13번" in out["answer"]
     finally:

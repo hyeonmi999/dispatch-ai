@@ -12,7 +12,7 @@
 | `GET /api/bus/traffic/alerts` · `/traffic/snapshots` | 박성훈 | 관제 화면 (챗봇은 아직) | 구현됨 (park-next P-9) |
 | `POST /api/bus/chat` | 오정훈 | 채팅 화면 | 구현됨 (예측·권고·규정·길안내·노선 정보·시뮬레이션·최적화) |
 | `POST /api/bus/guide` · `GET /api/bus/stops/search` | 오정훈 | 챗봇, 길안내 팝업 | 구현됨 |
-| `GET /api/bus/routes/{route}/info` | 오정훈 | 챗봇 | 구현됨 |
+| `GET /api/bus/routes/{route}/info` | 오정훈 | 챗봇 | 구현됨. 출발 시각별 한 바퀴(`run_by_hour`) 추가 (PR #45 후속) |
 | `eval/agent_eval.json` 형식 | 김주혜 | 챗봇 채점 | 기본15문항 작성·실제채점. expect_tools와 기존tools 지원 |
 | `/api/bus/documents` | 김주혜 | 문서 관리 화면 | 구현됨 (PR #6). 아래 5번은 구현에 맞춰 고침 |
 | `role` 값 (열람 역할) | 김주혜 | 챗봇, 법규 질의응답 | 구현됨 (PR #6). `/ask`와 `/chat` 모두 적용 |
@@ -285,14 +285,23 @@ GET  /api/bus/chat/feedback?helpful=false&limit=20
 응답: {"route": "160", "route_type": "간선", "company": "서울교통네트웍",
        "start": "도봉산역광역환승센터", "end": "온수동종점", "first_bus": "03:57", "last_bus": "22:10",
        "interval_weekday": 8.0, "min_interval": 6.0, "max_interval": 13.0, "run_minutes": 261.0,
+       "run_by_hour": {"date": "2026-11-20", "asof": "2026-10-25", "daytype": "weekday", "weeks": 8,
+                       "minutes": [null, null, null, null, 248, 255, ...]},
        "authorized_buses": 33.0, "authorized_estimated": true, "distance_km": 70.0,
-       "stops_count": 120, "key_stops": ["도봉산역광역환승센터", "...", "온수동종점"]}
+       "stops_count": 120, "key_stops": ["도봉산역광역환승센터", "...", "온수동종점"], "predicted": true}
 ```
 
 - 없는 노선은 404. `key_stops`는 기점에서 회차 지점까지 고르게 뽑은 정류장입니다.
-- 예측하지 않는 노선(전체 노선 파일에만 있는 노선)은 `predicted: false`이고 `min_interval`·`max_interval`·`authorized_buses`·`distance_km`이 `null`입니다.
+- 예측하지 않는 노선(전체 노선 파일에만 있는 노선)은 `predicted: false`이고 `min_interval`·`max_interval`·`authorized_buses`·`distance_km`·`run_by_hour`가 `null`입니다.
 - 챗봇은 "160번 버스 노선 알려줘", "143번 첫차 몇 시야?", "143번 어디서 어디까지 가?" 같은 질문에 이 기능을 부릅니다.
-- `GET /api/bus/meta`의 `routes[]`와 같은 값을 씁니다 (`adapter._route_row`).
+- `GET /api/bus/meta`의 `routes[]`와 같은 값을 씁니다 (`adapter._route_row`). `run_minutes`는 노선 기본정보의 고정 운행시간입니다.
+- **`run_by_hour`** (2026-12-03 추가, PR #45 후속): 계획 날짜(`date`)에 쓰는 평일 기점 출발 시각(0~23시, 24칸)별 한 바퀴 운행시간(분)과 쓴 표의 기준일(`asof`). 표 한 칸은 기준일까지 최근 `weeks`주의 실측 중앙값입니다 (예시의 숫자는 형식 설명용).
+  - `date` = 오늘과 예측 범위 끝(`meta.dates.max_forecast_date`) 중 이른 날부터 거슬러 올라간 가장 가까운 평일(공휴일·`missing_dates` 제외). 예측 범위 밖의 날짜는 시뮬레이션·최적화를 돌릴 수 없어 범위 안으로 당깁니다(길안내와 같은 이유). 그래서 오늘이 범위 밖이면 `date`가 오늘보다 앞입니다.
+  - 시뮬레이션 `fleet.runtime`·최적화 `plan[].run_minutes`와 같은 함수(`BusDataset.run_profile`)·같은 규칙(기준일 ≤ 날짜 − 21일)으로 `date`의 표를 읽습니다. 그래서 **`date`로 시뮬레이션·최적화하면 그 시각 값이 같습니다.** 다른 날짜는 다른 기준일의 표를 쓸 수 있습니다.
+  - 표에 실측이 없는 시각은 `null`입니다. 출발이 있는 시각이면 시뮬레이션·최적화는 그 시각에 고정값을 쓰고 `source: table_filled`라고 밝힙니다(출발이 없는 시각은 시뮬레이션이 422).
+  - `run_by_hour`가 `null`인 경우: `date`에 쓸 수 있는 표가 없음(표는 커밋 제외라 PC마다 다름) · 이 노선 값이 없음 · 예측 모델이 없어 계획을 돌릴 수 없음 · 14일(`ROUTE_INFO_PLAN_LOOKBACK_DAYS`)을 거슬러 올라가도 계획할 평일이 없음.
+  - 챗봇은 `run_by_hour`가 있으면 "🚏 한 바퀴 약 N분 (노선 기본값)" 다음 줄에 "⏳ 평일 출발 시각별 한 바퀴: 약 A~B분, 가장 긴 때 H시 출발 (MM/DD 계획에 쓰는 값 · MM/DD 기준 최근 `weeks`주 실측 중앙값)"을 붙입니다. 없으면 예전처럼 고정값 한 줄만 씁니다.
+    - 범위와 가장 긴 시각은 실측이 있는 시각만 봅니다. 실측이 없는 시각이 있으면 괄호 끝에 ", 실측 없는 시각은 노선 기본값"을 붙이고, 모든 실측 값이 같으면 "약 A분"만 씁니다.
 
 ## 4. `eval/agent_eval.json` — 챗봇 채점 문제집 (F-33)
 

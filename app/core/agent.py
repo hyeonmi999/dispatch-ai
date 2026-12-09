@@ -826,9 +826,23 @@ def _optimize(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list
     return args, "\n".join(lines), [], facts
 
 
+def _hourly_run(by_hour: dict | None) -> dict | None:
+    """노선 정보의 출발 시각별 한 바퀴 운행시간 → 답변에 쓰는 범위·가장 긴 출발 시각 (실측이 있는 시각만, PR #45 후속)"""
+    measured = [(h, m) for h, m in enumerate((by_hour or {}).get("minutes") or []) if m is not None]
+    if not measured:
+        return None
+    peak_hour, longest = max(measured, key=lambda x: (x[1], -x[0]))     # 같은 값이면 이른 시각
+    month_day = {k: f"{by_hour[k][5:7]}/{by_hour[k][8:10]}" for k in ("date", "asof")}   # "2026-11-08" → "11/08"
+    return {"min": min(m for _, m in measured), "max": longest, "peak_hour": peak_hour, **month_day,
+            "weeks": by_hour["weeks"], "has_gap": len(measured) < len(by_hour["minutes"])}
+
+
 def _route_info(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[dict], dict]:
     args = {"route": slots["route"]}
     r = adapter.route_info(dict(args))
+    facts = dict(r)
+    # 시간대별 운행시간 표가 있으면 출발 시각별 한 바퀴도 알림: 그 계획 날짜의 시뮬레이션·최적화 화면 "한 바퀴 N분"과 같은 값 (PR #45 후속)
+    hourly = _hourly_run(r.get("run_by_hour"))
     kind = " · ".join(x for x in (r.get("route_type"), r.get("company")) if x)
     lines = [f"🚌 {r['route']}번" + (f" ({kind})" if kind else "")]
     if r.get("start") and r.get("end"):
@@ -843,16 +857,24 @@ def _route_info(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, li
         lines.append(line)
     extra = []
     if r.get("run_minutes") is not None:
-        extra.append(f"한 바퀴 약 {_short(r['run_minutes'])}분")
+        extra.append(f"한 바퀴 약 {_short(r['run_minutes'])}분" + (" (노선 기본값)" if hourly else ""))
     if r.get("authorized_buses") is not None:
         extra.append(f"인가대수 {_short(r['authorized_buses'])}대" + (" (추정)" if r.get("authorized_estimated") else ""))
     if extra:
         lines.append("🚏 " + " · ".join(extra))
+    if hourly:
+        facts["run_range"] = hourly        # 답변 숫자 확인(verify_numbers)의 근거
+        span = (f"약 {hourly['min']}분" if hourly["min"] == hourly["max"]
+                else f"약 {hourly['min']}~{hourly['max']}분, 가장 긴 때 {hourly['peak_hour']}시 출발")
+        # 범위·가장 긴 시각은 실측이 있는 시각만 봄. 계획은 실측이 없는 시각(출발이 있으면)에 노선 기본값을 씀 (PR 리뷰)
+        gap = ", 실측 없는 시각은 노선 기본값" if hourly["has_gap"] else ""
+        lines.append(f"⏳ 평일 출발 시각별 한 바퀴: {span} ({hourly['date']} 계획에 쓰는 값 · "
+                     f"{hourly['asof']} 기준 최근 {hourly['weeks']}주 실측 중앙값{gap})")
     if r.get("key_stops"):
         lines.append("🗺️ 주요 정류장: " + " → ".join(r["key_stops"]))
     if r.get("predicted") is False:
         lines.append("ℹ️ 이 노선은 승객 수·혼잡도 예측을 하지 않습니다. 기본 정보만 안내합니다.")
-    return args, "\n".join(lines), [], dict(r)
+    return args, "\n".join(lines), [], facts
 
 
 def _drift(adapter: DomainAdapter, **_) -> tuple[dict, str, list[dict], dict]:

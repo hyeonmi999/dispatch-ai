@@ -124,6 +124,15 @@ class BusRouteInfoRequest(BaseModel):
     route: str = Field(..., examples=["160"])
 
 
+class BusRouteRunByHour(BaseModel):
+    date: str = Field(..., description="계획 날짜: 오늘과 예측 범위 끝 중 이른 날부터 거슬러 올라간 가장 가까운 평일. "
+                                       "이 날짜로 시뮬레이션·최적화하면 같은 값을 씀")
+    asof: str = Field(..., description="쓴 시간대별 운행시간 표의 기준일 (기준일 ≤ 계획 날짜 − 21일 중 가장 최근, 시뮬레이션·최적화와 같은 규칙)")
+    daytype: str = Field(..., description="요일유형. 노선 정보는 평일(weekday) 기준")
+    weeks: int = Field(..., description="표 한 칸 = 기준일까지 최근 몇 주의 같은 요일유형·출발 시각 실측 중앙값")
+    minutes: list[int | None] = Field(..., description="기점 출발 시각(0~23시)별 한 바퀴 운행시간(분). 표에 실측이 없는 시각은 null")
+
+
 class BusRouteInfoResponse(BaseModel):
     route: str
     route_type: str | None = None
@@ -135,7 +144,11 @@ class BusRouteInfoResponse(BaseModel):
     interval_weekday: float | None = Field(None, description="평일 기준 배차간격(분)")
     min_interval: float | None = None
     max_interval: float | None = None
-    run_minutes: float | None = Field(None, description="한 바퀴 운행시간(분)")
+    run_minutes: float | None = Field(None, description="한 바퀴 운행시간(분). 노선 기본정보의 고정값")
+    run_by_hour: BusRouteRunByHour | None = Field(
+        None, description="평일 출발 시각별 한 바퀴 운행시간 (PR #45 후속). 계획 날짜(date)의 시뮬레이션·최적화가 버스 대수에 쓰는 값. "
+                          "그 날짜에 쓸 수 있는 표(기준일 ≤ 날짜 − 21일)가 없거나(표는 커밋 제외라 PC마다 다름) 이 노선 값이 없거나, "
+                          "예측 모델이 없어 계획을 돌릴 수 없거나, 14일을 거슬러 올라가도 계획할 평일이 없으면 null")
     authorized_buses: float | None = Field(None, description="인가대수")
     authorized_estimated: bool = Field(False, description="True면 원본에 없어 보완한 인가대수")
     distance_km: float | None = None

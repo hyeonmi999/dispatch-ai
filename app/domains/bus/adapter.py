@@ -27,9 +27,10 @@ from app.core.schemas import DocumentRole
 from fastapi.concurrency import run_in_threadpool
 
 from app.config import (
-    DOCUMENT_LIST_LIMIT, DOCUMENT_LIST_MAX_LIMIT, MAX_DOCUMENT_BYTES,
+    BUS_RUNTIME_WEEKS, DOCUMENT_LIST_LIMIT, DOCUMENT_LIST_MAX_LIMIT, MAX_DOCUMENT_BYTES,
     DRIFT_LIST_LIMIT, DRIFT_MAE_RATIO, DRIFT_MIN_DAYS, DRIFT_P90_COVERAGE_MIN,
     GUIDE_DATE_FALLBACK_WEEKS, GUIDE_SEARCH_LIMIT_MAX, LIST_LIMIT_MAX, OPTIMIZE_RUNS_LIMIT, ROUTE_INFO_KEY_STOPS,
+    ROUTE_INFO_PLAN_LOOKBACK_DAYS,
     TOPIS_DIR, TOPIS_SNAPSHOT_LIMIT,
 )
 from app.core.domain import DomainAdapter
@@ -195,12 +196,47 @@ class BusAdapter(DomainAdapter):
         key_stops = outbound[::step][:ROUTE_INFO_KEY_STOPS - 1] + outbound[-1:] if outbound else []
         return {
             **self._route_row(req.route),
+            "run_by_hour": self._run_by_hour(req.route, info),
             "authorized_estimated": bool(info.get("buses_estimated")),
             "distance_km": _num(info.get("distance_km")),
             "stops_count": len(stops),
             "key_stops": list(dict.fromkeys(key_stops)),
             "predicted": True,
         }
+
+    def _run_by_hour(self, route: str, info: dict) -> dict | None:
+        """평일 출발 시각별 한 바퀴 운행시간: 계획 날짜(date)의 시뮬레이션·최적화가 쓰는 시간대별 표의 값 (PR #45 후속)
+
+        시뮬레이션·최적화와 같은 함수·규칙(기준일 ≤ 날짜 − 21일)으로 읽으므로, 같은 날짜로 시뮬레이션하면 같은 값입니다.
+        표가 없거나(커밋 제외라 PC마다 다름) 이 노선 값이 없으면 None. 실측이 없는 시각은 고정값으로 채우지 않고 None.
+        """
+        if self.dataset.runtime_table is None:
+            return None       # 표가 없는 PC: 계획 날짜(예측 범위 계산, 실데이터 0.2초)를 구하지 않음 (PR 리뷰)
+        date = self._plan_weekday(dt.date.today())
+        profile = self.dataset.run_profile(route, "weekday", date, info.get("run_minutes")) if date else None
+        if profile is None:
+            return None
+        return {"date": f"{date:%Y-%m-%d}", "asof": f"{profile.asof:%Y-%m-%d}", "daytype": "weekday",
+                "weeks": BUS_RUNTIME_WEEKS,
+                "minutes": [m if ok else None for m, ok in zip(profile.minutes, profile.measured)]}
+
+    def _plan_weekday(self, today: dt.date) -> dt.date | None:
+        """노선 정보가 시간대별 한 바퀴를 읽을 계획 날짜: 오늘과 예측 범위 끝 중 이른 날부터 거슬러 올라간 가장 가까운 평일
+
+        노선 정보에는 날짜가 없어 이 날짜를 씁니다. 예측 범위 밖의 날짜는 시뮬레이션·최적화를 돌릴 수 없으므로
+        범위 안으로 당기고(길안내와 같은 이유), 공휴일과 달력에 없는 날(원천 파일에 없는 날)은 건너뜁니다.
+        예측 모델이 없어 계획을 돌릴 수 없거나, 거슬러 올라가도 평일이 없으면 None (→ 시간대별 값을 주지 않음).
+        """
+        if not self.forecaster.ready():
+            return None
+        dates = self.forecaster.date_range()
+        last = min(today, dt.date.fromisoformat(dates["max_forecast_date"]))
+        missing = set(dates["missing_dates"])
+        for back in range(ROUTE_INFO_PLAN_LOOKBACK_DAYS):
+            day = last - dt.timedelta(days=back)
+            if daytype_of(pd.Timestamp(day)) == "weekday" and f"{day:%Y-%m-%d}" not in missing:
+                return day
+        return None
 
     def _other_route_info(self, route: str) -> dict:
         """승객을 예측하지 않는 노선: 전체 노선 정류장 파일과 노선 기본정보에 있는 값만"""
@@ -219,7 +255,8 @@ class BusAdapter(DomainAdapter):
             "start": text("start"), "end": text("end"),
             "first_bus": text("first_bus"), "last_bus": text("last_bus"),
             "interval_weekday": _num(meta.get("interval")), "min_interval": None, "max_interval": None,
-            "run_minutes": _num(meta.get("run_minutes"), 0), "authorized_buses": None, "authorized_estimated": False,
+            "run_minutes": _num(meta.get("run_minutes"), 0), "run_by_hour": None,
+            "authorized_buses": None, "authorized_estimated": False,
             "distance_km": None, "stops_count": len(line), "key_stops": list(dict.fromkeys(key_stops)), "predicted": False,
         }
 
