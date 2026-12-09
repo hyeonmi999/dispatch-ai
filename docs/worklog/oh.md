@@ -438,6 +438,7 @@
 
 **바뀐 것** (남이 영향받는 부분)
 - API·응답 형식: **`walk_only`일 때 `options`가 빈 목록이 아닐 수 있음** (정류장 이름으로 출발한 경우. 예전 뜻이 바뀜, `docs/contracts.md` 3-1). `origin.picked_by` 추가. 챗봇이 정류장 이름으로 출발한 길안내에도 `location`을 길안내에 넘김(같은 이름 가운데 고르는 데만 씀). 새 API `POST /api/bus/chat/{chat_id}/feedback`, `GET /api/bus/chat/feedback` (3-0)
+- (2026-12-03 추가, PR #51 리뷰 M4·M5) 규격을 실제 동작대로 보강: `docs/contracts.md` 3번 표 `location` 행(정류장 이름으로 출발하면 같은 이름 가운데 고르는 데만 씀)·`data` 행(걸어갈 거리 답변에도 `options`·`recommendation`이 함께 올 수 있음), 3-1 `walk_only` 항(API를 직접 쓰는 쪽도 이 두 값을 추천으로 쓰지 말 것). 문서만 고쳤고 #54에 커밋 (맨 위에 쓰면 #56과 겹쳐 이 항목에 덧붙임)
 - DB: 새 테이블 `chat_feedback`. 기존 테이블은 그대로라 **로컬 DB 재생성 불필요**
 - 의존성·환경: 없음
 
