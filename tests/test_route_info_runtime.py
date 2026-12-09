@@ -10,6 +10,7 @@ import pytest
 from app.config import BUS_RUNTIME_LAG_DAYS, BUS_RUNTIME_WEEKS
 from app.core import agent
 from app.core.agent import _hourly_run, _short
+from app.domains.bus.advisor import departures_by_hour
 from app.domains.bus.features import daytype_of
 
 TODAY = pd.Timestamp(dt.date.today())
@@ -31,6 +32,11 @@ def _expected_plan_date(client) -> pd.Timestamp:
     while daytype_of(day) != "weekday" or f"{day:%Y-%m-%d}" in set(dates["missing_dates"]):
         day -= pd.Timedelta(days=1)
     return day
+
+
+def _departure_hours(adapter, route: str, date: pd.Timestamp) -> list[int]:
+    """그날 계획에서 기점 출발이 있는 시각 (출발이 없는 시각은 시뮬레이션이 422)"""
+    return [h for h, n in enumerate(departures_by_hour(adapter.advisor.analyze_day(route, date))) if n > 0]
 
 
 def _usable_asof(table: pd.DataFrame, date: pd.Timestamp) -> pd.Timestamp:
@@ -97,6 +103,8 @@ def test_route_info_gives_hourly_runtime_of_plan_date(client, table_case):
     adapter, route, fixed, plan, table = table_case
     asof = _usable_asof(table, plan)
     i = list(pd.date_range(table["asof"].min(), table["asof"].max(), freq="W-SUN")).index(asof)
+    filled = [h for h in _departure_hours(adapter, route, plan) if h < 5]     # 표에 칸이 없는 0~4시 중 출발이 있는 시각
+    assert filled, "합성 데이터의 0~4시에 출발이 있어야 '실측 없는 N시' 안내를 확인함"
 
     body = client.get(f"/api/bus/routes/{route}/info").json()
     out = _chat(client, route)
@@ -106,12 +114,13 @@ def test_route_info_gives_hourly_runtime_of_plan_date(client, table_case):
     assert run["daytype"] == "weekday" and run["weeks"] == BUS_RUNTIME_WEEKS
     assert len(run["minutes"]) == 24 and run["minutes"][:5] == [None] * 5      # 실측 없는 시각을 고정값으로 채우지 않음
     assert run["minutes"][PEAK_HOUR] == round(fixed + i + 40) and run["minutes"][12] == round(fixed + i + 5)
+    assert run["filled_hours"] == filled                                        # 출발이 없는 시각(새벽)은 빠짐
     assert body["run_minutes"] == round(fixed)                                 # 고정값은 그대로 (meta와 같은 값)
     answer = out["answer"]
     assert f"한 바퀴 약 {_short(body['run_minutes'])}분 (노선 기본값)" in answer
     assert f"약 {round(fixed + i + 5)}~{round(fixed + i + 40)}분, 가장 긴 때 {PEAK_HOUR}시 출발" in answer
     assert (f"({plan:%m/%d} 계획에 쓰는 값 · {asof:%m/%d} 기준 최근 {BUS_RUNTIME_WEEKS}주 실측 중앙값, "
-            "실측 없는 시각은 노선 기본값)") in answer                       # 0~4시는 실측 없음
+            f"실측 없는 {'·'.join(map(str, filled))}시는 노선 기본값)") in answer
     assert out["numbers_verified"] is True
 
 
@@ -190,14 +199,16 @@ def test_flat_hourly_runtime_has_no_longest_hour(client, bus):
     plan = _expected_plan_date(client)
     use(_weekly_table(route, plan - pd.Timedelta(days=90), TODAY, lambda i, h: flat if 6 <= h <= 22 else None))
 
+    filled = [h for h in _departure_hours(adapter, route, plan) if not 6 <= h <= 22]
+
     answer = _chat(client, route)["answer"]
 
     assert f"평일 출발 시각별 한 바퀴: 약 {flat}분 (" in answer and "가장 긴 때" not in answer
-    assert "실측 없는 시각은 노선 기본값)" in answer
+    assert f"실측 없는 {'·'.join(map(str, filled))}시는 노선 기본값)" in answer
 
 
 def test_all_hours_measured_has_no_gap_note(client, bus):
-    """24칸이 모두 실측이면 '실측 없는 시각' 안내를 붙이지 않음"""
+    """24칸이 모두 실측이면 '실측 없는' 안내를 붙이지 않음"""
     adapter, use = bus
     route = adapter.dataset.routes[0]
     plan = _expected_plan_date(client)
@@ -205,7 +216,77 @@ def test_all_hours_measured_has_no_gap_note(client, bus):
 
     answer = _chat(client, route)["answer"]
 
-    assert "⏳" in answer and "실측 없는 시각" not in answer
+    assert "⏳" in answer and "실측 없는" not in answer
+
+
+def test_hours_without_buses_are_not_counted_as_unmeasured(client, bus):
+    """출발이 있는 시각이 모두 실측이면 새벽처럼 버스가 없는 시각이 비어도 안내를 붙이지 않음 (PR #61 리뷰 LOW 1)"""
+    adapter, use = bus
+    route = adapter.dataset.routes[0]
+    plan = _expected_plan_date(client)
+    departs = set(_departure_hours(adapter, route, plan))
+    assert len(departs) < 24, "합성 데이터에 버스가 없는 시각이 있어야 이 경우를 확인함"
+    use(_weekly_table(route, plan - pd.Timedelta(days=90), TODAY, lambda i, h: 150 + h if h in departs else None))
+
+    run = client.get(f"/api/bus/routes/{route}/info").json()["run_by_hour"]
+    answer = _chat(client, route)["answer"]
+
+    assert run["filled_hours"] == [] and run["minutes"].count(None) == 24 - len(departs)
+    assert "⏳" in answer and "실측 없는" not in answer
+
+
+def test_unknown_departures_fall_back_to_general_note(client, table_case, monkeypatch):
+    """그날 계획을 읽지 못해 출발 여부를 모르면 filled_hours는 null, 안내는 일반 문구"""
+    adapter, route, *_ = table_case
+
+    def no_plan(*args, **kwargs):
+        raise ValueError("그날 계획 없음")
+
+    monkeypatch.setattr(adapter.advisor, "analyze_day", no_plan)
+
+    run = client.get(f"/api/bus/routes/{route}/info").json()["run_by_hour"]
+    answer = _chat(client, route)["answer"]
+
+    assert run["filled_hours"] is None and "실측 없는 시각은 노선 기본값)" in answer
+
+
+def test_unexpected_error_is_not_hidden(client, table_case, monkeypatch):
+    """그날 계획을 못 읽는 경우(ValueError)만 '모름'으로 보고, 다른 오류는 숨기지 않음 (PR #66 리뷰 LOW 2)"""
+    adapter, route, *_ = table_case
+
+    def broken(*args, **kwargs):
+        raise KeyError("버그")
+
+    monkeypatch.setattr(adapter.advisor, "analyze_day", broken)
+
+    with pytest.raises(KeyError):
+        client.get(f"/api/bus/routes/{route}/info")
+
+
+def test_day_without_departures_gives_no_hourly_runtime(client, table_case, monkeypatch):
+    """그날 계획에 이 노선 출발이 하나도 없으면(원천 집계 누락일 등) 그 값을 쓰는 계획이 없어 null (2026-12-04 리뷰)"""
+    adapter, route, *_ = table_case
+    empty_day = {"hourly": pd.DataFrame({"hour": range(24), "trips": [0.0] * 24})}
+    monkeypatch.setattr(adapter.advisor, "analyze_day", lambda *args, **kwargs: empty_day)
+
+    run = client.get(f"/api/bus/routes/{route}/info").json()["run_by_hour"]
+    answer = _chat(client, route)["answer"]
+
+    assert run is None and "⏳" not in answer
+
+
+def test_chatbot_route_info_uses_conversation_now(client, table_case):
+    """챗봇은 대화의 '지금'(agent.run now=…, 채점 --today)으로 계획 날짜를 고르고 API는 실제 오늘 (PR #61 리뷰 LOW 2)"""
+    adapter, route, fixed, plan, table = table_case
+    missing = set(client.get("/api/bus/meta").json()["dates"]["missing_dates"])
+    then = next(d for d in (plan - pd.Timedelta(days=k) for k in range(7, 30))
+                if daytype_of(d) == "weekday" and f"{d:%Y-%m-%d}" not in missing)
+
+    out = agent.run(adapter, f"{route}번 버스 노선 알려줘", now=then.to_pydatetime().replace(hour=10))
+    api = client.get(f"/api/bus/routes/{route}/info").json()["run_by_hour"]
+
+    assert f"({then:%m/%d} 계획에 쓰는 값 · {_usable_asof(table, then):%m/%d} 기준" in out["answer"]
+    assert api["date"] == f"{plan:%Y-%m-%d}"
 
 
 def test_route_info_without_model_or_without_table_gives_no_hourly_runtime(client, bus, monkeypatch):
@@ -276,7 +357,7 @@ def test_hourly_run_uses_measured_hours_and_earliest_longest_hour():
                "minutes": [None] * 6 + [200, 250, 250] + [210] * 15}
 
     assert _hourly_run(by_hour) == {"min": 200, "max": 250, "peak_hour": 7, "date": "11/20", "asof": "10/25", "weeks": 8,
-                                    "has_gap": True}
-    assert _hourly_run({**by_hour, "minutes": [200] * 24})["has_gap"] is False
+                                    "filled_hours": None}
+    assert _hourly_run({**by_hour, "filled_hours": [22]})["filled_hours"] == [22]
     assert _hourly_run(None) is None
     assert _hourly_run({**by_hour, "minutes": [None] * 24}) is None
