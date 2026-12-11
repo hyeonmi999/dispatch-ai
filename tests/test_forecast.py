@@ -198,6 +198,7 @@ def test_actual_congestion_is_observed_onboard_per_departure(sample_model):
 def test_rule_advice_never_exceeds_authorized_buses(sample_model, monkeypatch):
     """시간대별 권고(규칙)도 인가대수 안에서만 늘림. 넘으면 가능한 만큼만 권고하고 이유를 남김"""
     # 준비: 인가대수를 지금 필요한 대수보다 1대만 많게 줄인 노선 정보
+    from app.config import BUS_OPT_FLEET_MARGIN
     from app.domains.bus.advisor import BusAdvisor, departures_by_hour
     from app.domains.bus.data import BusDataset
     from app.domains.bus.fleet import peak_on_road
@@ -227,6 +228,37 @@ def test_rule_advice_never_exceeds_authorized_buses(sample_model, monkeypatch):
 
             # 확인
             checked += 1
-            assert rec["buses_needed"] <= now + 1
+            # 최적화와 같은 한도: 인가대수 − 여유(BUS_OPT_FLEET_MARGIN). 지금 이미 그보다 많이 쓰면 지금 대수까지 (12/9 전체 리뷰)
+            assert rec["fleet_limit"] == max(now + 1 - BUS_OPT_FLEET_MARGIN, now)
+            assert rec["buses_needed"] <= rec["fleet_limit"]
             limited += rec["limited_by"] == "인가대수"
     assert checked > 0 and limited > 0, "인가대수에 막히는 시간대가 하나는 있어야 이 테스트가 의미 있음"
+
+
+def test_advisor_decrease_keeps_congestion_under_cut_max():
+    # 감차 권고는 줄인 뒤 혼잡도가 CONGESTION_CUT_MAX(최적화의 감차 조건) 이하인 만큼만 (12/9 전체 리뷰: 전에는 목표 0.7까지 줄였음)
+    from app.config import CONGESTION_CUT_MAX
+    from app.domains.bus.advisor import BusAdvisor
+    from app.domains.bus.data import BusDataset
+    from app.domains.bus.forecaster import BusForecaster
+    dataset = BusDataset("sample")
+    forecaster = BusForecaster(dataset)
+    assert forecaster.load()
+    advisor = BusAdvisor(None, forecaster, dataset)
+    date = forecaster.store.loc[forecaster.store["split"] == "valid", "date"].max()
+    forecaster.store.loc[forecaster.store["date"] == date, "pred"] *= 0.2     # 감차 권고가 나오도록 예측을 줄임
+
+    cuts = 0
+    for route in dataset.routes:
+        for hour in range(24):
+            try:
+                out = advisor.analyze_hour(route, date, hour)
+            except ValueError:
+                continue
+            rec = out["recommendation"]
+            if rec["action"] != "decrease":
+                continue
+            cuts += 1
+            assert rec["recommended_trips_per_hour"] <= out["current"]["trips_per_hour"]
+            assert rec["expected_congestion"] <= CONGESTION_CUT_MAX + 0.01
+    assert cuts > 0, "감차 권고가 하나는 있어야 이 테스트가 의미 있음"

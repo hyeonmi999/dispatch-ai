@@ -119,6 +119,17 @@ def test_classify_keywords():
         assert classify(message, has_route) == expected, message
 
 
+def test_extract_weekday_dates():
+    # TODAY 2026-11-16은 월요일. 주는 월요일부터 (12/9 전체 리뷰: "다음주 월요일"을 못 읽던 것)
+    assert extract("다음주 월요일 160번 8시 붐벼?", ROUTES, TODAY)["date"] == "2026-11-23"
+    assert extract("다음 주 금요일 143번", ROUTES, TODAY)["date"] == "2026-11-27"
+    assert extract("이번주 토요일 272번", ROUTES, TODAY)["date"] == "2026-11-21"
+    assert extract("지난주 수요일 150번 몇 명 탔어?", ROUTES, TODAY)["date"] == "2026-11-11"
+    assert extract("수요일 271번", ROUTES, TODAY)["date"] == "2026-11-18"      # 주를 말하지 않으면 다가오는 그 요일
+    assert extract("월요일 271번", ROUTES, TODAY)["date"] == "2026-11-16"      # 오늘이 그 요일이면 오늘
+    assert "date" not in extract("143번 작년 같은 요일은?", ROUTES, TODAY)
+
+
 def test_extract_route_date_hour_interval():
     assert extract("160번 내일 오후 3시 붐벼?", ROUTES, TODAY) == {"route": "160", "date": "2026-11-17", "hour": 15}
     assert extract("271 모레 몇 명 타?", ROUTES, TODAY) == {"route": "271", "date": "2026-11-18"}
