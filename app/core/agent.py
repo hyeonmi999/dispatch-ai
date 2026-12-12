@@ -168,6 +168,10 @@ def classify(message: str, has_route: bool) -> str | None:
 
 # 위에서부터 확인: "내일모레"를 "내일"보다 먼저 봐야 모레로 읽음
 RELATIVE_DAYS = {"그저께": -2, "어제": -1, "내일모레": 2, "낼모레": 2, "모레": 2, "오늘": 0, "내일": 1}
+# 요일: "다음주 월요일" · "이번 주 금요일" · "지난주 토요일" · "수요일" (주는 월요일부터, 주를 말하지 않으면 오늘 또는 다가오는 그 요일)
+WEEKDAYS = "월화수목금토일"
+WEEK_OFFSETS = {"지난": -1, "저번": -1, "이번": 0, "다음": 1, "담": 1}
+_WEEKDAY_RE = re.compile(rf"(?:(지난|저번|이번|다음|담)\s*주\s*)?([{WEEKDAYS}])요일")
 PM_WORDS = ("오후", "저녁", "밤", "낮")
 NIGHT_PM_FROM = 6          # "밤 10시"는 22시, "밤 1시"는 1시 (밤은 6시부터만 오후로 봄)
 BARE_PM_HOURS = range(1, 6)   # 오전·오후 없이 1~5시라고 하면 오후로 봄. 새벽·오전을 말했거나 심야버스(N…)면 그대로 (이슈 #63)
@@ -242,6 +246,13 @@ def extract(message: str, routes: list[str], today: dt.date, all_routes: list[st
         found = _safe_date(today.year, int(m.group(1)), int(m.group(2)))
     elif m := _SLASH_DATE_RE.search(message):
         found = _safe_date(today.year, int(m.group(1)), int(m.group(2)))
+    elif m := _WEEKDAY_RE.search(message):
+        weekday = WEEKDAYS.index(m.group(2))
+        if m.group(1):
+            monday = today - dt.timedelta(days=today.weekday())
+            found = monday + dt.timedelta(weeks=WEEK_OFFSETS[m.group(1)], days=weekday)
+        else:
+            found = today + dt.timedelta(days=(weekday - today.weekday()) % 7)
     else:
         for word, offset in RELATIVE_DAYS.items():
             if word in message:
@@ -306,11 +317,13 @@ HERE_WORDS = ("여기", "위치", "이곳", "지금", "내가 있는", "근처")
 HERE_FROM = ("여기서", "거기서", "이곳서")      # '서'만 붙는 출발 표현 ("강남경찰서"의 '서'는 출발 조사가 아님)
 # 장소가 아닌 말: 시간·날짜(조사가 붙은 것 포함)와 기능어
 _NOT_A_PLACE_RE = re.compile(
-    r"^(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}|[0-9]+(?:시|월|일|분|번)?|오전|오후|아침|낮|저녁|밤|새벽|그저께|어제|오늘|내일|내일모레|낼모레|모레|지금)"
+    r"^(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}|[0-9]+(?:시|월|일|분|번)?|오전|오후|아침|낮|저녁|밤|새벽|그저께|어제|오늘|내일|내일모레|낼모레|모레|지금"
+    r"|(?:지난|저번|이번|다음|담)\s*주|(?:지난|저번|이번|다음|담)?주?[월화수목금토일]요일)"
     r"(?:에|엔|에는|은|는|쯤|쯤에|까지|부터)?$")
 NOT_PLACE_WORDS = {"가는", "가려는", "가는데", "가려고", "갈", "가", "타고", "타는", "버스", "버스로", "버스는", "노선", "어떤", "무슨",
                    "몇", "번", "좀", "빨리", "제일", "가장", "그럼", "그러면", "아니", "혹시",
-                   "어느", "제가", "내가", "있는", "이", "출발해", "출발해서", "현재"}      # 2026-12-01 E-3: "제가 있는 이 위치에서 … 어떤"
+                   "어느", "제가", "내가", "있는", "이", "출발해", "출발해서", "현재",
+                   "다음", "이번", "지난", "저번", "주"}      # "다음 주 월요일"처럼 띄어 쓴 주      # 2026-12-01 E-3: "제가 있는 이 위치에서 … 어떤"
 _PLACE_NUMBER_RE = re.compile(r"^\d+번$")     # "1번 출구"의 1번: 장소 이름 가운데에서만 이어 붙임
 TO_SUFFIXES = ("까지", "으로", "에")            # 도착 이름 끝의 조사 ('로'는 "을지로"처럼 이름 끝과 같아서 넣지 않음)
 # 문장에서 길안내 표현이 시작되는 곳을 찾을 때는 '환승'을 빼고 봄 ("서울역버스환승센터"에서 자르지 않게)
@@ -772,6 +785,9 @@ def _guide(adapter: DomainAdapter, slots: dict, **_) -> tuple[dict, str, list[di
         lines.append("🚌 걸을 거리는 직선거리 기준입니다. 다리·고가처럼 걸어서 건널 수 없는 길이면 아래 버스 경로를 이용하세요.")
     if not options:
         lines.append("😢 두 정류장을 잇는 경로를 찾지 못했습니다 (직행·환승 한 번 기준).")
+        if result.get("not_running"):
+            lines.append(f"🌙 {result['hour']}시에는 이 구간을 잇는 노선이 다니지 않습니다 (막차가 지났거나 첫차 전). "
+                         "다른 시간으로 다시 물어보세요.")
         return args, "\n".join(lines), [], {**facts, "data": result}
 
     for number, option in enumerate(options, start=1):
@@ -1217,7 +1233,7 @@ def run(adapter: DomainAdapter, message: str, history: list[dict] | None = None,
     return done(intent, answer, tools, sources, verified=verify_numbers(answer, evidence, slots), data=data)
 
 
-_FOLLOWUP_SLOT_RES = (_ISO_DATE_RE, _KOR_DATE_RE, _SLASH_DATE_RE, _HOUR_RANGE_RE, _HOUR_RE, _CLOCK_RE, _INTERVAL_RE,
+_FOLLOWUP_SLOT_RES = (_ISO_DATE_RE, _KOR_DATE_RE, _SLASH_DATE_RE, _WEEKDAY_RE, _HOUR_RANGE_RE, _HOUR_RE, _CLOCK_RE, _INTERVAL_RE,
                       re.compile(r"[0-9A-Za-z가-힣\-]*\d[0-9A-Za-z\-]*\s*번"))
 FOLLOWUP_FILLERS = ("그럼", "그러면", "그리고", "그때", "그날", "어때", "어떄", "어떤가", "출근", "퇴근", "시간", "오전", "오후",
                     "아침", "저녁", "새벽", "밤", "낮") + tuple(RELATIVE_DAYS)

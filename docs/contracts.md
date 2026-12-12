@@ -99,11 +99,11 @@
 ### 2-2. `GET /api/bus/backtest` — 배차 방식 성능 비교 (F-14)
 
 ```
-응답: {"eval_window": {"start": "2026-09-30", "end": "2026-11-01", "days": 32},
+응답: {"eval_window": {"start": "2026-09-30", "end": "2026-11-29", "days": 60},
        "tune_window": {"start": "2026-09-01", "end": "2026-09-28", "days": 28}, "crowded_threshold": 0.8,
        "methods": [{"name": "현행", "label": "현행", "weights": null, "reference": false, "why": null,
-                    "cells": 3103, "route_days": 160, "overcrowded_cells": 641, "overcrowded_pct": 20.66,
-                    "total_trips": 24806.0, "trips_vs_current_pct": 0.0, "changed_cells": 0, "fleet_over_new_days": 0}, ...],
+                    "cells": 5819, "route_days": 300, "overcrowded_cells": 1092, "overcrowded_pct": 18.77,
+                    "total_trips": 47093.0, "trips_vs_current_pct": 0.0, "changed_cells": 0, "fleet_over_new_days": 0}, ...],
        "pick_order": ["새로 생긴 인가대수 초과 0건", ...], "notes": ["..."], "caution": "..."}
 ```
 
@@ -445,3 +445,12 @@ GET  /api/bus/chat/feedback?helpful=false&limit=20
 - `POST /api/advisories/{id}/review`: 검토는 **권고 한 건에 한 번**. 이미 검토한 권고에 다시 보내면 409 `conflict` ("이미 보류한 권고입니다: …"), 이전 결정·사유는 그대로 (점검 8번. 예전엔 기록 없이 덮어씀 — '한 번' 규칙이 화면에만 있었음). 결정을 바꾸려면 권고를 다시 받아 검토합니다(권고의 `past_reviews`는 날짜마다 마지막 검토만 셈, 위 8번). '검토 전'일 때만 바꾸는 조건을 UPDATE 한 문장에 넣어 동시에 눌러도 하나만 남음. 화면은 409를 받으면 저장된 결정을 다시 받아 카드에 보여 줌
 - `POST /api/bus/optimize`의 `plan[].buses_needed`: 시뮬레이션 `fleet.buses_needed`와 같은 계산 (위 2번 참고, 점검 9번)
 - 검토자 역할 확인은 없음: 서비스에 로그인이 없어 누가 보냈는지 알 수 없음 (`reviewer`는 입력값 그대로). 범위 밖 한계로 둠
+
+## 10. 2026-12-09 전체 리뷰 보완 (박성훈)
+
+응답에 필드가 더해지기만 했습니다 (빠지거나 이름이 바뀐 것 없음).
+
+- `POST /api/bus/advise` · `/advise/all`의 `recommendation.fleet_limit`: 권고가 버스 대수를 맞춘 한도. 전 노선 최적화와 같이 `인가대수 − BUS_OPT_FLEET_MARGIN`(2)이고, 지금 이미 그보다 많이 쓰면 지금 대수. 인가대수를 모르면 `null`. 예전엔 권고만 인가대수를 끝까지 써서 같은 노선·시간에 권고는 "증차", 최적화는 "인가대수 한계로 유지"로 엇갈렸음
+- 같은 응답의 `congestion.thresholds.cut_max`: 감차 권고는 줄인 뒤 혼잡도가 이 값(`CONGESTION_CUT_MAX`=0.6, 최적화의 감차 조건) 이하인 만큼만 줄임. 예전엔 목표 혼잡도 0.7까지 줄였음
+- `POST /api/bus/guide`의 `not_running`: 경로 후보 가운데 그 시각에 탈 정류장을 지나는 버스가 없어서(막차가 지났거나 첫차 전) 뺀 수. `options`가 비었는데 1 이상이면 시간 때문에 못 찾은 것이라 챗봇·지도 팝업이 "N시에는 이 구간을 잇는 노선이 다니지 않습니다"를 덧붙임
+- 챗봇 날짜: "다음주 월요일" · "이번 주 금요일" · "지난주 토요일" · "수요일"을 읽음. 주는 월요일부터, 주를 말하지 않으면 오늘 또는 다가오는 그 요일

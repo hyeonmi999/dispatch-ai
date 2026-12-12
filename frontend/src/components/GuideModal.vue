@@ -35,7 +35,10 @@
       <MapView v-if="show" :geometries="geometries" :guide="view" />
     </div>
 
-    <p v-if="!walk && !options.length" class="empty-note">두 정류장을 잇는 경로를 찾지 못했습니다 (직행·환승 한 번 기준).</p>
+    <p v-if="!walk && !options.length" class="empty-note">
+      두 정류장을 잇는 경로를 찾지 못했습니다 (직행·환승 한 번 기준).
+      <template v-if="guide?.not_running">{{ guide.hour }}시에는 이 구간을 잇는 노선이 다니지 않습니다 (막차가 지났거나 첫차 전). 다른 시간으로 찾아보세요.</template>
+    </p>
 
     <button v-for="(o, i) in options" :key="i" class="opt" :class="{ on: i === index }" :aria-pressed="i === index" @click="index = i">
       <span class="top">

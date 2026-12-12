@@ -12,8 +12,9 @@
 #
 # 권고 규칙 (최대 혼잡 구간 기준)
 #   혼잡도 ≥ 0.8  → 배차간격 단축(증차): 목표 혼잡도 0.7이 되는 운행횟수
-#   혼잡도 < 0.25 → 감차 검토
+#   혼잡도 < 0.25 → 감차 검토: 줄인 뒤 혼잡도가 CONGESTION_CUT_MAX(0.6)를 넘지 않는 만큼만 (최적화의 감차 조건과 같은 값)
 #   그 외         → 현행 유지
+#   버스 대수 한도는 전 노선 최적화와 같음: 인가대수 − 여유(BUS_OPT_FLEET_MARGIN). 지금 이미 그보다 많이 쓰면 지금 대수까지
 #   권고 간격은 노선 기본정보의 최소·최대 배차간격 안으로 제한
 #
 # 근거: 규정 지식베이스(/ask) 질의 결과를 첨부, needs_review=True
@@ -26,11 +27,13 @@ import pandas as pd
 from app.config import (
     BUS_CAPACITY,
     BUS_DEPARTURE_STOPS,
+    BUS_OPT_FLEET_MARGIN,
     BUS_RUNTIME_MIN_DAYS,
     BUS_RUNTIME_WEEKS,
     CONGESTION_HIGH,
     CONGESTION_LEVELS,
     CONGESTION_LOW,
+    CONGESTION_CUT_MAX,
     CONGESTION_TARGET,
 )
 from app.core.advisor import Advisor
@@ -257,13 +260,15 @@ class BusAdvisor(Advisor):
 
         # 목표 혼잡도가 되려면 필요한 운행횟수
         needed = math.ceil(float(top["onboard"]) / (BUS_CAPACITY * CONGESTION_TARGET)) if top["onboard"] > 0 else 1
+        # 감차 하한: 줄인 뒤에도 혼잡도가 CONGESTION_CUT_MAX 이하인 가장 적은 운행횟수 (최적화의 cut_floor와 같은 기준값)
+        keep_floor = math.ceil(float(top["onboard"]) / (BUS_CAPACITY * CONGESTION_CUT_MAX) - 1e-9) if top["onboard"] > 0 else 1
 
         if c_max >= CONGESTION_HIGH:
             rec_trips = max(needed, cur_trips + 1)
             rec_interval = min(max(60.0 / rec_trips, min_iv), max_iv)
             action = "increase" if rec_interval < cur_interval - 0.05 else "increase_limited"
         elif c_max < CONGESTION_LOW and cur_interval < max_iv:
-            rec_trips = max(needed, 60.0 / max_iv)
+            rec_trips = max(keep_floor, 60.0 / max_iv)
             rec_interval = min(max(60.0 / rec_trips, min_iv), max_iv)
             action = "decrease" if rec_interval > cur_interval + 0.05 else "keep"
         else:
@@ -282,10 +287,13 @@ class BusAdvisor(Advisor):
             return peak_on_road(trips_now[:hour] + [trips] + trips_now[hour + 1:], run, hour)
 
         buses_now = buses_for(cur_trips)
+        # 버스 대수 한도: 최적화와 같이 인가대수에서 여유를 남김 (그날 운행시간이 길어질 때 대비, PR #62).
+        # 전에는 권고만 인가대수를 끝까지 써서, 같은 노선·시간에 권고는 "증차", 최적화는 "인가대수 한계"로 엇갈렸음
+        fleet_limit = max(authorized - BUS_OPT_FLEET_MARGIN, buses_now) if authorized > 0 else None
         limited_by = "최소 배차간격" if action == "increase_limited" else None
-        if action == "increase" and authorized > 0 and buses_for(rec_trips) > max(authorized, buses_now):
-            # 인가대수 안에서 보낼 수 있는 가장 많은 운행횟수로 낮춤. 한 회도 못 늘리면 별도 대책
-            fits = [t for t in range(math.floor(rec_trips), math.ceil(cur_trips), -1) if buses_for(t) <= max(authorized, buses_now)]
+        if action == "increase" and fleet_limit is not None and buses_for(rec_trips) > fleet_limit:
+            # 한도 안에서 보낼 수 있는 가장 많은 운행횟수로 낮춤. 한 회도 못 늘리면 별도 대책
+            fits = [t for t in range(math.floor(rec_trips), math.ceil(cur_trips), -1) if buses_for(t) <= fleet_limit]
             limited_by = "인가대수"
             if fits:
                 rec_trips = float(fits[0])
@@ -327,9 +335,12 @@ class BusAdvisor(Advisor):
             rationale.append(f"{hour}시 출발 버스의 한 바퀴 운행시간 {source['minutes']}분 = 노선 기본정보 고정값 "
                              f"({state['run_asof']:%m/%d} 기준 운행시간 표에 이 시각 실측이 {BUS_RUNTIME_MIN_DAYS}일보다 적어 비어 있음)")
         if limited_by == "인가대수":
-            rationale.append(f"필요한 만큼 늘리면 버스가 인가대수({authorized}대)를 넘어, 그 안에서 가능한 만큼만 권고"
+            spare = authorized - BUS_OPT_FLEET_MARGIN
+            margin = (f"인가대수 {authorized}대에서 여유 {BUS_OPT_FLEET_MARGIN}대를 남긴 {spare}대" if fleet_limit == spare else
+                      f"지금 쓰는 {buses_now}대(인가대수 {authorized}대에서 여유 {BUS_OPT_FLEET_MARGIN}대를 남긴 {spare}대보다 이미 많음)")
+            rationale.append(f"필요한 만큼 늘리면 버스가 {margin}를 넘어, 그 안에서 가능한 만큼만 권고"
                              if action == "increase" else
-                             f"지금도 버스 {buses_now}대가 필요해 인가대수({authorized}대) 안에서는 더 늘릴 수 없음 → 구간 맞춤버스(다람쥐버스) 등 검토")
+                             f"지금도 버스 {buses_now}대가 필요해 {margin} 안에서는 더 늘릴 수 없음 → 구간 맞춤버스(다람쥐버스) 등 검토")
         elif action == "increase_limited":
             rationale.append("이미 최소 배차간격 수준이라 간격 단축만으로는 한계 → 구간 맞춤버스(다람쥐버스) 등 검토")
 
@@ -351,7 +362,8 @@ class BusAdvisor(Advisor):
                 "level": level,
                 "capacity": BUS_CAPACITY,
                 "actual_ratio": _num(top["congestion_actual"], 3),
-                "thresholds": {"increase": CONGESTION_HIGH, "decrease": CONGESTION_LOW, "target": CONGESTION_TARGET},
+                "thresholds": {"increase": CONGESTION_HIGH, "decrease": CONGESTION_LOW, "target": CONGESTION_TARGET,
+                               "cut_max": CONGESTION_CUT_MAX},
             },
             "current": {
                 "trips_per_hour": round(cur_trips, 1),
@@ -364,6 +376,7 @@ class BusAdvisor(Advisor):
                 "label": "인가대수 한계 - 별도 대책 검토" if (action, limited_by) == ("increase_limited", "인가대수") else ACTION_LABELS[action],
                 "limited_by": limited_by,
                 "buses_needed": buses_for(rec_trips),
+                "fleet_limit": fleet_limit,
                 "recommended_interval_min": round(rec_interval, 1),
                 "recommended_trips_per_hour": round(rec_trips, 1),
                 "extra_buses": int(extra_buses),

@@ -1,0 +1,156 @@
+{
+  "id": "forward_2026-11-16_2026-11-22",
+  "kind": "forward",
+  "kind_label": "실제 예측",
+  "window": {
+    "start": "2026-11-16",
+    "end": "2026-11-22",
+    "days": 7
+  },
+  "model_version": "xgb-bus-real-202611130102",
+  "reference_mae": 3.897,
+  "metrics": {
+    "rows": 76865,
+    "stop_hour_mae": 4.169,
+    "baseline_mae": 5.399,
+    "model_mae_on_baseline_rows": 4.173,
+    "stop_hour_wape_pct": 28.79,
+    "baseline_wape_pct": 37.24,
+    "model_wape_on_baseline_rows": 28.79,
+    "route_hour_wape_pct": 7.7,
+    "route_hour_cells": 791,
+    "p90_coverage_pct": 93.0,
+    "mae_ratio": 1.07
+  },
+  "by_daytype": {
+    "holiday": {
+      "rows": 10867,
+      "stop_hour_mae": 3.322,
+      "baseline_mae": 4.313,
+      "model_mae_on_baseline_rows": 3.329,
+      "stop_hour_wape_pct": 35.57,
+      "baseline_wape_pct": 46.07,
+      "model_wape_on_baseline_rows": 35.56,
+      "route_hour_wape_pct": 8.47,
+      "route_hour_cells": 113,
+      "p90_coverage_pct": 92.0
+    },
+    "saturday": {
+      "rows": 10959,
+      "stop_hour_mae": 4.241,
+      "baseline_mae": 5.207,
+      "model_mae_on_baseline_rows": 4.242,
+      "stop_hour_wape_pct": 33.98,
+      "baseline_wape_pct": 41.71,
+      "model_wape_on_baseline_rows": 33.98,
+      "route_hour_wape_pct": 11.14,
+      "route_hour_cells": 112,
+      "p90_coverage_pct": 93.8
+    },
+    "weekday": {
+      "rows": 55039,
+      "stop_hour_mae": 4.322,
+      "baseline_mae": 5.651,
+      "model_mae_on_baseline_rows": 4.325,
+      "stop_hour_wape_pct": 27.2,
+      "baseline_wape_pct": 35.53,
+      "model_wape_on_baseline_rows": 27.19,
+      "route_hour_wape_pct": 7.08,
+      "route_hour_cells": 566,
+      "p90_coverage_pct": 93.1
+    }
+  },
+  "by_route": {
+    "143": {
+      "rows": 15415,
+      "stop_hour_mae": 4.772,
+      "baseline_mae": 6.022,
+      "model_mae_on_baseline_rows": 4.776,
+      "stop_hour_wape_pct": 29.33,
+      "baseline_wape_pct": 36.96,
+      "model_wape_on_baseline_rows": 29.31,
+      "route_hour_wape_pct": 8.67,
+      "route_hour_cells": 159,
+      "p90_coverage_pct": 90.6
+    },
+    "150": {
+      "rows": 16292,
+      "stop_hour_mae": 4.047,
+      "baseline_mae": 5.268,
+      "model_mae_on_baseline_rows": 4.054,
+      "stop_hour_wape_pct": 32.73,
+      "baseline_wape_pct": 42.51,
+      "model_wape_on_baseline_rows": 32.71,
+      "route_hour_wape_pct": 8.21,
+      "route_hour_cells": 168,
+      "p90_coverage_pct": 93.5
+    },
+    "160": {
+      "rows": 15995,
+      "stop_hour_mae": 4.154,
+      "baseline_mae": 5.538,
+      "model_mae_on_baseline_rows": 4.158,
+      "stop_hour_wape_pct": 29.85,
+      "baseline_wape_pct": 39.75,
+      "model_wape_on_baseline_rows": 29.85,
+      "route_hour_wape_pct": 7.3,
+      "route_hour_cells": 161,
+      "p90_coverage_pct": 88.8
+    },
+    "271": {
+      "rows": 16412,
+      "stop_hour_mae": 3.547,
+      "baseline_mae": 4.657,
+      "model_mae_on_baseline_rows": 3.547,
+      "stop_hour_wape_pct": 27.34,
+      "baseline_wape_pct": 35.88,
+      "model_wape_on_baseline_rows": 27.34,
+      "route_hour_wape_pct": 7.15,
+      "route_hour_cells": 154,
+      "p90_coverage_pct": 96.8
+    },
+    "272": {
+      "rows": 12751,
+      "stop_hour_mae": 4.414,
+      "baseline_mae": 5.599,
+      "model_mae_on_baseline_rows": 4.422,
+      "stop_hour_wape_pct": 25.01,
+      "baseline_wape_pct": 31.65,
+      "model_wape_on_baseline_rows": 25.0,
+      "route_hour_wape_pct": 7.11,
+      "route_hour_cells": 149,
+      "p90_coverage_pct": 96.0
+    }
+  },
+  "checks": [
+    {
+      "name": "mae_ratio",
+      "label": "오차가 평가 때의 1.2배 이하",
+      "value": 1.07,
+      "limit": 1.2,
+      "failed": false
+    },
+    {
+      "name": "vs_baseline",
+      "label": "작년 같은 요일보다 나음",
+      "value": 4.173,
+      "limit": 5.399,
+      "failed": false
+    },
+    {
+      "name": "p90_coverage",
+      "label": "실제가 상한(P90) 이하인 비율 85% 이상",
+      "value": 93.0,
+      "limit": 85.0,
+      "failed": false
+    }
+  ],
+  "verdict": "ok",
+  "recommend": false,
+  "reasons": [
+    "세 기준을 모두 통과했습니다. 지금 모델을 그대로 써도 됩니다."
+  ],
+  "next_steps": [],
+  "caution": "3주 전에 미리 만든 예측을 나중에 공개된 실측과 견준 값입니다. 날씨는 작년 같은 시기 평균, 운행횟수는 계획값을 썼습니다.",
+  "needs_review": true
+}

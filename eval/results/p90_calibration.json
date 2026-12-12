@@ -9,13 +9,13 @@
   },
   "eval_window": {
     "start": "2026-09-30",
-    "end": "2026-11-01",
-    "days": 32
+    "end": "2026-11-29",
+    "days": 60
   },
   "eval": {
-    "rows": 3625,
-    "covered_pct": 90.26,
-    "margin_pct": 8.45
+    "rows": 6798,
+    "covered_pct": 91.62,
+    "margin_pct": 8.43
   },
   "passed": true,
   "coverage_range": [
@@ -25,8 +25,8 @@
   "scores": {
     "예측 그대로": {
       "eval": {
-        "rows": 3625,
-        "covered_pct": 59.61,
+        "rows": 6798,
+        "covered_pct": 62.12,
         "margin_pct": 0.0
       },
       "tune": {
@@ -37,8 +37,8 @@
     },
     "C 고정 배수 ×1.1": {
       "eval": {
-        "rows": 3625,
-        "covered_pct": 91.92,
+        "rows": 6798,
+        "covered_pct": 92.75,
         "margin_pct": 10.0
       },
       "tune": {
@@ -49,8 +49,8 @@
     },
     "C 전체 한 값 ×1.100": {
       "eval": {
-        "rows": 3625,
-        "covered_pct": 91.97,
+        "rows": 6798,
+        "covered_pct": 92.79,
         "margin_pct": 10.03
       },
       "tune": {
@@ -61,9 +61,9 @@
     },
     "A 노선·시간": {
       "eval": {
-        "rows": 3625,
-        "covered_pct": 90.26,
-        "margin_pct": 8.45
+        "rows": 6798,
+        "covered_pct": 91.62,
+        "margin_pct": 8.43
       },
       "tune": {
         "rows": 3173,
@@ -73,16 +73,16 @@
     }
   },
   "by_daytype": {
-    "holiday": 84.9,
-    "saturday": 80.7,
-    "weekday": 94.3
+    "holiday": 86.3,
+    "saturday": 84.0,
+    "weekday": 94.7
   },
   "by_route": {
-    "143": 89.0,
-    "150": 89.3,
-    "160": 89.5,
-    "271": 90.6,
-    "272": 93.2
+    "143": 90.8,
+    "150": 91.7,
+    "160": 89.0,
+    "271": 93.0,
+    "272": 93.8
   },
   "fallback_cells": [
     "160 2시"
@@ -97,14 +97,14 @@
     },
     "eval_window": {
       "start": "2026-09-30",
-      "end": "2026-11-01",
-      "days": 32
+      "end": "2026-11-29",
+      "days": 60
     },
     "eval": {
-      "rows": 3103,
-      "covered_pct": 85.69,
-      "margin_pct": 20.58,
-      "crowded_missed_pct": 25.27
+      "rows": 5818,
+      "covered_pct": 87.16,
+      "margin_pct": 20.48,
+      "crowded_missed_pct": 21.89
     },
     "tune": {
       "rows": 2717,
@@ -116,10 +116,10 @@
     "scores": {
       "합계 기준 비율표를 그대로": {
         "eval": {
-          "rows": 3103,
-          "covered_pct": 66.45,
-          "margin_pct": 10.42,
-          "crowded_missed_pct": 43.53
+          "rows": 5818,
+          "covered_pct": 68.65,
+          "margin_pct": 10.44,
+          "crowded_missed_pct": 38.46
         },
         "tune": {
           "rows": 2717,
@@ -130,10 +130,10 @@
       },
       "최대 혼잡 구간 기준": {
         "eval": {
-          "rows": 3103,
-          "covered_pct": 85.69,
-          "margin_pct": 20.58,
-          "crowded_missed_pct": 25.27
+          "rows": 5818,
+          "covered_pct": 87.16,
+          "margin_pct": 20.48,
+          "crowded_missed_pct": 21.89
         },
         "tune": {
           "rows": 2717,
