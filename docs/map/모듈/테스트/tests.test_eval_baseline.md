@@ -21,7 +21,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [tests/test_eval_baseline.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_baseline.py) (106줄)
+- 원문: [tests/test_eval_baseline.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py) (106줄)
 - 계층: [[테스트]]
 - 기능: —
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -59,12 +59,12 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`sample_model`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_baseline.py#L14)
-- def [`test_keys_are_values_with_units_times_and_decimals`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_baseline.py#L40)
-- def [`test_same_value_is_correct_and_a_made_up_value_is_invented`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_baseline.py#L46)
-- def [`test_no_value_is_no_answer_and_question_values_do_not_count`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_baseline.py#L55)
-- def [`test_out_of_scope_and_clarify`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_baseline.py#L68)
-- def [`test_guide_route_is_checked_against_the_network_not_the_service_answer`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_baseline.py#L79)
-- def [`test_walk_only_expects_walking`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_baseline.py#L91)
-- def [`test_routes_and_prompt`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_baseline.py#L99)
+- def [`sample_model`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L14)
+- def [`test_keys_are_values_with_units_times_and_decimals`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L40)
+- def [`test_same_value_is_correct_and_a_made_up_value_is_invented`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L46)
+- def [`test_no_value_is_no_answer_and_question_values_do_not_count`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L55)
+- def [`test_out_of_scope_and_clarify`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L68)
+- def [`test_guide_route_is_checked_against_the_network_not_the_service_answer`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L79)
+- def [`test_walk_only_expects_walking`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L91)
+- def [`test_routes_and_prompt`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L99)
 - 그 밖에 내부 함수(`_`로 시작) 1개

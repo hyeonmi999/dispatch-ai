@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [tests/test_chat_router_llm.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py) (106줄)
+- 원문: [tests/test_chat_router_llm.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py) (106줄)
 - 계층: [[테스트]]
 - 기능: [[F-25 배차 상담 챗봇]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -49,8 +49,8 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L336)
-- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L131)
+- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L477)
+- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
 
 ## 의존
 
@@ -71,16 +71,16 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`unknown`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L18)
-- def [`bus`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L25)
-- def [`llm`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L31)
-- def [`test_rule_does_not_know_this_sentence`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L45)
-- def [`test_off_by_default_llm_is_not_called`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L49)
-- def [`test_unknown_sentence_is_routed_by_llm_and_numbers_come_from_the_tool`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L54)
-- def [`test_known_sentence_never_asks_llm`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L64)
-- def [`test_labels_outside_the_allowed_list_fall_back_to_the_rule`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L71)
-- def [`test_llm_failure_does_not_break_the_answer`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L78)
-- def [`test_missing_values_are_asked_back_not_guessed`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L84)
-- def [`test_instruction_inside_the_question_cannot_pick_an_unlisted_function`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L90)
-- def [`test_route_label_reads_only_listed_names`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L96)
-- def [`test_chat_api_passes_the_option`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_router_llm.py#L101)
+- def [`unknown`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L18)
+- def [`bus`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L25)
+- def [`llm`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L31)
+- def [`test_rule_does_not_know_this_sentence`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L45)
+- def [`test_off_by_default_llm_is_not_called`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L49)
+- def [`test_unknown_sentence_is_routed_by_llm_and_numbers_come_from_the_tool`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L54)
+- def [`test_known_sentence_never_asks_llm`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L64)
+- def [`test_labels_outside_the_allowed_list_fall_back_to_the_rule`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L71)
+- def [`test_llm_failure_does_not_break_the_answer`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L78)
+- def [`test_missing_values_are_asked_back_not_guessed`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L84)
+- def [`test_instruction_inside_the_question_cannot_pick_an_unlisted_function`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L90)
+- def [`test_route_label_reads_only_listed_names`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L96)
+- def [`test_chat_api_passes_the_option`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L101)

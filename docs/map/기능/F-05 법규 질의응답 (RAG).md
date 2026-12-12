@@ -57,8 +57,8 @@ flowchart LR
 
 | 메서드·경로 | 처리 함수 | 설명 | 부르는 화면 |
 |---|---|---|---|
-| `POST /api/{domain}/ask` | [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L99) | 규정 질의응답 (근거 문서·조항 포함) | [[AskPanel.vue]] |
-| `GET /api/{domain}/knowledge-status` | [[app.api.routes]] [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L93) | 문서 검색 색인 갱신 필요 여부 | [[AskPanel.vue]] [[ChatPanel.vue]] |
+| `POST /api/{domain}/ask` | [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L110) | 규정 질의응답 (근거 문서·조항 포함) | [[AskPanel.vue]] |
+| `GET /api/{domain}/knowledge-status` | [[app.api.routes]] [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L104) | 문서 검색 색인 갱신 필요 여부 | [[AskPanel.vue]] [[ChatPanel.vue]] |
 
 ## 호출 그림 (코드에서 자동)
 
@@ -116,7 +116,7 @@ flowchart LR
 ## 확인 방법
 
 - 테스트: [[knowledgeStatus.test.mjs]] · [[tests.test_api]] · [[tests.test_bus_documents]] · [[tests.test_rag_evaluation]] · [[tests.test_rag_search_units]] · [[tests.test_review_fixes]]
-- 채점 문제집: [eval/rag_eval.json](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/eval/rag_eval.json)
+- 채점 문제집: [eval/rag_eval.json](https://github.com/hyeonmi999/dispatch-ai/blob/dev/eval/rag_eval.json)
 - 스크립트: [[scripts.build_index]]
 - 테스트 연결 규칙: 이 기능의 API를 부르거나 핵심 모듈을 import하는 테스트 + 따로 지정한 테스트
 

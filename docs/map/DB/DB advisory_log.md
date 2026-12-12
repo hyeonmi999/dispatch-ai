@@ -13,7 +13,7 @@ tags:
 
 # DB advisory_log
 
-- 모델: [`AdvisoryLog`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L39) in [[app.db.database]]
+- 모델: [`AdvisoryLog`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L39) in [[app.db.database]]
 - 기능: [[F-04 규칙 기반 배차 권고]] · [[F-07 권고 검토·이력]]
 
 ## 컬럼
@@ -45,18 +45,19 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`save_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L44)
-- [`_review_counts`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L74)
-- [`get_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L101)
-- [`list_advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L258)
-- [`get_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L276)
-- [`review_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L293)
+- [`save_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L48)
+- [`_review_counts`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L78)
+- [`get_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L105)
+- [`list_advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L262)
+- [`past_reviews`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L280)
+- [`get_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L312)
+- [`review_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L329)
 
 ## 이 테이블에 닿는 API
 
-- `POST /api/{domain}/advise` → [[app.api.routes]] [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L115)
-- `GET /api/advisories` → [[app.api.routes]] [`advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L172)
-- `GET /api/advisories/batches/{batch_id}` → [[app.api.routes]] [`advisory_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L182)
-- `GET /api/advisories/{advisory_id}` → [[app.api.routes]] [`advisory_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L192)
-- `POST /api/advisories/{advisory_id}/review` → [[app.api.routes]] [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L202)
-- `POST /api/bus/advise/all` → [[app.domains.bus.adapter]] [`advise_all`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L402)
+- `POST /api/{domain}/advise` → [[app.api.routes]] [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L126)
+- `GET /api/advisories` → [[app.api.routes]] [`advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L186)
+- `GET /api/advisories/batches/{batch_id}` → [[app.api.routes]] [`advisory_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L196)
+- `GET /api/advisories/{advisory_id}` → [[app.api.routes]] [`advisory_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L206)
+- `POST /api/advisories/{advisory_id}/review` → [[app.api.routes]] [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L216)
+- `POST /api/bus/advise/all` → [[app.domains.bus.adapter]] [`advise_all`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L546)

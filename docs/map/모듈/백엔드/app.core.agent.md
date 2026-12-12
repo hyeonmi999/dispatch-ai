@@ -5,6 +5,7 @@ layer: "공통 계층"
 source: "app/core/agent.py"
 owners:
   - "오정훈"
+  - "박성훈"
   - "김주혜"
 features:
   - "F-25"
@@ -15,7 +16,7 @@ tags:
   - "layer/공통"
   - "feature/F-25"
   - "owner/오정훈"
-  - "owner/김주혜"
+  - "owner/박성훈"
 ---
 
 # app.core.agent
@@ -24,12 +25,12 @@ tags:
 > **하는 일** — 배차 상담 챗봇: 값 뽑기 → 기능 고르기(키워드 규칙, 선택적 LLM) → 기능 부르기 → 문장 틀 → 숫자 검증
 > **어느 기능의 일부인가** — [[F-25 배차 상담 챗봇]] (오정훈)
 > **어디에 있나** — [[공통 계층]]: 도메인과 무관한 처리: 어댑터 인터페이스·레지스트리, RAG, LLM, 권고 공통, 챗봇
-> **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]], [[김주혜]]
+> **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]], [[박성훈]], [[김주혜]]
 
-- 원문: [app/core/agent.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/agent.py) (1153줄)
+- 원문: [app/core/agent.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py) (1274줄)
 - 계층: [[공통 계층]]
 - 기능: [[F-25 배차 상담 챗봇]]
-- 고친 사람 (커밋 많은 순): [[오정훈]], [[김주혜]]
+- 고친 사람 (커밋 많은 순): [[오정훈]], [[박성훈]], [[김주혜]]
 
 ## 이웃 그래프 (나를 쓰는 파일 → 나 → 내가 쓰는 파일)
 
@@ -46,7 +47,7 @@ flowchart LR
     n_app_2ecore_2eagent --> n_app_2ecore_2edomain["core.domain"]:::code
     n_app_2ecore_2eagent --> n_app_2ecore_2ellm["core.llm"]:::code
     n_app_2ecore_2eagent --> n_app_2ecore_2eprompts["core.prompts"]:::code
-    tests_n["테스트 10개가 import"]:::more -.-> n_app_2ecore_2eagent
+    tests_n["테스트 11개가 import"]:::more -.-> n_app_2ecore_2eagent
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -65,24 +66,24 @@ flowchart LR
 
 ## 이 파일을 import하는 테스트
 
-[[tests.test_bus_documents]] · [[tests.test_chat]] · [[tests.test_chat_drift]] · [[tests.test_chat_note]] · [[tests.test_chat_router_llm]] · [[tests.test_chat_routing_f33]] · [[tests.test_eval_router]] · [[tests.test_guide]] · [[tests.test_guide_walk]] · [[tests.test_review_fixes]]
+[[tests.test_bus_documents]] · [[tests.test_chat]] · [[tests.test_chat_drift]] · [[tests.test_chat_note]] · [[tests.test_chat_router_llm]] · [[tests.test_chat_routing_f33]] · [[tests.test_eval_router]] · [[tests.test_guide]] · [[tests.test_guide_walk]] · [[tests.test_review_fixes]] · [[tests.test_route_info_runtime]]
 
 ## 쓰는 설정값
 
-`CHAT_DRIFT_WEEKS` · `CHAT_NOTE_MARK` · `CHAT_NOTE_MAX` · `CHAT_ROUTER_MAX_TOKENS` · `GUIDE_START_HOUR_NOTE` · `GUIDE_WALK_M_PER_MIN` · `NOT_FOUND_ANSWER` · `RAG_TOP_K` — [[설정값 보기]]
+`CHAT_DRIFT_WEEKS` · `CHAT_NOTE_ENABLED` · `CHAT_NOTE_MARK` · `CHAT_NOTE_MAX` · `CHAT_ROUTER_MAX_TOKENS` · `GUIDE_START_HOUR_NOTE` · `GUIDE_WALK_M_PER_MIN` · `NOT_FOUND_ANSWER` · `RAG_TOP_K` — [[설정값 보기]]
 
 ## 주요 정의
 
-- def [`classify`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/agent.py#L119)
-- def [`extract`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/agent.py#L200)
-- def [`extract_places`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/agent.py#L290)
-- def [`verify_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/agent.py#L349)
-- def [`same_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/agent.py#L428)
-- def [`keeps_meaning`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/agent.py#L517)
-- def [`safe_note`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/agent.py#L901)
-- def [`route_label`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/agent.py#L935)
-- def [`run`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/agent.py#L967)
-- 그 밖에 내부 함수(`_`로 시작) 31개
+- def [`classify`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L133)
+- def [`extract`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L221)
+- def [`extract_places`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L331)
+- def [`verify_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L416)
+- def [`same_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L495)
+- def [`keeps_meaning`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L584)
+- def [`safe_note`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1021)
+- def [`route_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1055)
+- def [`run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1087)
+- 그 밖에 내부 함수(`_`로 시작) 33개
 
 ## 이 파일이 나오는 곳
 

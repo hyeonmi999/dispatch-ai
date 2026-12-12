@@ -28,7 +28,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [tests/test_backtest.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest.py) (126줄)
+- 원문: [tests/test_backtest.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest.py) (134줄)
 - 계층: [[테스트]]
 - 기능: [[F-11 승객 수 상한 예측]] · [[F-13 전 노선 배차 최적화 알고리즘]] · [[F-14 배차 방식 성능 비교]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -59,11 +59,12 @@ flowchart LR
 
 - 이 파일이 쓰는 것: [[app.config]] · [[app.domains.bus.advisor]] · [[app.domains.bus.backtest]] · [[app.domains.bus.calibration]] · [[app.domains.bus.data]] · [[app.domains.bus.forecaster]] · [[app.domains.bus.optimizer]]
 
-## 테스트 함수 (7개)
+## 테스트 함수 (8개)
 
 - `test_more_trips_lower_actual_congestion_in_proportion`
 - `test_cells_without_actual_are_not_scored`
 - `test_fleet_check_flags_only_plans_that_go_over`
+- `test_fleet_check_scores_against_real_fleet_not_planning_margin`
 - `test_current_already_over_is_not_counted_as_new`
 - `test_summary_metrics`
 - `test_decisions_do_not_use_actual_passengers`
@@ -75,11 +76,12 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`test_more_trips_lower_actual_congestion_in_proportion`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest.py#L23)
-- def [`test_cells_without_actual_are_not_scored`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest.py#L35)
-- def [`test_fleet_check_flags_only_plans_that_go_over`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest.py#L41)
-- def [`test_current_already_over_is_not_counted_as_new`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest.py#L55)
-- def [`test_summary_metrics`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest.py#L66)
-- def [`test_decisions_do_not_use_actual_passengers`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest.py#L83)
-- def [`test_script_scores_all_methods_on_sample`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest.py#L116)
+- def [`test_more_trips_lower_actual_congestion_in_proportion`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest.py#L23)
+- def [`test_cells_without_actual_are_not_scored`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest.py#L35)
+- def [`test_fleet_check_flags_only_plans_that_go_over`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest.py#L41)
+- def [`test_fleet_check_scores_against_real_fleet_not_planning_margin`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest.py#L55)
+- def [`test_current_already_over_is_not_counted_as_new`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest.py#L63)
+- def [`test_summary_metrics`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest.py#L74)
+- def [`test_decisions_do_not_use_actual_passengers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest.py#L91)
+- def [`test_script_scores_all_methods_on_sample`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest.py#L124)
 - 그 밖에 내부 함수(`_`로 시작) 1개

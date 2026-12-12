@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[도메인 계층]]: 도메인별 계산. bus만 구현되어 있고 logistics·field_service는 501
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/domains/bus/simulator.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/simulator.py) (109줄)
+- 원문: [app/domains/bus/simulator.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/simulator.py) (112줄)
 - 계층: [[도메인 계층]]
 - 기능: [[F-12 배차간격 변경 시뮬레이션]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -38,7 +38,7 @@ flowchart LR
     n_app_2edomains_2ebus_2esimulator --> n_app_2ecore_2edomain["core.domain"]:::code
     n_app_2edomains_2ebus_2esimulator --> n_app_2edomains_2ebus_2eadvisor["bus.advisor"]:::code
     n_app_2edomains_2ebus_2esimulator --> n_app_2edomains_2ebus_2efleet["bus.fleet"]:::code
-    tests_n["테스트 1개가 import"]:::more -.-> n_app_2edomains_2ebus_2esimulator
+    tests_n["테스트 3개가 import"]:::more -.-> n_app_2edomains_2ebus_2esimulator
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -57,12 +57,12 @@ flowchart LR
 
 ## 이 파일을 import하는 테스트
 
-[[tests.test_simulate]]
+[[tests.test_audit_fixes]] · [[tests.test_runtime]] · [[tests.test_simulate]]
 
 ## 주요 정의
 
-- def [`fleet_need`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/simulator.py#L26)
-- def [`simulate`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/simulator.py#L45)
+- def [`fleet_need`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/simulator.py#L27)
+- def [`simulate`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/simulator.py#L48)
 
 ## 이 파일이 나오는 곳
 

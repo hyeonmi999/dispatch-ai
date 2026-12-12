@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[김주혜]] · 커밋으로 고친 사람 [[김주혜]]
 
-- 원문: [tests/test_eval_agent_format.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py) (112줄)
+- 원문: [tests/test_eval_agent_format.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py) (112줄)
 - 계층: [[테스트]]
 - 기능: [[F-33 챗봇 채점 문제집]]
 - 고친 사람 (커밋 많은 순): [[김주혜]]
@@ -68,18 +68,18 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`sample_model`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L6)
-- def [`result`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L10)
-- def [`test_requested_tools_are_graded`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L15)
-- def [`test_none_requires_out_of_scope_not_clarification`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L19)
-- def [`test_legacy_format_stays_compatible`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L25)
-- def [`test_conflicting_fields_are_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L31)
-- def [`test_must_groups_and_forbid_are_graded`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L36)
-- def [`test_invalid_requested_tools_are_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L44)
-- def [`test_missing_tools_field_is_not_silently_treated_as_out_of_scope`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L49)
-- def [`test_check_only_does_not_start_adapter`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L54)
-- def [`test_previous_saved_legacy_result_is_reproduced`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L64)
-- def [`test_duplicate_ids_are_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L76)
-- def [`test_malformed_intent_raises_validation_error`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L83)
-- def [`test_current_dataset_rejects_right_tool_with_wrong_route_or_hour`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L89)
-- def [`test_current_dataset_checks_simulation_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_agent_format.py#L104)
+- def [`sample_model`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L6)
+- def [`result`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L10)
+- def [`test_requested_tools_are_graded`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L15)
+- def [`test_none_requires_out_of_scope_not_clarification`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L19)
+- def [`test_legacy_format_stays_compatible`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L25)
+- def [`test_conflicting_fields_are_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L31)
+- def [`test_must_groups_and_forbid_are_graded`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L36)
+- def [`test_invalid_requested_tools_are_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L44)
+- def [`test_missing_tools_field_is_not_silently_treated_as_out_of_scope`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L49)
+- def [`test_check_only_does_not_start_adapter`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L54)
+- def [`test_previous_saved_legacy_result_is_reproduced`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L64)
+- def [`test_duplicate_ids_are_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L76)
+- def [`test_malformed_intent_raises_validation_error`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L83)
+- def [`test_current_dataset_rejects_right_tool_with_wrong_route_or_hour`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L89)
+- def [`test_current_dataset_checks_simulation_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_agent_format.py#L104)

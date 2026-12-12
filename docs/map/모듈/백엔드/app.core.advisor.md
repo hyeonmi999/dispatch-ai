@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[공통 계층]]: 도메인과 무관한 처리: 어댑터 인터페이스·레지스트리, RAG, LLM, 권고 공통, 챗봇
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/core/advisor.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/advisor.py) (33줄)
+- 원문: [app/core/advisor.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/advisor.py) (33줄)
 - 계층: [[공통 계층]]
 - 기능: [[F-04 규칙 기반 배차 권고]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -54,8 +54,8 @@ flowchart LR
 
 ## 주요 정의
 
-- class [`Advisor`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/advisor.py#L15)
-    - [evidence](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/advisor.py#L19) · [finalize](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/advisor.py#L24)
+- class [`Advisor`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/advisor.py#L15)
+    - [evidence](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/advisor.py#L19) · [finalize](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/advisor.py#L24)
 
 ## 이 파일이 나오는 곳
 

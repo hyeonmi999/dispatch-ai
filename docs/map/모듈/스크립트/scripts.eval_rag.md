@@ -29,7 +29,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 [[오정훈]], [[김주혜]] · 커밋으로 고친 사람 [[오정훈]], [[김주혜]], [[박성훈]]
 
-- 원문: [scripts/eval_rag.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_rag.py) (251줄)
+- 원문: [scripts/eval_rag.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_rag.py) (251줄)
 - 계층: [[배치·도구]]
 - 기능: [[F-26 법규 답변 정확도 개선]] · [[F-32 법규 질의응답 채점 문제집]]
 - 고친 사람 (커밋 많은 순): [[오정훈]], [[김주혜]], [[박성훈]]
@@ -69,11 +69,11 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`normalize_notation`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_rag.py#L31)
-- def [`validate_items`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_rag.py#L53)
-- def [`judge`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_rag.py#L86)
-- def [`retrieval_rank`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_rag.py#L112)
-- def [`retrieval_eval`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_rag.py#L120)
-- def [`main_retrieval`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_rag.py#L151)
-- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_rag.py#L170)
+- def [`normalize_notation`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_rag.py#L31)
+- def [`validate_items`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_rag.py#L53)
+- def [`judge`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_rag.py#L86)
+- def [`retrieval_rank`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_rag.py#L112)
+- def [`retrieval_eval`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_rag.py#L120)
+- def [`main_retrieval`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_rag.py#L151)
+- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_rag.py#L170)
 - 그 밖에 내부 함수(`_`로 시작) 3개

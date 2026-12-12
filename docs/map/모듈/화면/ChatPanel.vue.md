@@ -5,6 +5,7 @@ layer: "화면 계층"
 source: "frontend/src/components/ChatPanel.vue"
 owners:
   - "오정훈"
+  - "박성훈"
   - "김주혜"
 features:
   - "F-25"
@@ -15,7 +16,7 @@ tags:
   - "feature/F-25"
   - "feature/F-27"
   - "owner/오정훈"
-  - "owner/김주혜"
+  - "owner/박성훈"
 ---
 
 # ChatPanel.vue
@@ -24,12 +25,12 @@ tags:
 > **하는 일** — 배차 상담 챗봇 대화 패널 (부른 기능·출처·숫자 검증·평가 버튼)
 > **어느 기능의 일부인가** — [[F-25 배차 상담 챗봇]] (오정훈) · [[F-27 챗봇 대화 화면]] (오정훈)
 > **어디에 있나** — [[화면 계층]]: Vue 3 + Vite 패널 대시보드. API 호출은 api.js 한 곳에서만 함
-> **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]], [[김주혜]]
+> **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]], [[박성훈]], [[김주혜]]
 
-- 원문: [frontend/src/components/ChatPanel.vue](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/frontend/src/components/ChatPanel.vue) (275줄)
+- 원문: [frontend/src/components/ChatPanel.vue](https://github.com/hyeonmi999/dispatch-ai/blob/dev/frontend/src/components/ChatPanel.vue) (276줄)
 - 계층: [[화면 계층]]
 - 기능: [[F-25 배차 상담 챗봇]] · [[F-27 챗봇 대화 화면]]
-- 고친 사람 (커밋 많은 순): [[오정훈]], [[김주혜]]
+- 고친 사람 (커밋 많은 순): [[오정훈]], [[박성훈]], [[김주혜]]
 
 ## 이웃 그래프 (나를 쓰는 파일 → 나 → 내가 쓰는 파일)
 
@@ -54,9 +55,9 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/{domain}/knowledge-status` → [[app.api.routes]] [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L93)
-- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L131)
-- `POST /api/{domain}/chat/{chat_id}/feedback` → [[app.api.routes]] [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L146)
+- `GET /api/{domain}/knowledge-status` → [[app.api.routes]] [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L104)
+- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
+- `POST /api/{domain}/chat/{chat_id}/feedback` → [[app.api.routes]] [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L160)
 
 ## 의존
 

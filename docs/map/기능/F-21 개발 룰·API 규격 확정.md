@@ -42,9 +42,9 @@ tags:
 
 ## 원문 (담당자가 쓴 문서에서 그대로 옮김)
 
-펼쳐서 읽습니다. 링크는 기준 커밋의 GitHub 원문입니다.
+펼쳐서 읽습니다. 링크는 GitHub 원문입니다(어느 시점의 원문인지는 `00 홈`의 여는 법 4번).
 
-> [!quote]- 담당 가이드: Step 0. 개발 룰·API 규격 확정 (F-21) · [원문](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/docs/guides/guide-ai-platform-oh.md)
+> [!quote]- 담당 가이드: Step 0. 개발 룰·API 규격 확정 (F-21) · [원문](https://github.com/hyeonmi999/dispatch-ai/blob/dev/docs/guides/guide-ai-platform-oh.md)
 > - 할 일: 공통 룰 파일을 PR로 올려 세 명이 확인하고, 기능끼리 주고받는 데이터 형식을 문서 하나에 정리한다.
 > - 결과물: 공통 룰 PR 머지, 규격 문서 1개
 > - 확인: 세 명 모두 룰 PR을 승인하고 규격 문서에 4개 항목이 채워지면 완료
@@ -52,7 +52,7 @@ tags:
 > <details markdown="1">
 > <summary>기술 세부 내용</summary>
 >
-> - 공통 룰 파일 6개는 [공통 룰](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/docs/guides/common-rules.md) 탭 참고. `.gitattributes`는 줄바꿈이 한꺼번에 바뀌므로 커밋을 따로 나눈다.
+> - 공통 룰 파일 6개는 [공통 룰](https://github.com/hyeonmi999/dispatch-ai/blob/dev/docs/guides/common-rules.md) 탭 참고. `.gitattributes`는 줄바꿈이 한꺼번에 바뀌므로 커밋을 따로 나눈다.
 > - 규격 문서 `docs/contracts.md`
 >
 > | 규격 | 만드는 사람 | 쓰는 사람 |
@@ -66,7 +66,7 @@ tags:
 >
 > </details>
 
-> [!quote]- API 규격: 기능 규격 (F-21) · [원문](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/docs/contracts.md)
+> [!quote]- API 규격: 기능 규격 (F-21) · [원문](https://github.com/hyeonmi999/dispatch-ai/blob/dev/docs/contracts.md)
 > 기능끼리 주고받는 데이터 형식입니다. 형식을 바꾸려면 이 문서와 쓰는 쪽 코드를 **같은 PR**에서 고칩니다.
 > 실제 필드 전체는 서버를 띄운 뒤 `http://127.0.0.1:8000/docs`에서 볼 수 있고, 이 문서는 다른 사람이 기대도 되는 부분만 적습니다.
 >
@@ -76,9 +76,11 @@ tags:
 > | `POST /api/bus/optimize` | 박성훈 | 챗봇, 발표 | 구현됨 (PR #1). 챗봇 연결됨. 실행 이력 저장(`run_id`, `db_saved`) 추가 |
 > | `GET /api/bus/optimize/runs` | 박성훈 | 최적화 화면 | 구현됨 (park-next P-2) |
 > | `GET /api/bus/backtest` | 박성훈 | 성능 비교 화면, 발표 | 구현됨 (park-next P-4) |
+> | `GET /api/bus/traffic/alerts` · `/traffic/snapshots` | 박성훈 | 관제 화면 (챗봇은 아직) | 구현됨 (park-next P-9) |
+> | `POST /api/bus/advise` · `/advise/all`의 `past_reviews` | 박성훈 | 권고 카드, 챗봇(아직) | 구현됨 (feat/park-presubmit, 점검표 #9). 아래 8번 |
 > | `POST /api/bus/chat` | 오정훈 | 채팅 화면 | 구현됨 (예측·권고·규정·길안내·노선 정보·시뮬레이션·최적화) |
 > | `POST /api/bus/guide` · `GET /api/bus/stops/search` | 오정훈 | 챗봇, 길안내 팝업 | 구현됨 |
-> | `GET /api/bus/routes/{route}/info` | 오정훈 | 챗봇 | 구현됨 |
+> | `GET /api/bus/routes/{route}/info` | 오정훈 | 챗봇 | 구현됨. 출발 시각별 한 바퀴(`run_by_hour`) 추가 (PR #45 후속) |
 > | `eval/agent_eval.json` 형식 | 김주혜 | 챗봇 채점 | 기본15문항 작성·실제채점. expect_tools와 기존tools 지원 |
 > | `/api/bus/documents` | 김주혜 | 문서 관리 화면 | 구현됨 (PR #6). 아래 5번은 구현에 맞춰 고침 |
 > | `role` 값 (열람 역할) | 김주혜 | 챗봇, 법규 질의응답 | 구현됨 (PR #6). `/ask`와 `/chat` 모두 적용 |
@@ -97,7 +99,8 @@ tags:
 >        "simulated": {"interval": 5.0, "trips_per_hour": 12.0, "max_congestion": 0.49, "level": "보통"},
 >        "bounds": {"min_interval": 4, "max_interval": 12},
 >        "fleet": {"buses_needed_before": 38, "buses_needed": 44, "authorized_buses": 50,
->                  "authorized_estimated": false, "over": false},
+>                  "authorized_estimated": false, "over": false,
+>                  "runtime": {"minutes": 242, "fixed_minutes": 230, "source": "table", "asof": "2026-10-04", "weeks": 8}},
 >        "peak_segment": {"seq": 31, "from_name": "..."},
 >        "segments": [{"seq": 1, "from_name": "...", "congestion_before": 0.21, "level_before": "여유",
 >                      "congestion": 0.12, "level": "여유"}],
@@ -106,6 +109,12 @@ tags:
 >
 > - `interval`이 `bounds` 밖이면 400입니다.
 > - 챗봇이 쓰는 필드: `current`, `simulated`, `fleet.buses_needed_before`·`buses_needed`·`authorized_buses`·`over`, `peak_segment.from_name`.
+> - **버스 대수(`buses_needed`)의 운행시간** (2026-11-28, 이슈 #42): 시간대별 운행시간 표(`data/interim/runtime_table.parquet`)가 있으면 기점 출발 시각별 한 바퀴 운행시간(그날 − 21일까지의 최근 8주 실측 중앙값)으로, 없으면 노선 기본정보의 고정 운행시간으로 셉니다. 표를 썼으면 권고(`POST /api/bus/advise`)의 `rationale`에 "N시 출발 버스의 한 바퀴 운행시간 약 M분 …" 한 줄이 붙습니다.
+> - **`fleet.runtime`** (2026-12-02 추가, PR #45 리뷰): 버스 대수 계산에 쓴 그 시각 출발 버스의 한 바퀴 운행시간과 출처. 표는 커밋하지 않아 PC마다 `buses_needed`가 다를 수 있어서 응답에 남깁니다.
+>   - `minutes`: 쓴 값(분), `fixed_minutes`: 노선 기본정보 고정값(분), `asof`: 쓴 표의 기준일(표를 안 썼으면 `null`)
+>   - `weeks` (2026-12-03 추가, PR #45 재리뷰 LOW): 표 한 칸이 기준일까지 최근 몇 주의 중앙값인지(`BUS_RUNTIME_WEEKS`). 표를 안 썼으면 `null`. 화면 "최근 N주"가 이 값을 씀
+>   - `source`: `table`(표의 실측 중앙값) · `table_filled`(표는 있으나 그 시각 칸이 비어 고정값, 실측이 3일보다 적은 칸) · `fixed`(표 없음)
+>   - `table_filled`이면 권고 `rationale`도 "실측 중앙값"이 아니라 "노선 기본정보 고정값"이라고 씁니다.
 > - 챗봇과 API는 같은 메서드(`BusAdapter.simulate`)를 부릅니다. 범위 밖의 간격은 챗봇에서 오류가 아니라 이유를 담은 답변으로 나옵니다.
 > - 위 숫자는 형식을 보여 주는 예시입니다.
 >
@@ -118,18 +127,24 @@ tags:
 >        "method": "cpsat", "status": "optimal", "solve_seconds": 0.4, "weights": {...},
 >        "plan": [{"route": "143", "hour": 8, "current_trips": 7, "recommended_trips": 9, "change": 2,
 >                  "action": "increase", "interval": 6.7, "buses_needed": 41, "fleet": 50,
->                  "fleet_estimated": false, "max_congestion_before": 0.85, "max_congestion_after": 0.66,
+>                  "fleet_estimated": false, "fleet_margin": 2, "max_congestion_before": 0.85, "max_congestion_after": 0.66,
 >                  "upper_congestion_before": 0.93, "upper_congestion_after": 0.72,
->                  "level_after": "보통", "limited_by": null}],
+>                  "level_after": "보통", "limited_by": null, "run_minutes": 242, "run_source": "table"}],
 >        "kpi": {"overcrowded_before": 6, "overcrowded_after": 1, "extra_trips": 9, "changed": 8,
 >                "increased": 6, "decreased": 2, "total_trips_before": 120, "total_trips_after": 129},
->        "binding": [], "skipped": [{"route": "160", "hour": 6, "reason": "..."}],
+>        "binding": [], "runtime": {"asof": "2026-10-04", "routes_with_table": ["143", "150", "160", "271", "272"], "weeks": 8},
+>        "skipped": [{"route": "160", "hour": 6, "reason": "..."}],
 >        "assumption": "...", "cut_notice": null, "needs_review": true,
 >        "run_id": 7, "db_saved": true}
 > ```
 >
 > - `action`: `increase` · `decrease` · `keep`.
 > - 승객 수 상한 비율표가 없으면 503입니다 (`python scripts/calibrate_p90.py` 먼저 실행).
+> - `plan[].buses_needed`·인가대수 제약의 운행시간은 1번(시뮬레이션)의 "버스 대수의 운행시간"과 같습니다.
+> - `plan[].buses_needed`의 **세는 구간**도 1번과 같습니다 (2026-12-04, 점검 9번): 그 시각 출발 버스가 도로에 있는 동안(정시 ~ 정시 + 한 바퀴) 도로 위 버스가 가장 많은 순간의 대수(`fleet.peak_on_road`). 예전엔 최적화만 "정시 ~ 다음 정시" 안에서 세어 같은 운행횟수인데 143번 7시 시뮬레이션 46대 / 최적화 39대처럼 달랐음. 한 시간대만 최적화하면 시뮬레이션과 같고, 여러 시간대를 함께 바꾸면 다른 시간대 변경까지 반영해 1~2대 다를 수 있습니다
+> - `plan[].run_minutes`·`run_source`, `runtime` (2026-12-02 추가, PR #45 리뷰): 그 시각 출발 버스의 한 바퀴 운행시간(분)과 출처(1번 `fleet.runtime.source`와 같은 값), 쓴 표의 기준일과 표 값을 쓴 노선. 표가 없으면 `runtime.asof`가 `null`, `routes_with_table`이 빈 목록입니다. `runtime.weeks`(2026-12-03 추가)는 표 한 칸이 최근 몇 주의 중앙값인지, 표가 없으면 `null`.
+> - 인가대수 제약은 표(3주 전까지의 중앙값)로 잰 값입니다. 그날 실제 운행시간으로 다시 재면 넘는 날이 있습니다(평가 구간 160 노선·일 중 23일, 그중 16일은 1대 이하). `eval/results/runtime_compare_2.json`.
+> - `plan[].fleet_margin` (2026-12-04 추가): 그래서 최적화는 인가대수에서 이만큼(`BUS_OPT_FLEET_MARGIN`=2) 남기고 짭니다. 한도 = `fleet − fleet_margin`(현행이 이미 더 쓰는 순간은 현행 값). `fleet`은 진짜 인가대수 그대로. `limited_by: "인가대수 한계"`는 이 한도에 걸렸다는 뜻이라 `buses_needed`가 `fleet`보다 작아도 나올 수 있습니다. 여유를 넣은 뒤 당일 실측 기준 새 초과는 평가 구간 37 → 15 노선·일 (`eval/results/fleet_margin_2.json`, 최대 혼잡 구간 상한 반영 뒤 기준).
 > - 챗봇이 쓰는 필드: `kpi` 전체, `plan[].route·hour·current_trips·recommended_trips·change·action`, `binding`, `cut_notice`.
 > - 챗봇과 API는 같은 메서드(`BusAdapter.optimize`)를 부릅니다. 챗봇은 "7시부터 9시", "출근 시간"(7~9시), "퇴근 시간"(17~19시)을 `hours`로 바꿉니다.
 > - 이력 테이블 `optimization_run`에는 요청(`date`, `hours`, `weights`)과 `plan`, `kpi`, `binding`, `solve_seconds`를 저장합니다.
@@ -151,11 +166,11 @@ tags:
 > ##### 2-2. `GET /api/bus/backtest` — 배차 방식 성능 비교 (F-14)
 >
 > ```
-> 응답: {"eval_window": {"start": "2026-09-30", "end": "2026-11-01", "days": 32},
+> 응답: {"eval_window": {"start": "2026-09-30", "end": "2026-11-29", "days": 60},
 >        "tune_window": {"start": "2026-09-01", "end": "2026-09-28", "days": 28}, "crowded_threshold": 0.8,
 >        "methods": [{"name": "현행", "label": "현행", "weights": null, "reference": false, "why": null,
->                     "cells": 3103, "route_days": 160, "overcrowded_cells": 641, "overcrowded_pct": 20.66,
->                     "total_trips": 24806.0, "trips_vs_current_pct": 0.0, "changed_cells": 0, "fleet_over_new_days": 0}, ...],
+>                     "cells": 5819, "route_days": 300, "overcrowded_cells": 1092, "overcrowded_pct": 18.77,
+>                     "total_trips": 47093.0, "trips_vs_current_pct": 0.0, "changed_cells": 0, "fleet_over_new_days": 0}, ...],
 >        "pick_order": ["새로 생긴 인가대수 초과 0건", ...], "notes": ["..."], "caution": "..."}
 > ```
 >
@@ -172,7 +187,9 @@ tags:
 >                   "window": {"start": "2026-10-26", "end": "2026-11-01", "days": 7},
 >                   "model_version": "xgb-bus-real-202611130102", "reference_mae": 3.897,
 >                   "metrics": {"rows": 77063, "stop_hour_mae": 3.913, "baseline_mae": 5.472, "model_mae_on_baseline_rows": 3.926,
->                               "route_hour_cells": 795, "p90_coverage_pct": 88.2, "mae_ratio": 1.004},
+>                               "route_hour_cells": 795, "p90_coverage_pct": 88.2, "mae_ratio": 1.004,
+>                               "stop_hour_wape_pct": …, "baseline_wape_pct": …, "model_wape_on_baseline_rows": …,
+>                               "route_hour_wape_pct": …},   // WAPE(%) = Σ|오차| ÷ Σ실제, 2026-12-04 추가. 판정 기준 아님 (옛 점검 파일엔 없음 → null)
 >                   "by_daytype": {"요일유형": {...metrics와 같은 모양}}, "by_route": {"노선": {...}},
 >                   "checks": [{"name": "mae_ratio", "label": "오차가 평가 때의 1.2배 이하", "value": 1.004, "limit": 1.2, "failed": false}, ...],
 >                   "verdict": "ok", "recommend": false, "reasons": ["세 기준을 모두 통과했습니다. ..."],
@@ -189,8 +206,48 @@ tags:
 >   - `kind: "replay"`: 평가 구간(BUS_TUNE_END 다음 날 ~)의 주별 다시 채점. `python scripts/check_drift.py --replay`. 날씨·운행횟수는 실제값을 써서 실제 예측보다 오차가 조금 작습니다
 > - **기준** (`app/config.py`의 `DRIFT_*`, 하나라도 걸리면 `verdict: "retrain"`, `recommend: true`): ① `metrics.mae_ratio` > 1.2 ② 작년 같은 요일보다 못함(`model_mae_on_baseline_rows` ≥ `baseline_mae`) ③ `p90_coverage_pct` < 85. 실측이 3일 미만이면 `verdict: "insufficient"`
 > - **결정**: 담당자가 `approved`(승인) · `held`(보류) · `rejected`(반려)로 남기고 `retrain_review` 테이블에 기록합니다(같은 점검을 다시 결정하면 고침). 승인해도 **서버는 학습을 돌리지 않습니다**. 실행할 순서는 `next_steps`에 있습니다(권고일 때만).
-> - 오류: 없는 `id` 404 · DB가 꺼져 결정을 못 남기면 503. 목록은 DB가 꺼져도 판정은 보여 주고 `review`만 `null`입니다.
+> - 오류: 없는 `id` 404 · 재학습 권고가 아닌 점검(`recommend: false`, 즉 `ok`·`insufficient`)에 결정을 보내면 409(2026-12-04, 화면도 권고일 때만 버튼을 보임) · DB가 꺼져 결정을 못 남기면 503. 목록은 DB가 꺼져도 판정은 보여 주고 `review`만 `null`입니다.
 > - 챗봇에서 설명할 때(오정훈): `reasons`가 판정 이유 문장, `metrics`의 숫자는 파일 그대로입니다.
+>
+> ##### 2-4. `GET /api/bus/traffic/alerts` · `GET /api/bus/traffic/snapshots` — 실시간 사고·정체 알림 (이슈 #42 방법 2, park-next P-9)
+>
+> ```
+> GET /api/bus/traffic/alerts?mode=live&routes=143,150
+> GET /api/bus/traffic/alerts?mode=replay&snapshot=20261128_140000
+> 응답: {"source": "live", "fetched_at": "2026-11-28T14:00:00+09:00", "snapshot": "20261128_140000", "daytype": "saturday",
+>        "routes": [{"route": "143",
+>                    "incidents": [{"acc_id": "1112960", "type": "A01", "type_name": "교통사고", "dtype_name": "추돌사고",
+>                                   "info": "…", "start": "2026-11-28T13:57:00+09:00", "expected_clear": "2026-11-28T18:00:00+09:00",
+>                                   "lat": 37.5, "lng": 127.0, "distance_m": 40, "near_stop": {"seq": 31, "name": "…"}, "long_term": false,
+>                                   "clear_time_unknown": false, "overdue": false}],
+>                    "long_term": [...incidents와 같은 모양, 해제 예정이 7일보다 먼 것],
+>                    "traffic": {"hour": 14, "links_total": 120, "links_used": 110, "coverage": 0.93,
+>                                "live_minutes": 186.0, "usual_minutes": 141.0, "extra_minutes": 45.0,
+>                                "usual_run": 284, "est_run": 329, "buses_usual": 46, "buses_est": 53, "authorized": 50,
+>                                "fleet_short": true, "basis": "운행횟수는 그날 계획 … · 한 바퀴는 11/02 기준 시간대별 운행시간 표"},
+>                    "segments": [{"seq": 14, "ratio": 0.62, "length_m": 480}],
+>                    "slow_links": [{"link_id": "1000019400", "road_name": "창경궁로", "length_m": 560,
+>                                    "live_kmh": 7.3, "usual_kmh": 16.5, "extra_seconds": 153}],
+>                    "messages": ["143번 경로에 추돌사고, 31번째 정류장(…) 근처", "평소보다 한 바퀴 약 45분 더 걸릴 수 있음 (차량 소통 기준)",
+>                                 "도로 위 버스 53대 필요 > 인가대수 50대 → 인가대수 부족 가능", "배차는 바꾸지 않았습니다. 담당자 검토 필요"]}],
+>        "warnings": [], "ready": {"route_links": true, "link_speed": true, "route_segments": true, "api_key": true},
+>        "criteria": {"warn_ratio": 0.15, "acc_near_m": 150, "slow_ratio": 0.67, "band_tiers": [0.85, 0.67, 0.5]},
+>        "needs_review": true}
+>
+> GET /api/bus/traffic/snapshots?limit=50
+> 응답: {"items": [{"name": "20261128_140000", "fetched_at": "2026-11-28T14:00:00+09:00", "incidents": 212, "links": 480}]}
+> ```
+>
+> - **배차는 바꾸지 않습니다.** 알림만 하고 `needs_review: true`. 3주 앞 계획(최적화·권고)에는 들어가지 않습니다.
+> - `mode=live`: TOPIS(서울 열린데이터광장)에서 받음. 5분(`TOPIS_CACHE_SECONDS`) 안에는 직전 결과를 다시 쓰고, 받을 때마다 기록(`snapshot`)을 남깁니다. `mode=replay`: 받아 둔 기록을 읽음(`snapshot`이 없으면 가장 최근). 키가 없어도 됩니다. 화면은 `source: "replay"`이면 "지금 상황 아님"을 표시합니다.
+> - `incidents`: 진행 중이고 경로에서 150m(`TOPIS_ACC_NEAR_M`) 안이거나 노선 링크 위인 돌발, 가까운 순. **진행 중 = 이미 발생했고 TOPIS 목록(`AccInfo`)에 있음** (2026-12-02, PR #46 리뷰): 해제 예정 시각은 예정이라 지나도 목록에 있으면 남기고 `overdue: true`(화면 "해제 예정 지남"). TOPIS가 해제 시각을 비우면 그날 23:59:59로 두고 `clear_time_unknown: true`(예전에는 0시로 읽어 이미 끝난 것으로 처리됨). 발생 시각이 비면 그날 0시. 좌표가 숫자가 아니거나 `nan`·`inf`인 돌발은 버림.
+> - `criteria` (2026-12-02): 화면이 쓰는 기준값을 `app/config.py`에서 그대로 보냄 — 경고 비율 `warn_ratio`, 경로 거리 `acc_near_m`, 많이 느린 도로 `slow_ratio`, 지도 띠 단계 `band_tiers`. 화면은 이 값으로 그리고 숫자를 따로 두지 않습니다.
+> - 수집 (2026-12-02): 실시간 수집은 한 번에 하나(겹친 요청은 끝난 결과를 다시 씀). 전체 기한 30초(`TOPIS_FETCH_DEADLINE`)를 넘으면 남은 링크는 빼고 계산하고 `warnings`에 개수를 적음 (받은 비율이 70% 아래면 `extra_minutes: null`).
+> - `traffic`: 노선 ↔ 링크 표·평소 링크 속도 표가 없으면 `null`(`warnings`에 이유). `extra_minutes` = 받은 링크의 (지금 − 평소) 차량 통행시간 합, 0 이상. 링크 길이의 70%(`TOPIS_MIN_COVERAGE`) 미만만 받았으면 `null`. `usual_run`은 지금 계획이 가정한 P-7 시간대별 한 바퀴(없으면 고정 운행시간). "평소보다 한 바퀴 약 N분 더" 문장은 `extra_minutes`가 `usual_run`의 15%(`TOPIS_EXTRA_WARN_RATIO`) 이상일 때만. `fleet_short`는 추가 시간을 더한 도로 위 버스 대수가 인가대수를 넘을 때 `true`.
+> - `segments` (2026-11-28 추가, 지도 도로 교통 띠): 정류장 구간(`/routes/{route}/geometry`의 `segments[].seq`, 상·하행 모두)마다 `ratio` = 지금 차량 속도 ÷ 평소 같은 요일유형·시간대 속도. 그 구간에 걸친 링크 길이(× 구간 비율)로 가중하고, 지금·평소 값을 모두 받은 링크 길이가 50m(`TOPIS_SEGMENT_MIN_M`) 미만인 구간은 빠집니다. 링크 ↔ 구간 표(`route_link_segments.parquet`, `scripts/build_topis_links.sh`)가 없으면 빈 목록이고 `warnings`에 이유. 화면은 0.85·0.67·0.5 아래를 노랑·주황·빨강 띠로 그리고, 상·하행 중 더 느린 쪽을 씁니다.
+> - `slow_links` (2026-11-28 추가): 지금 속도가 평소의 ⅔(`TOPIS_SLOW_RATIO`) 아래인 노선 링크, 평소보다 더 걸리는 초(`extra_seconds`)가 큰 순으로 최대 5개(`TOPIS_SLOW_LINKS_TOP`). 표가 없으면 빈 목록.
+> - `ready.route_segments`: 링크 ↔ 구간 표가 있는지.
+> - 오류: 키 없음·TOPIS 연결 실패·시간 초과 503(`detail`에 이유) · 없는 노선·기록 404 · 잘못된 `mode` 422.
 >
 > #### 3. `POST /api/bus/chat` — 배차 상담 챗봇 (F-25)
 >
@@ -213,16 +270,16 @@ tags:
 > |---|---|
 > | `message` | 2~500자 |
 > | `history` | 최대 10건, 오래된 것부터. 이어 묻기("그럼 4시는?")에 사용. 생략 가능 |
-> | `use_llm` | `false`(기본)면 정해진 문장 틀로 답함. `true`면 규정 답변은 LLM이 요약함. **예측·권고 답변은 문장 틀 그대로이고, 그 아래에 LLM이 쓴 확인 사항 한 줄(`💬 …`)만 붙음** (2026-11-27, 이슈 #21. 전에는 LLM이 답변을 통째로 다시 썼음). 그 한 줄에 숫자·권고·혼잡 단계·많고 적음·전망을 말하는 낱말이 있으면 붙이지 않고 `llm_rejected: true`. 숫자가 든 문장은 LLM이 쓰지 않으므로 `numbers_verified`는 문장 틀 기준 |
-> | `location` | 현재 위치. 길안내 질문에서 출발 정류장을 말하지 않았을 때만 씀. 응답의 `slots`·`tools`에는 좌표가 들어 있지만, 대화 기록(`chat_log`)에는 좌표를 빼고 `slots.location_used: true`만 남김 |
+> | `use_llm` | `false`(기본)면 정해진 문장 틀로 답함. `true`면 규정 답변은 LLM이 요약함. **예측·권고 답변은 문장 틀 그대로이고, 그 아래에 LLM이 쓴 확인 사항 한 줄(`💬 …`)만 붙음** (2026-11-27, 이슈 #21. 전에는 LLM이 답변을 통째로 다시 썼음). 그 한 줄에 숫자·권고·혼잡 단계·많고 적음·전망을 말하는 낱말이 있으면 붙이지 않고 `llm_rejected: true`. 숫자가 든 문장은 LLM이 쓰지 않으므로 `numbers_verified`는 문장 틀 기준. **이 한 줄은 2026-12-04부터 기본으로 꺼짐** (`app/config.py` `CHAT_NOTE_ENABLED = False`, 이슈 #63: 통과하는 문장이 드물고 상투적이라 응답 시간만 늘어남). `use_llm: true`여도 규정 답변의 LLM 요약은 그대로 |
+> | `location` | 현재 위치. 길안내 질문에서 출발 정류장을 말하지 않았을 때 출발지로 씀. 출발 정류장 이름을 말했으면, 그 이름의 정류장이 멀리 떨어진 여러 곳일 때(3-1) 사용자와 가까운 곳을 고르는 데만 씀(출발지는 말한 정류장, `data.origin.picked_by: "location"`). 응답의 `slots`·`tools`에는 좌표가 들어 있지만, 대화 기록(`chat_log`)에는 좌표를 빼고 `slots.location_used: true`만 남김 |
 > | `role` | 문서 열람 역할 `citizen`(기본) · `staff` · `admin`. 규정 검색에 전달 (6번) |
 > | `llm_router` (요청) | `true`면 키워드 규칙이 어느 기능인지 모르는 질문만 LLM에게 물어 기능을 고름. 기본 `false`(규칙만). LLM은 기능 이름만 고르고 값·숫자는 예전대로 (Task E-3, 2026-12-01) |
 > | `routed_by` | 기능을 고른 쪽: `rule`(키워드 규칙) · `llm`(규칙이 몰라 LLM이 고름. `llm_router=true`일 때만) |
 > | `intent` | `predict` · `advise` · `ask` · `guide` · `route_info` · `simulate` · `optimize` · `drift`(예측 오차 점검·재학습 권고) · `clarify`(빠진 값 되묻기) · `out_of_scope` |
-> | `tools[].name` | 실제로 부른 기능: `predict`(F-02) · `advise`(F-04) · `ask`(F-05) · `guide`(F-28) · `route_info`(F-29) · `simulate`(F-12) · `optimize`(F-13) · `drift`(요청 R-3, 2-3절의 점검 결과를 읽기만 함). 되묻기·범위 밖은 빈 목록 |
+> | `tools[].name` | 실제로 부른 기능: `predict`(F-02) · `advise`(F-04) · `ask`(F-05) · `guide`(F-28) · `route_info`(F-29) · `simulate`(F-12) · `optimize`(F-13) · `drift`(요청 R-3, 2-3절의 점검 결과를 읽기만 함. 가장 최근 점검에 담당자 결정(2-3절 `review`)이 있으면 답에 넣고, DB가 꺼져 있으면 결정은 말하지 않음 — 2026-12-04). 되묻기·범위 밖은 빈 목록 |
 > | `slots.from_here` | `true`면 "여기서 ○○ 어떻게 가?"처럼 현재 위치에서 출발하는 질문인데 `location`이 없었다는 뜻. 화면은 위치를 얻어 같은 질문을 다시 보냄 |
 > | `llm_rejected` | `true`면 LLM이 덧붙인 한 줄을 버리고 문장 틀 답변만 보냄 (금지된 낱말이 있거나, 한 줄이 아니거나, LLM이 실패함). 답변의 숫자·권고는 어느 경우에도 문장 틀 그대로 |
-> | `data` | 길안내 답변일 때만 `/api/bus/guide` 응답 전체. 화면이 '지도로 보기' 팝업에 씀 |
+> | `data` | 길안내 답변일 때만 `/api/bus/guide` 응답 전체. 화면이 '지도로 보기' 팝업에 씀. 정류장 이름으로 출발한 걸어갈 거리 답변이면 `walk_only`와 함께 `options`·`recommendation`도 들어 있음 (3-1 `walk_only` 참고) |
 > | `tools[].ok` | `false`면 기능이 오류를 돌려줌 (없는 노선, 예측 범위 밖 날짜). `answer`에 이유가 들어감 |
 > | `numbers_verified` | 답변 속 숫자가 모두 기능 결과에 있으면 `true`. 숫자를 대조하지 않는 답(규정·되묻기·범위 밖)은 `null` |
 > | `sources` | 규정 질의응답(`/ask`)의 `sources`와 같은 형식 |
@@ -288,7 +345,7 @@ tags:
 > - 정류장 이름은 일부만 적어도 됩니다 ("종로3가역" → "종로3가역.탑골공원"). 없는 이름이면 422.
 > - `origin.far`가 `true`면 걸어갈 거리(500m) 안에 정류장이 없어 가장 가까운 정류장에서 타는 경로입니다. 이때 걷는 시간은 `total_min`에 넣지 않습니다 (`origin.walk_min`으로 따로 알림. 첫 구간의 `walk_m`은 0).
 > - 요청한 날짜가 예측 범위 밖이면 범위 안의 가장 가까운 같은 요일로 계산하고, 응답의 `date`에 계산한 날짜를, `requested_date`에 원래 요청한 날짜를 넣습니다. 길은 날짜와 상관없이 같고 혼잡도·배차간격만 그날 기준입니다.
-> - `walk_only`: 출발지(정류장 또는 현재 위치)가 도착지에서 300m 안이면 `{"walk_m": 45, "walk_min": 1}`, 그 밖에는 `null`. `walk_min`은 최소 1이고, 위치가 정류장 좌표와 같으면 `walk_m`이 0입니다(화면은 "이미 도착 정류장에 있습니다"로 표시). **⚠️ 2026-12-01에 바뀜 (이슈 #22)**: 예전에는 이때 `options`가 늘 빈 목록이었습니다. 지금은 **현재 위치에서 출발했을 때만** 빈 목록이고, **정류장 이름으로 출발했으면 버스 경로(`options`)도 함께** 줍니다. 걸을 거리가 직선거리라 다리·고가처럼 걸어서 건널 수 없는 길일 수 있어서입니다. 이때 `recommendation`도 채워지지만 화면과 챗봇은 걸어갈 수 있는 거리에서 버스를 추천하는 말은 하지 않습니다.
+> - `walk_only`: 출발지(정류장 또는 현재 위치)가 도착지에서 300m 안이면 `{"walk_m": 45, "walk_min": 1}`, 그 밖에는 `null`. `walk_min`은 최소 1이고, 위치가 정류장 좌표와 같으면 `walk_m`이 0입니다(화면은 "이미 도착 정류장에 있습니다"로 표시). **⚠️ 2026-12-01에 바뀜 (이슈 #22)**: 예전에는 이때 `options`가 늘 빈 목록이었습니다. 지금은 **현재 위치에서 출발했을 때만** 빈 목록이고, **정류장 이름으로 출발했으면 버스 경로(`options`)도 함께** 줍니다. 걸을 거리가 직선거리라 다리·고가처럼 걸어서 건널 수 없는 길일 수 있어서입니다. 이때 `recommendation`과 `options[].recommended: true`도 채워지지만 화면과 챗봇은 걸어갈 수 있는 거리에서 버스를 추천하는 말은 하지 않습니다(챗봇 답변에 추천 문장이 없고, 팝업에 '추천' 표시가 없음). **API를 직접 쓰는 쪽도 `walk_only`가 있으면 이 두 값을 추천으로 쓰지 마세요** (2026-12-03, PR #51 리뷰).
 > - `origin.ambiguous`·`destination.ambiguous`: 같은 이름의 정류장이 1.5km 넘게 떨어진 여러 곳에 있으면 `true`. 상대편(출발지·도착지)에서 가까운 곳부터 최대 3곳을 찾아보고, 경로가 있는 첫 번째 곳으로 안내합니다. 어디에도 경로가 없으면 가장 가까운 곳 기준으로 답합니다. **출발 정류장 이름과 함께 `lat`·`lng`를 보내면** 사용자와 가까운 곳을 먼저 봅니다 (2026-12-01, 이슈 #22). 어느 기준으로 골랐는지는 `origin.picked_by`: `location`(현재 위치) · `other_end`(상대편) · `null`(한 곳뿐). 이때도 출발지는 말한 정류장이고 좌표는 고르는 데만 씁니다.
 > - `kind`: `direct` · `transfer`. `recommendation.reason`: `fastest` · `less_crowded`(조금 더 걸리지만 덜 붐빔).
 > - 소요 시간은 운행시간에서 어림한 값이고, 혼잡도는 F-03의 예측값입니다.
@@ -300,14 +357,26 @@ tags:
 > 응답: {"route": "160", "route_type": "간선", "company": "서울교통네트웍",
 >        "start": "도봉산역광역환승센터", "end": "온수동종점", "first_bus": "03:57", "last_bus": "22:10",
 >        "interval_weekday": 8.0, "min_interval": 6.0, "max_interval": 13.0, "run_minutes": 261.0,
+>        "run_by_hour": {"date": "2026-11-20", "asof": "2026-10-25", "daytype": "weekday", "weeks": 8,
+>                        "minutes": [null, null, null, null, 248, 255, ...], "filled_hours": [22]},
 >        "authorized_buses": 33.0, "authorized_estimated": true, "distance_km": 70.0,
->        "stops_count": 120, "key_stops": ["도봉산역광역환승센터", "...", "온수동종점"]}
+>        "stops_count": 120, "key_stops": ["도봉산역광역환승센터", "...", "온수동종점"], "predicted": true}
 > ```
 >
 > - 없는 노선은 404. `key_stops`는 기점에서 회차 지점까지 고르게 뽑은 정류장입니다.
-> - 예측하지 않는 노선(전체 노선 파일에만 있는 노선)은 `predicted: false`이고 `min_interval`·`max_interval`·`authorized_buses`·`distance_km`이 `null`입니다.
+> - 예측하지 않는 노선(전체 노선 파일에만 있는 노선)은 `predicted: false`이고 `min_interval`·`max_interval`·`authorized_buses`·`distance_km`·`run_by_hour`가 `null`입니다.
 > - 챗봇은 "160번 버스 노선 알려줘", "143번 첫차 몇 시야?", "143번 어디서 어디까지 가?" 같은 질문에 이 기능을 부릅니다.
-> - `GET /api/bus/meta`의 `routes[]`와 같은 값을 씁니다 (`adapter._route_row`).
+> - `GET /api/bus/meta`의 `routes[]`와 같은 값을 씁니다 (`adapter._route_row`). `run_minutes`는 노선 기본정보의 고정 운행시간입니다.
+> - **`run_by_hour`** (2026-12-03 추가, PR #45 후속): 계획 날짜(`date`)에 쓰는 평일 기점 출발 시각(0~23시, 24칸)별 한 바퀴 운행시간(분)과 쓴 표의 기준일(`asof`). 표 한 칸은 기준일까지 최근 `weeks`주의 실측 중앙값입니다 (예시의 숫자는 형식 설명용).
+>   - `date` = 오늘과 예측 범위 끝(`meta.dates.max_forecast_date`) 중 이른 날부터 거슬러 올라간 가장 가까운 평일(공휴일·`missing_dates` 제외). 예측 범위 밖의 날짜는 시뮬레이션·최적화를 돌릴 수 없어 범위 안으로 당깁니다(길안내와 같은 이유). 그래서 오늘이 범위 밖이면 `date`가 오늘보다 앞입니다.
+>   - 시뮬레이션 `fleet.runtime`·최적화 `plan[].run_minutes`와 같은 함수(`BusDataset.run_profile`)·같은 규칙(기준일 ≤ 날짜 − 21일)으로 `date`의 표를 읽습니다. 그래서 **`date`로 시뮬레이션·최적화하면 그 시각 값이 같습니다.** 다른 날짜는 다른 기준일의 표를 쓸 수 있습니다.
+>   - 표에 실측이 없는 시각은 `null`입니다. 출발이 있는 시각이면 시뮬레이션·최적화는 그 시각에 고정값을 쓰고 `source: table_filled`라고 밝힙니다(출발이 없는 시각은 시뮬레이션이 422).
+>   - `filled_hours` (2026-12-04 추가, PR #61 리뷰 LOW 1): 그 가운데 **출발이 있는데** 실측이 없어 계획이 노선 기본값을 쓰는 시각입니다. 출발 여부는 그날 계획의 기점 출발 횟수(시뮬레이션·최적화와 같은 `departures_by_hour`)로 봅니다. 버스가 없는 시각(새벽 등)은 넣지 않습니다. 그날 계획을 읽지 못하면 `null`입니다.
+>   - `date`의 '오늘': API는 실제 오늘을 씁니다. 챗봇은 대화의 '지금'(`agent.run(now=…)`, 채점 `--today`)을 넘겨, 다른 기능과 같은 날을 기준으로 고릅니다 (2026-12-04, PR #61 리뷰 LOW 2).
+>   - `run_by_hour`가 `null`인 경우: `date`에 쓸 수 있는 표가 없음(표는 커밋 제외라 PC마다 다름) · 이 노선 값이 없음 · 예측 모델이 없어 계획을 돌릴 수 없음 · 14일(`ROUTE_INFO_PLAN_LOOKBACK_DAYS`)을 거슬러 올라가도 계획할 평일이 없음 · 그날 계획에 이 노선 출발이 하나도 없음(원천 집계 누락일 등. 채점 `--today`로 그런 날을 줄 때만 생김, 2026-12-04 리뷰).
+>   - 챗봇은 `run_by_hour`가 있으면 "🚏 한 바퀴 약 N분 (노선 기본값)" 다음 줄에 "⏳ 평일 출발 시각별 한 바퀴: 약 A~B분, 가장 긴 때 H시 출발 (MM/DD 계획에 쓰는 값 · MM/DD 기준 최근 `weeks`주 실측 중앙값)"을 붙입니다. 없으면 예전처럼 고정값 한 줄만 씁니다.
+>     - 범위와 가장 긴 시각은 실측이 있는 시각만 봅니다. 모든 실측 값이 같으면 "약 A분"만 씁니다.
+>     - `filled_hours`가 있으면 괄호 끝에 ", 실측 없는 22시는 노선 기본값"처럼 그 시각을 적습니다. 빈 목록이면 붙이지 않고, `null`(모름)이면 ", 실측 없는 시각은 노선 기본값"이라고 씁니다.
 >
 > #### 4. `eval/agent_eval.json` — 챗봇 채점 문제집 (F-33)
 >
@@ -357,7 +426,7 @@ tags:
 > - 추가·수정·삭제는 admin만 허용하며 나머지 역할은 403입니다. 목록은 공개·내부·제한 등급을 역할별로 거릅니다.
 > - 문서 응답은 file·title·type·grade·active·created_at·deletable입니다. 기존 기본 문서의 created_at은 null일 수 있습니다.
 > - 기본 PDF·TXT는 docs/bus/에서 팀이 공유하고, 화면 업로드는 Git에서 제외한 data/docs/bus/에 저장합니다.
-> - 운영 목록은 data/docs/bus/documents.json이며 커밋하지 않습니다. 기존 docs/bus/documents.json도 읽되 로컬 운영 목록이 우선합니다.
+> - 운영 목록은 data/docs/bus/documents.json이며 커밋하지 않습니다. 기존 docs/bus/documents.json도 읽되 로컬 운영 목록이 우선합니다. 공개 기본 메타정보는 docs/bus/document_defaults.json으로 공유하며, 우선순위는 기본값 < 기존 목록 < 로컬 운영 목록입니다. 기본값 파일에 운영 중 설정이나 비공개 문서 정보를 저장하지 않습니다.
 > - 기본 문서는 deletable=false이며 삭제는 403입니다. 제목·등급·사용 여부 변경은 운영 목록에만 저장합니다.
 > - 업로드·목록 관리에서는 기본·업로드 폴더 전체에서 대소문자를 무시한 같은 파일명을 충돌로 처리합니다(409). 없는 파일은 404입니다. 수동으로 중복 파일이 생기면 검색·상태 확인은 중복된 양쪽 파일을 제외하고 나머지 문서로 동작합니다. 관리 목록의 409를 확인한 뒤 중복을 해소해야 합니다.
 > - PDF·UTF-8 TXT만 최대 20MB까지 허용합니다. 경로·확장자·내용·크기 오류는 400, 제목·종류·등급 검증은 추가·수정 모두 422입니다.
@@ -401,9 +470,59 @@ tags:
 > - 정답형 gold_articles는 [{"document": "검색 문서명", "article": "조항 접두어"}]입니다. 정답 요지·정확한 호/목은 eval/rag_eval_sources.json에 별도로 기록합니다.
 > - --retrieval-only는 정훈님 PR #27의 검색 전용 채점 기능과 같은 인터페이스를 유지합니다. --check-only는 모델 없이 형식만 검사하며 normalized 답변 채점과 검색 적중률은 별도 결과입니다.
 > - 중복 문서 관리 409 오류의 파일명은 관리자에게만 표시합니다. 서버 경고는 중복 이름 조합이 바뀔 때 한 번 출력하며 해소 후 재발하면 다시 출력합니다. 충돌한 양쪽 파일을 검색에서 제외하는 동작은 유지합니다.
-> - 외부 전송 정책 결정과 아직 구현하지 않은 차단 기준은 docs/requests/2026-11-24-kim.md에 있습니다. 정책 문서 작성만으로 서버가 차단된다고 간주하면 안 됩니다.
+> - 외부 전송 정책의 최초 요청은 docs/requests/2026-11-24-kim.md에 기록돼 있습니다. 차단은 PR #32에서 구현·병합됐으며 현재 동작은 위 6절과 app/core/rag.py를 기준으로 합니다. 최초 요청 문서의 미구현 표시는 당시 기록입니다.
+>
+>
+> #### 8. 권고의 `past_reviews` — 지난 검토 이력 (점검표 #9, P5)
+>
+> `POST /api/bus/advise`와 `POST /api/bus/advise/all`의 각 권고에 붙습니다. 같은 노선·같은 시간대·같은 요일유형(평일·토·일/공휴일)의 지난 권고 중 담당자가 승인·보류·반려한 것을 모읍니다 (`advisory_log`). DB에서는 권고 날짜까지의 검토를 최근 검토부터 최대 100건(`LIST_LIMIT_MAX`) 읽고, 요일유형으로 거른 뒤 최근 `PAST_REVIEW_LIMIT`=20건만 씁니다. DB가 없거나 이력이 없거나 이력 정리에 실패하면 `null`이고, 이때도 권고는 그대로 나갑니다.
+>
+> ```json
+> "past_reviews": {
+>   "basis": "...", "n": 2,
+>   "counts": {"approved": 1, "held": 0, "rejected": 1},
+>   "same_action": {"action": "keep", "n": 0, "counts": {...}},
+>   "hindsight": {"increase_with_actual": 2, "declined_but_crowded": 0, "approved_not_crowded": 0},
+>   "items": [{"id": 80, "date": "2026-10-27", "action": "increase", "review_status": "rejected",
+>              "reviewer_note": "기사 수급 어려움", "actual_congestion": 0.709, "actual_crowded": false}],
+>   "notes": ["같은 노선·시간대·요일유형의 지난 검토 2건: 승인 1 · 반려 1", "최근 사유 (2026-10-27 반려): 기사 수급 어려움"]
+> }
+> ```
+>
+> - **권고 숫자(운행횟수·간격·신뢰도)는 바꾸지 않습니다.** 판단 재료로만 보여 줍니다. 반려가 쌓였다고 증차를 자동으로 줄이면 실제로 붐비는데도 권고가 사라지는 되먹임이 생기기 때문입니다.
+> - 같은 날 권고를 여러 번 만들어 검토했으면 그날의 마지막 검토 하나만 셉니다. 권고 날짜보다 뒤 날짜의 검토는 넣지 않습니다(시연에서 날짜를 앞으로 돌려도 "지난 이력"에 뒤 날짜가 섞이지 않게).
+> - `same_action`: 이번 권고와 같은 종류(증차·감차·유지. `increase_limited`는 증차로 셈)의 지난 검토.
+> - `actual_congestion`: 그날 그 시간대 실측 최대 혼잡도. 실측이 아직 없으면 `null`(화면에 "실측 전"). `actual_crowded`는 0.8(`CONGESTION_HIGH`) 이상.
+> - `hindsight`: 실측이 있는 지난 증차 권고 중 반려·보류했는데 실제로 과밀이었던 날, 승인했는데 과밀이 아니었던 날의 수.
+> - `items`는 최대 5건, `notes`는 화면에 그대로 보여 줄 문장입니다. 검토 사유는 `POST /api/advisories/{id}/review`의 `note`로 남깁니다 (권고 카드에 입력칸).
+>
+> #### 9. 2026-12-04 전체 점검 보완 (박성훈)
+>
+> 전체 서비스 점검에서 나온 입력 오류·표시 차이를 고쳤습니다. 응답 모양이 바뀐 곳은 아래뿐입니다.
+>
+> - `GET /api/advisories?limit=` · `GET /api/advisories/batches?limit=`: `limit`은 1~100(기본 20). 범위 밖이면 422 (예전엔 음수에서 500, 상한 없음)
+> - `POST /api/{domain}/advise`: `llm`·`embedding` 값이 틀리면 422 `validation_error` (예전엔 500)
+> - `GET /api/bus/overview`: 노선 하나만 데이터가 없으면 그 노선만 빼는 것은 그대로, **모든 노선이 없으면**(예측 범위 밖 등) 422 (예전엔 200 + 빈 `routes`)
+> - `GET /api/bus/routes/{route}/timeseries`: `hours[]`에 `run` 추가 — 그 시각 출발 버스의 한 바퀴 운행시간. 시뮬레이션 `fleet.runtime`과 같은 모양·같은 값
+>   ```
+>   "run": {"minutes": 268, "fixed_minutes": 261, "source": "table", "asof": "2026-10-04", "weeks": 8}
+>   ```
+>   `source`: `table`(표의 실측 중앙값) · `table_filled`(이 시각 실측이 적어 노선 기본값) · `fixed`(표 없음). 화면 '배차 현황'이 이 값을 씀 (예전엔 노선 기본정보 고정값만 보여 시뮬레이션·최적화와 숫자가 달랐음)
+> - 권고 `rationale`의 혼잡도 숫자: 소수 둘째 자리에서 **버림** (화면 `fmtCongestion`·챗봇과 같음). 반올림이라 0.995가 "1.00 (혼잡)"으로 나와 화면 0.99, 범례 '매우혼잡 1.00~'과 어긋났음
+> - `POST /api/advisories/{id}/review`: 검토는 **권고 한 건에 한 번**. 이미 검토한 권고에 다시 보내면 409 `conflict` ("이미 보류한 권고입니다: …"), 이전 결정·사유는 그대로 (점검 8번. 예전엔 기록 없이 덮어씀 — '한 번' 규칙이 화면에만 있었음). 결정을 바꾸려면 권고를 다시 받아 검토합니다(권고의 `past_reviews`는 날짜마다 마지막 검토만 셈, 위 8번). '검토 전'일 때만 바꾸는 조건을 UPDATE 한 문장에 넣어 동시에 눌러도 하나만 남음. 화면은 409를 받으면 저장된 결정을 다시 받아 카드에 보여 줌
+> - `POST /api/bus/optimize`의 `plan[].buses_needed`: 시뮬레이션 `fleet.buses_needed`와 같은 계산 (위 2번 참고, 점검 9번)
+> - 검토자 역할 확인은 없음: 서비스에 로그인이 없어 누가 보냈는지 알 수 없음 (`reviewer`는 입력값 그대로). 범위 밖 한계로 둠
+>
+> #### 10. 2026-12-09 전체 리뷰 보완 (박성훈)
+>
+> 응답에 필드가 더해지기만 했습니다 (빠지거나 이름이 바뀐 것 없음).
+>
+> - `POST /api/bus/advise` · `/advise/all`의 `recommendation.fleet_limit`: 권고가 버스 대수를 맞춘 한도. 전 노선 최적화와 같이 `인가대수 − BUS_OPT_FLEET_MARGIN`(2)이고, 지금 이미 그보다 많이 쓰면 지금 대수. 인가대수를 모르면 `null`. 예전엔 권고만 인가대수를 끝까지 써서 같은 노선·시간에 권고는 "증차", 최적화는 "인가대수 한계로 유지"로 엇갈렸음
+> - 같은 응답의 `congestion.thresholds.cut_max`: 감차 권고는 줄인 뒤 혼잡도가 이 값(`CONGESTION_CUT_MAX`=0.6, 최적화의 감차 조건) 이하인 만큼만 줄임. 예전엔 목표 혼잡도 0.7까지 줄였음
+> - `POST /api/bus/guide`의 `not_running`: 경로 후보 가운데 그 시각에 탈 정류장을 지나는 버스가 없어서(막차가 지났거나 첫차 전) 뺀 수. `options`가 비었는데 1 이상이면 시간 때문에 못 찾은 것이라 챗봇·지도 팝업이 "N시에는 이 구간을 잇는 노선이 다니지 않습니다"를 덧붙임
+> - 챗봇 날짜: "다음주 월요일" · "이번 주 금요일" · "지난주 토요일" · "수요일"을 읽음. 주는 월요일부터, 주를 말하지 않으면 오늘 또는 다가오는 그 요일
 
-- 관련 문서: [CONTRIBUTING.md](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/CONTRIBUTING.md)
-- 관련 문서: [docs/contracts.md](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/docs/contracts.md)
-- 관련 문서: [AGENTS.md](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/AGENTS.md)
-- 관련 문서: [docs/guides/common-rules.md](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/docs/guides/common-rules.md)
+- 관련 문서: [CONTRIBUTING.md](https://github.com/hyeonmi999/dispatch-ai/blob/dev/CONTRIBUTING.md)
+- 관련 문서: [docs/contracts.md](https://github.com/hyeonmi999/dispatch-ai/blob/dev/docs/contracts.md)
+- 관련 문서: [AGENTS.md](https://github.com/hyeonmi999/dispatch-ai/blob/dev/AGENTS.md)
+- 관련 문서: [docs/guides/common-rules.md](https://github.com/hyeonmi999/dispatch-ai/blob/dev/docs/guides/common-rules.md)

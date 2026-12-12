@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[도메인 계층]]: 도메인별 계산. bus만 구현되어 있고 logistics·field_service는 501
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/domains/bus/calibration.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/calibration.py) (131줄)
+- 원문: [app/domains/bus/calibration.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py) (183줄)
 - 계층: [[도메인 계층]]
 - 기능: [[F-11 승객 수 상한 예측]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -41,7 +41,9 @@ flowchart LR
     n_scripts_2ebacktest["backtest"]:::code --> n_app_2edomains_2ebus_2ecalibration
     n_scripts_2ecalibrate_5fp90["calibrate_p90"]:::code --> n_app_2edomains_2ebus_2ecalibration
     n_scripts_2echeck_5fdrift["check_drift"]:::code --> n_app_2edomains_2ebus_2ecalibration
+    n_scripts_2ecompare_5fruntime["compare_runtime"]:::code --> n_app_2edomains_2ebus_2ecalibration
     n_scripts_2eexplain_5fprediction_5ferror["explain_prediction_error"]:::code --> n_app_2edomains_2ebus_2ecalibration
+    n_scripts_2efleet_5fmargin["fleet_margin"]:::code --> n_app_2edomains_2ebus_2ecalibration
     tests_n["테스트 2개가 import"]:::more -.-> n_app_2edomains_2ebus_2ecalibration
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
@@ -57,7 +59,7 @@ flowchart LR
 ## 의존
 
 - 이 파일이 쓰는 것: [[app.config]]
-- 이 파일을 쓰는 것: [[app.domains.bus.adapter]] · [[app.domains.bus.drift]] · [[app.domains.bus.forecaster]] · [[app.domains.bus.optimizer]] · [[scripts.backtest]] · [[scripts.calibrate_p90]] · [[scripts.check_drift]] · [[scripts.explain_prediction_error]]
+- 이 파일을 쓰는 것: [[app.domains.bus.adapter]] · [[app.domains.bus.drift]] · [[app.domains.bus.forecaster]] · [[app.domains.bus.optimizer]] · [[scripts.backtest]] · [[scripts.calibrate_p90]] · [[scripts.check_drift]] · [[scripts.compare_runtime]] · [[scripts.explain_prediction_error]] · [[scripts.fleet_margin]]
 
 ## 이 파일을 import하는 테스트
 
@@ -69,14 +71,16 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`route_hour_totals`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/calibration.py#L33)
-- def [`default_tune_end`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/calibration.py#L42)
-- def [`split_by_date`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/calibration.py#L50)
-- def [`fit_ratios`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/calibration.py#L63)
-- def [`ratio_for`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/calibration.py#L86)
-- def [`load_ratios`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/calibration.py#L93)
-- def [`upper_bound`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/calibration.py#L108)
-- def [`coverage`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/calibration.py#L118)
+- def [`route_hour_totals`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py#L42)
+- def [`default_tune_end`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py#L51)
+- def [`split_by_date`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py#L59)
+- def [`fit_ratios`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py#L72)
+- def [`ratio_for`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py#L95)
+- def [`load_ratios`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py#L102)
+- def [`optimizer_table`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py#L117)
+- def [`upper_bound`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py#L130)
+- def [`coverage`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py#L140)
+- def [`peak_samples`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/calibration.py#L159)
 
 ## 이 파일이 나오는 곳
 

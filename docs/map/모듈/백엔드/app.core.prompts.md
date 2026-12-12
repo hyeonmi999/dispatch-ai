@@ -28,7 +28,7 @@ tags:
 > **어디에 있나** — [[공통 계층]]: 도메인과 무관한 처리: 어댑터 인터페이스·레지스트리, RAG, LLM, 권고 공통, 챗봇
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [app/core/prompts.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/prompts.py) (63줄)
+- 원문: [app/core/prompts.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/prompts.py) (63줄)
 - 계층: [[공통 계층]]
 - 기능: [[F-05 법규 질의응답 (RAG)]] · [[F-25 배차 상담 챗봇]] · [[F-26 법규 답변 정확도 개선]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]

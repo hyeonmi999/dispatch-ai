@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[도메인 계층]]: 도메인별 계산. bus만 구현되어 있고 logistics·field_service는 501
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/domains/bus/features.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/features.py) (117줄)
+- 원문: [app/domains/bus/features.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/features.py) (117줄)
 - 계층: [[도메인 계층]]
 - 기능: [[F-02 승객 수 예측]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -34,11 +34,15 @@ tags:
 ```mermaid
 flowchart LR
     n_app_2edomains_2ebus_2efeatures["bus.features"]:::me
+    n_app_2edomains_2ebus_2eadapter["bus.adapter"]:::code --> n_app_2edomains_2ebus_2efeatures
     n_app_2edomains_2ebus_2eforecaster["bus.forecaster"]:::code --> n_app_2edomains_2ebus_2efeatures
+    n_app_2edomains_2ebus_2eruntime["bus.runtime"]:::code --> n_app_2edomains_2ebus_2efeatures
+    n_app_2edomains_2ebus_2etraffic["bus.traffic"]:::code --> n_app_2edomains_2ebus_2efeatures
+    n_scripts_2ebuild_5ftopis_5fspeed["build_topis_speed"]:::code --> n_app_2edomains_2ebus_2efeatures
     n_scripts_2eexperiment_5flags["experiment_lags"]:::code --> n_app_2edomains_2ebus_2efeatures
     n_scripts_2eexperiment_5fshort_5flag["experiment_short_lag"]:::code --> n_app_2edomains_2ebus_2efeatures
     n_scripts_2emake_5fsample_5fdata["make_sample_data"]:::code --> n_app_2edomains_2ebus_2efeatures
-    tests_n["테스트 1개가 import"]:::more -.-> n_app_2edomains_2ebus_2efeatures
+    tests_n["테스트 3개가 import"]:::more -.-> n_app_2edomains_2ebus_2efeatures
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -53,11 +57,11 @@ flowchart LR
 ## 의존
 
 - 이 파일이 쓰는 것: [[app.config]]
-- 이 파일을 쓰는 것: [[app.domains.bus.forecaster]] · [[scripts.experiment_lags]] · [[scripts.experiment_short_lag]] · [[scripts.make_sample_data]]
+- 이 파일을 쓰는 것: [[app.domains.bus.adapter]] · [[app.domains.bus.forecaster]] · [[app.domains.bus.runtime]] · [[app.domains.bus.traffic]] · [[scripts.build_topis_speed]] · [[scripts.experiment_lags]] · [[scripts.experiment_short_lag]] · [[scripts.make_sample_data]]
 
 ## 이 파일을 import하는 테스트
 
-[[tests.test_forecast]]
+[[tests.test_forecast]] · [[tests.test_review_history]] · [[tests.test_route_info_runtime]]
 
 ## 쓰는 설정값
 
@@ -65,13 +69,13 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`kr_holidays`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/features.py#L38)
-- def [`daytype_of`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/features.py#L42)
-- def [`add_calendar`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/features.py#L50)
-- def [`add_weather`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/features.py#L67)
-- def [`add_lags`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/features.py#L89)
-- def [`encode_categories`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/features.py#L100)
-- def [`build_features`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/features.py#L106)
+- def [`kr_holidays`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/features.py#L38)
+- def [`daytype_of`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/features.py#L42)
+- def [`add_calendar`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/features.py#L50)
+- def [`add_weather`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/features.py#L67)
+- def [`add_lags`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/features.py#L89)
+- def [`encode_categories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/features.py#L100)
+- def [`build_features`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/features.py#L106)
 
 ## 이 파일이 나오는 곳
 

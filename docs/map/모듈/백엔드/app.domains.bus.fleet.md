@@ -28,7 +28,7 @@ tags:
 > **어디에 있나** — [[도메인 계층]]: 도메인별 계산. bus만 구현되어 있고 logistics·field_service는 501
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/domains/bus/fleet.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/fleet.py) (37줄)
+- 원문: [app/domains/bus/fleet.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/fleet.py) (58줄)
 - 계층: [[도메인 계층]]
 - 기능: [[F-04 규칙 기반 배차 권고]] · [[F-12 배차간격 변경 시뮬레이션]] · [[F-13 전 노선 배차 최적화 알고리즘]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -41,7 +41,10 @@ flowchart LR
     n_app_2edomains_2ebus_2eadvisor["bus.advisor"]:::code --> n_app_2edomains_2ebus_2efleet
     n_app_2edomains_2ebus_2eoptimizer["bus.optimizer"]:::code --> n_app_2edomains_2ebus_2efleet
     n_app_2edomains_2ebus_2esimulator["bus.simulator"]:::code --> n_app_2edomains_2ebus_2efleet
-    tests_n["테스트 1개가 import"]:::more -.-> n_app_2edomains_2ebus_2efleet
+    n_app_2edomains_2ebus_2etraffic["bus.traffic"]:::code --> n_app_2edomains_2ebus_2efleet
+    n_scripts_2ecompare_5fruntime["compare_runtime"]:::code --> n_app_2edomains_2ebus_2efleet
+    n_scripts_2efleet_5fmargin["fleet_margin"]:::code --> n_app_2edomains_2ebus_2efleet
+    tests_n["테스트 2개가 import"]:::more -.-> n_app_2edomains_2ebus_2efleet
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -55,15 +58,16 @@ flowchart LR
 
 ## 의존
 
-- 이 파일을 쓰는 것: [[app.domains.bus.advisor]] · [[app.domains.bus.optimizer]] · [[app.domains.bus.simulator]]
+- 이 파일을 쓰는 것: [[app.domains.bus.advisor]] · [[app.domains.bus.optimizer]] · [[app.domains.bus.simulator]] · [[app.domains.bus.traffic]] · [[scripts.compare_runtime]] · [[scripts.fleet_margin]]
 
 ## 이 파일을 import하는 테스트
 
-[[tests.test_forecast]]
+[[tests.test_forecast]] · [[tests.test_runtime]]
 
 ## 주요 정의
 
-- def [`minutes_on_road`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/fleet.py#L12)
-- def [`checkpoints`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/fleet.py#L20)
-- def [`on_road`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/fleet.py#L27)
-- def [`peak_on_road`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/fleet.py#L32)
+- def [`run_at`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/fleet.py#L21)
+- def [`minutes_on_road`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/fleet.py#L26)
+- def [`checkpoints`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/fleet.py#L35)
+- def [`on_road`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/fleet.py#L48)
+- def [`peak_on_road`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/fleet.py#L53)

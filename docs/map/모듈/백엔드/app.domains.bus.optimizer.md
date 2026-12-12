@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[도메인 계층]]: 도메인별 계산. bus만 구현되어 있고 logistics·field_service는 501
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/domains/bus/optimizer.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/optimizer.py) (326줄)
+- 원문: [app/domains/bus/optimizer.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/optimizer.py) (358줄)
 - 계층: [[도메인 계층]]
 - 기능: [[F-13 전 노선 배차 최적화 알고리즘]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -37,11 +37,13 @@ flowchart LR
     n_app_2edomains_2ebus_2eadapter["bus.adapter"]:::code --> n_app_2edomains_2ebus_2eoptimizer
     n_app_2edomains_2ebus_2ebacktest["bus.backtest"]:::code --> n_app_2edomains_2ebus_2eoptimizer
     n_scripts_2ebacktest["backtest"]:::code --> n_app_2edomains_2ebus_2eoptimizer
+    n_scripts_2ecompare_5fruntime["compare_runtime"]:::code --> n_app_2edomains_2ebus_2eoptimizer
+    n_scripts_2efleet_5fmargin["fleet_margin"]:::code --> n_app_2edomains_2ebus_2eoptimizer
     n_app_2edomains_2ebus_2eoptimizer --> n_app_2ecore_2edomain["core.domain"]:::code
     n_app_2edomains_2ebus_2eoptimizer --> n_app_2edomains_2ebus_2eadvisor["bus.advisor"]:::code
     n_app_2edomains_2ebus_2eoptimizer --> n_app_2edomains_2ebus_2ecalibration["bus.calibration"]:::code
     n_app_2edomains_2ebus_2eoptimizer --> n_app_2edomains_2ebus_2efleet["bus.fleet"]:::code
-    tests_n["테스트 2개가 import"]:::more -.-> n_app_2edomains_2ebus_2eoptimizer
+    tests_n["테스트 4개가 import"]:::more -.-> n_app_2edomains_2ebus_2eoptimizer
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -56,25 +58,26 @@ flowchart LR
 ## 의존
 
 - 이 파일이 쓰는 것: [[app.config]] · [[app.core.domain]] · [[app.domains.bus.advisor]] · [[app.domains.bus.calibration]] · [[app.domains.bus.fleet]]
-- 이 파일을 쓰는 것: [[app.domains.bus.adapter]] · [[app.domains.bus.backtest]] · [[scripts.backtest]]
+- 이 파일을 쓰는 것: [[app.domains.bus.adapter]] · [[app.domains.bus.backtest]] · [[scripts.backtest]] · [[scripts.compare_runtime]] · [[scripts.fleet_margin]]
 
 ## 이 파일을 import하는 테스트
 
-[[tests.test_backtest]] · [[tests.test_optimize]]
+[[tests.test_audit_fixes]] · [[tests.test_backtest]] · [[tests.test_optimize]] · [[tests.test_runtime]]
 
 ## 쓰는 설정값
 
-`BUS_CAPACITY` · `BUS_OPT_SEED` · `BUS_OPT_TIME_LIMIT_SEC` · `BUS_OPT_WEIGHTS` · `CONGESTION_CUT_MAX` · `CONGESTION_HIGH` · `CONGESTION_TARGET` — [[설정값 보기]]
+`BUS_CAPACITY` · `BUS_OPT_FLEET_MARGIN` · `BUS_OPT_SEED` · `BUS_OPT_TIME_LIMIT_SEC` · `BUS_OPT_WEIGHTS` · `BUS_RUNTIME_WEEKS` · `CONGESTION_CUT_MAX` · `CONGESTION_HIGH` · `CONGESTION_TARGET` — [[설정값 보기]]
 
 ## 주요 정의
 
-- def [`service_minutes`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/optimizer.py#L73)
-- def [`trip_bounds`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/optimizer.py#L84)
-- def [`collect_inputs`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/optimizer.py#L95)
-- def [`solve_cpsat`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/optimizer.py#L155)
-- def [`solve_greedy`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/optimizer.py#L218)
-- def [`build_result`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/optimizer.py#L249)
-- def [`optimize`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/optimizer.py#L313)
+- def [`runtime_used`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/optimizer.py#L71)
+- def [`service_minutes`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/optimizer.py#L87)
+- def [`trip_bounds`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/optimizer.py#L98)
+- def [`collect_inputs`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/optimizer.py#L109)
+- def [`solve_cpsat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/optimizer.py#L182)
+- def [`solve_greedy`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/optimizer.py#L245)
+- def [`build_result`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/optimizer.py#L276)
+- def [`optimize`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/optimizer.py#L345)
 - 그 밖에 내부 함수(`_`로 시작) 5개
 
 ## 이 파일이 나오는 곳
