@@ -176,3 +176,23 @@ def test_chat_api_reads_decision_from_db(client, tmp_path, monkeypatch):
 
 async def _none():
     return None
+
+
+def test_missing_reference_mae_skips_ratio_line(client, bus, tmp_path, monkeypatch):
+    # 재현 (이슈 #75-4): 평가 기준 오차가 비면(None) `:.2f`에서 죽었음. 비율 문장만 빼고 나머지는 답함
+    monkeypatch.setattr(drift, "RESULTS_DIR", tmp_path)
+    _save(tmp_path, {**_check("2026-10-26", "2026-11-01"), "reference_mae": None})
+    out = agent.run(bus, "모델 점검 결과 알려줘", now=NOW)
+    assert out["intent"] == "drift" and out["tools"][0]["ok"] is True
+    assert "결과는 '정상'입니다" in out["answer"] and "평가 때(" not in out["answer"]
+
+
+@pytest.mark.parametrize("message, has_route, expected", [
+    # 이슈 #75-5: "예측이 맞"은 노선이 있으면 그 노선의 승객 예측을 묻는 말
+    ("143번 내일 예측이 맞을까?", True, "predict"),
+    ("예측이 잘 맞아?", False, "drift"),
+    ("모델이 잘 맞고 있어?", False, "drift"),
+    ("143번 재학습해야 해?", True, "drift"),          # 뚜렷한 말은 노선이 있어도 오차 점검
+])
+def test_soft_drift_words_need_no_route(message, has_route, expected):
+    assert agent.classify(message, has_route) == expected
