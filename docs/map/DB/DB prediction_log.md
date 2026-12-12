@@ -13,7 +13,7 @@ tags:
 
 # DB prediction_log
 
-- 모델: [`PredictionLog`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L22) in [[app.db.database]]
+- 모델: [`PredictionLog`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L22) in [[app.db.database]]
 - 기능: [[F-02 승객 수 예측]] · [[F-07 권고 검토·이력]]
 
 ## 컬럼
@@ -35,8 +35,8 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`save_prediction`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L28)
+- [`save_prediction`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L32)
 
 ## 이 테이블에 닿는 API
 
-- `POST /api/{domain}/predict` → [[app.api.routes]] [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L77)
+- `POST /api/{domain}/predict` → [[app.api.routes]] [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L88)

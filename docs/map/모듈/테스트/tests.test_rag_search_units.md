@@ -26,7 +26,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [tests/test_rag_search_units.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py) (128줄)
+- 원문: [tests/test_rag_search_units.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py) (128줄)
 - 계층: [[테스트]]
 - 기능: [[F-05 법규 질의응답 (RAG)]] · [[F-26 법규 답변 정확도 개선]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -63,13 +63,13 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`sample_model`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L17)
-- class [`DensityEmbeddings`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L22)
-    - [embed_documents](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L26) · [embed_query](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L29) · [_vector](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L33)
-- def [`test_search_units_keep_whole_chunk_first_and_add_focused_pieces`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L52)
-- def [`test_split_hierarchy_default_limit_is_unchanged`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L67)
-- def [`test_buried_sentence_is_found_through_focused_unit`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L74)
-- def [`test_one_chunk_appears_once_and_k_counts_chunks`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L90)
-- def [`test_focused_units_follow_document_grade`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L106)
-- def [`test_index_without_unit_setting_is_kept_when_setting_is_off`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_rag_search_units.py#L116)
+- def [`sample_model`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L17)
+- class [`DensityEmbeddings`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L22)
+    - [embed_documents](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L26) · [embed_query](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L29) · [_vector](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L33)
+- def [`test_search_units_keep_whole_chunk_first_and_add_focused_pieces`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L52)
+- def [`test_split_hierarchy_default_limit_is_unchanged`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L67)
+- def [`test_buried_sentence_is_found_through_focused_unit`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L74)
+- def [`test_one_chunk_appears_once_and_k_counts_chunks`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L90)
+- def [`test_focused_units_follow_document_grade`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L106)
+- def [`test_index_without_unit_setting_is_kept_when_setting_is_off`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_rag_search_units.py#L116)
 - 그 밖에 내부 함수(`_`로 시작) 1개

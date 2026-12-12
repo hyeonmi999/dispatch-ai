@@ -22,7 +22,7 @@ tags:
 > **어디에 있나** — [[화면 계층]]: Vue 3 + Vite 패널 대시보드. API 호출은 api.js 한 곳에서만 함
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [frontend/src/components/DriftPanel.vue](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/frontend/src/components/DriftPanel.vue) (176줄)
+- 원문: [frontend/src/components/DriftPanel.vue](https://github.com/hyeonmi999/dispatch-ai/blob/dev/frontend/src/components/DriftPanel.vue) (178줄)
 - 계층: [[화면 계층]]
 - 기능: [[R-3 모델 점검·재학습 권고]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -46,8 +46,8 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/bus/drift` → [[app.domains.bus.adapter]] [`drift_checks`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L450)
-- `POST /api/bus/drift/{check_id}/review` → [[app.domains.bus.adapter]] [`review_drift`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L462)
+- `GET /api/bus/drift` → [[app.domains.bus.adapter]] [`drift_checks`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L595)
+- `POST /api/bus/drift/{check_id}/review` → [[app.domains.bus.adapter]] [`review_drift`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L607)
 
 ## 의존
 

@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[도메인 계층]]: 도메인별 계산. bus만 구현되어 있고 logistics·field_service는 501
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/domains/bus/backtest.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/backtest.py) (165줄)
+- 원문: [app/domains/bus/backtest.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/backtest.py) (185줄)
 - 계층: [[도메인 계층]]
 - 기능: [[F-14 배차 방식 성능 비교]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -36,9 +36,11 @@ flowchart LR
     n_app_2edomains_2ebus_2ebacktest["bus.backtest"]:::me
     n_app_2edomains_2ebus_2eadapter["bus.adapter"]:::code --> n_app_2edomains_2ebus_2ebacktest
     n_scripts_2ebacktest["backtest"]:::code --> n_app_2edomains_2ebus_2ebacktest
+    n_scripts_2ecompare_5fruntime["compare_runtime"]:::code --> n_app_2edomains_2ebus_2ebacktest
+    n_scripts_2efleet_5fmargin["fleet_margin"]:::code --> n_app_2edomains_2ebus_2ebacktest
     n_app_2edomains_2ebus_2ebacktest --> n_app_2edomains_2ebus_2eadvisor["bus.advisor"]:::code
     n_app_2edomains_2ebus_2ebacktest --> n_app_2edomains_2ebus_2eoptimizer["bus.optimizer"]:::code
-    tests_n["테스트 2개가 import"]:::more -.-> n_app_2edomains_2ebus_2ebacktest
+    tests_n["테스트 3개가 import"]:::more -.-> n_app_2edomains_2ebus_2ebacktest
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -53,23 +55,24 @@ flowchart LR
 ## 의존
 
 - 이 파일이 쓰는 것: [[app.config]] · [[app.domains.bus.advisor]] · [[app.domains.bus.optimizer]]
-- 이 파일을 쓰는 것: [[app.domains.bus.adapter]] · [[scripts.backtest]]
+- 이 파일을 쓰는 것: [[app.domains.bus.adapter]] · [[scripts.backtest]] · [[scripts.compare_runtime]] · [[scripts.fleet_margin]]
 
 ## 이 파일을 import하는 테스트
 
-[[tests.test_backtest]] · [[tests.test_backtest_api]]
+[[tests.test_backtest]] · [[tests.test_backtest_api]] · [[tests.test_runtime]]
 
 ## 쓰는 설정값
 
-`BACKTEST_RESULT_PATH` · `CONGESTION_HIGH` — [[설정값 보기]]
+`BACKTEST_RESULT_PATH` · `CONGESTION_HIGH` · `EVAL_RESULTS_DIR` — [[설정값 보기]]
 
 ## 주요 정의
 
-- def [`current_plan`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/backtest.py#L39)
-- def [`rule_plan`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/backtest.py#L43)
-- def [`decide`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/backtest.py#L53)
-- def [`actual_peaks`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/backtest.py#L67)
-- def [`score_cells`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/backtest.py#L78)
-- def [`fleet_check`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/backtest.py#L92)
-- def [`summarize`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/backtest.py#L113)
-- def [`backtest_summary`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/backtest.py#L144)
+- def [`result_path`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/backtest.py#L38)
+- def [`current_plan`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/backtest.py#L58)
+- def [`rule_plan`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/backtest.py#L62)
+- def [`decide`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/backtest.py#L72)
+- def [`actual_peaks`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/backtest.py#L86)
+- def [`score_cells`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/backtest.py#L97)
+- def [`fleet_check`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/backtest.py#L111)
+- def [`summarize`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/backtest.py#L133)
+- def [`backtest_summary`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/backtest.py#L164)

@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [tests/test_chat_note.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_note.py) (105줄)
+- 원문: [tests/test_chat_note.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_note.py) (121줄)
 - 계층: [[테스트]]
 - 기능: [[F-25 배차 상담 챗봇]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -51,8 +51,9 @@ flowchart LR
 
 - 이 파일이 쓰는 것: [[app.core.agent]] · [[tests.test_guide]]
 
-## 테스트 함수 (5개)
+## 테스트 함수 (6개)
 
+- `test_note_is_off_by_default_even_with_use_llm`
 - `test_plain_check_note_is_accepted`
 - `test_note_with_numbers_or_judgement_is_rejected`
 - `test_answer_keeps_template_and_appends_note`
@@ -61,10 +62,12 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`sample_model`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_note.py#L21)
-- def [`test_plain_check_note_is_accepted`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_note.py#L31)
-- def [`test_note_with_numbers_or_judgement_is_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_note.py#L65)
-- def [`test_answer_keeps_template_and_appends_note`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_note.py#L73)
-- def [`test_rejected_note_leaves_template_only`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_note.py#L88)
-- def [`test_prompt_does_not_ask_for_a_rewrite`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_note.py#L95)
+- def [`sample_model`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_note.py#L21)
+- def [`note_on`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_note.py#L27)
+- def [`test_note_is_off_by_default_even_with_use_llm`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_note.py#L32)
+- def [`test_plain_check_note_is_accepted`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_note.py#L47)
+- def [`test_note_with_numbers_or_judgement_is_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_note.py#L81)
+- def [`test_answer_keeps_template_and_appends_note`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_note.py#L89)
+- def [`test_rejected_note_leaves_template_only`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_note.py#L104)
+- def [`test_prompt_does_not_ask_for_a_rewrite`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_note.py#L111)
 - 그 밖에 내부 함수(`_`로 시작) 1개

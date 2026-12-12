@@ -26,7 +26,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]], [[오정훈]]
 
-- 원문: [tests/test_forecast.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py) (225줄)
+- 원문: [tests/test_forecast.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py) (265줄)
 - 계층: [[테스트]]
 - 기능: [[F-02 승객 수 예측]]
 - 고친 사람 (커밋 많은 순): [[박성훈]], [[오정훈]]
@@ -36,6 +36,7 @@ tags:
 ```mermaid
 flowchart LR
     n_tests_2etest_5fforecast["tests.test_forecast"]:::me
+    n_tests_2etest_5fforecast --> n_app_2ecore_2eforecaster["core.forecaster"]:::code
     n_tests_2etest_5fforecast --> n_app_2edomains_2ebus_2eadvisor["bus.advisor"]:::code
     n_tests_2etest_5fforecast --> n_app_2edomains_2ebus_2edata["bus.data"]:::code
     n_tests_2etest_5fforecast --> n_app_2edomains_2ebus_2efeatures["bus.features"]:::code
@@ -54,13 +55,14 @@ flowchart LR
 
 ## 의존
 
-- 이 파일이 쓰는 것: [[app.config]] · [[app.domains.bus.advisor]] · [[app.domains.bus.data]] · [[app.domains.bus.features]] · [[app.domains.bus.fleet]] · [[app.domains.bus.forecaster]]
+- 이 파일이 쓰는 것: [[app.config]] · [[app.core.forecaster]] · [[app.domains.bus.advisor]] · [[app.domains.bus.data]] · [[app.domains.bus.features]] · [[app.domains.bus.fleet]] · [[app.domains.bus.forecaster]]
 
-## 테스트 함수 (15개)
+## 테스트 함수 (17개)
 
 - `test_time_ordered_split_no_leakage`
 - `test_lags_only_use_values_at_least_21_days_old`
 - `test_metrics_saved_with_baseline_and_improvement`
+- `test_evaluate_mae_reports_wape_on_same_rows`
 - `test_blank_source_day_is_missing_not_zero`
 - `test_trips_source_skips_holiday_for_regular_day`
 - `test_trips_source_for_holiday_uses_latest_sunday_or_holiday`
@@ -73,26 +75,29 @@ flowchart LR
 - `test_departures_use_first_stops_only`
 - `test_actual_congestion_is_observed_onboard_per_departure`
 - `test_rule_advice_never_exceeds_authorized_buses`
+- `test_advisor_decrease_keeps_congestion_under_cut_max`
 
 ## 쓰는 설정값
 
-`BUS_CAPACITY` · `MODELS_DIR` · `PROCESSED_DIR` — [[설정값 보기]]
+`BUS_CAPACITY` · `BUS_OPT_FLEET_MARGIN` · `CONGESTION_CUT_MAX` · `MODELS_DIR` · `PROCESSED_DIR` — [[설정값 보기]]
 
 ## 주요 정의
 
-- def [`test_time_ordered_split_no_leakage`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L10)
-- def [`test_lags_only_use_values_at_least_21_days_old`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L19)
-- def [`test_metrics_saved_with_baseline_and_improvement`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L35)
-- def [`test_blank_source_day_is_missing_not_zero`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L42)
-- def [`test_trips_source_skips_holiday_for_regular_day`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L63)
-- def [`test_trips_source_for_holiday_uses_latest_sunday_or_holiday`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L71)
-- def [`test_trips_source_keeps_latest_same_weekday_on_regular_weeks`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L79)
-- def [`test_trips_source_falls_back_to_same_weekday_when_no_daytype_match`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L86)
-- def [`test_load_profile_ignores_section_data_after_cutoff`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L102)
-- def [`test_load_profile_fails_clearly_without_data_before_cutoff`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L123)
-- def [`test_training_stopped_before_tree_cap`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L131)
-- def [`test_forward_window_sums_following_hours_within_the_day`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L140)
-- def [`test_departures_use_first_stops_only`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L153)
-- def [`test_actual_congestion_is_observed_onboard_per_departure`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L165)
-- def [`test_rule_advice_never_exceeds_authorized_buses`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_forecast.py#L190)
+- def [`test_time_ordered_split_no_leakage`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L10)
+- def [`test_lags_only_use_values_at_least_21_days_old`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L19)
+- def [`test_metrics_saved_with_baseline_and_improvement`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L35)
+- def [`test_evaluate_mae_reports_wape_on_same_rows`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L42)
+- def [`test_blank_source_day_is_missing_not_zero`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L50)
+- def [`test_trips_source_skips_holiday_for_regular_day`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L71)
+- def [`test_trips_source_for_holiday_uses_latest_sunday_or_holiday`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L79)
+- def [`test_trips_source_keeps_latest_same_weekday_on_regular_weeks`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L87)
+- def [`test_trips_source_falls_back_to_same_weekday_when_no_daytype_match`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L94)
+- def [`test_load_profile_ignores_section_data_after_cutoff`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L110)
+- def [`test_load_profile_fails_clearly_without_data_before_cutoff`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L131)
+- def [`test_training_stopped_before_tree_cap`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L139)
+- def [`test_forward_window_sums_following_hours_within_the_day`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L148)
+- def [`test_departures_use_first_stops_only`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L161)
+- def [`test_actual_congestion_is_observed_onboard_per_departure`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L173)
+- def [`test_rule_advice_never_exceeds_authorized_buses`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L198)
+- def [`test_advisor_decrease_keeps_congestion_under_cut_max`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_forecast.py#L238)
 - 그 밖에 내부 함수(`_`로 시작) 2개

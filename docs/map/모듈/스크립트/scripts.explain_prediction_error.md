@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [scripts/explain_prediction_error.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/explain_prediction_error.py) (119줄)
+- 원문: [scripts/explain_prediction_error.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/explain_prediction_error.py) (119줄)
 - 계층: [[배치·도구]]
 - 기능: [[R-2 예측 오차 설명]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -59,6 +59,6 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`cells`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/explain_prediction_error.py#L37)
-- def [`summarize`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/explain_prediction_error.py#L56)
-- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/explain_prediction_error.py#L78)
+- def [`cells`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/explain_prediction_error.py#L37)
+- def [`summarize`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/explain_prediction_error.py#L56)
+- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/explain_prediction_error.py#L78)

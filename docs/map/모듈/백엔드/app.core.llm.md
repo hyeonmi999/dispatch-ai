@@ -26,7 +26,7 @@ tags:
 > **어디에 있나** — [[공통 계층]]: 도메인과 무관한 처리: 어댑터 인터페이스·레지스트리, RAG, LLM, 권고 공통, 챗봇
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[오정훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/core/llm.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/llm.py) (185줄)
+- 원문: [app/core/llm.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/llm.py) (185줄)
 - 계층: [[공통 계층]]
 - 기능: [[F-05 법규 질의응답 (RAG)]] · [[F-25 배차 상담 챗봇]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -73,15 +73,15 @@ flowchart LR
 
 ## 주요 정의
 
-- class [`LLMConfigError`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/llm.py#L28)
-- def [`get_device`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/llm.py#L42)
-- def [`set_local_model`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/llm.py#L62)
-- def [`load_local_llm`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/llm.py#L70)
-- def [`is_local_loaded`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/llm.py#L111)
-- def [`generate_local`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/llm.py#L115)
-- def [`generate_openai`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/llm.py#L150)
-- def [`generate`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/llm.py#L170)
-- def [`llm_status`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/llm.py#L178)
+- class [`LLMConfigError`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/llm.py#L28)
+- def [`get_device`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/llm.py#L42)
+- def [`set_local_model`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/llm.py#L62)
+- def [`load_local_llm`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/llm.py#L70)
+- def [`is_local_loaded`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/llm.py#L111)
+- def [`generate_local`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/llm.py#L115)
+- def [`generate_openai`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/llm.py#L150)
+- def [`generate`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/llm.py#L170)
+- def [`llm_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/llm.py#L178)
 
 ## 이 파일이 나오는 곳
 

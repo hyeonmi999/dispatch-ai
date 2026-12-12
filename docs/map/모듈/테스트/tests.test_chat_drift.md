@@ -26,7 +26,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[오정훈]], [[박성훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [tests/test_chat_drift.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_drift.py) (98줄)
+- 원문: [tests/test_chat_drift.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py) (179줄)
 - 계층: [[테스트]]
 - 기능: [[F-25 배차 상담 챗봇]] · [[R-3 모델 점검·재학습 권고]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -36,8 +36,10 @@ tags:
 ```mermaid
 flowchart LR
     n_tests_2etest_5fchat_5fdrift["tests.test_chat_drift"]:::me
+    n_tests_2etest_5fchat_5fdrift --> n_app_2eapi_2eroutes["api.routes"]:::api
     n_tests_2etest_5fchat_5fdrift --> n_app_2ecore_2eagent["core.agent"]:::code
     n_tests_2etest_5fchat_5fdrift --> n_app_2ecore_2eregistry["core.registry"]:::code
+    n_tests_2etest_5fchat_5fdrift --> n_app_2edb_2edatabase["db.database"]:::db
     n_tests_2etest_5fchat_5fdrift --> n_app_2edomains_2ebus_2edrift["bus.drift"]:::code
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
@@ -52,19 +54,25 @@ flowchart LR
 
 ## 부르는 API
 
-- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L131)
+- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
 
 ## 의존
 
-- 이 파일이 쓰는 것: [[app.config]] · [[app.core.agent]] · [[app.core.registry]] · [[app.domains.bus.drift]]
+- 이 파일이 쓰는 것: [[app.api.routes]] · [[app.config]] · [[app.core.agent]] · [[app.core.registry]] · [[app.db.database]] · [[app.domains.bus.drift]]
 
-## 테스트 함수 (5개)
+## 테스트 함수 (11개)
 
 - `test_drift_questions_are_told_apart`
 - `test_no_check_yet_says_so`
 - `test_ok_week_reads_the_latest_check_and_does_not_decide`
 - `test_retrain_week_gives_reasons_and_steps`
 - `test_chat_api_returns_drift_tool`
+- `test_staff_decision_is_read_and_shown`
+- `test_multiline_note_stays_on_one_line`
+- `test_retrain_without_decision_says_not_decided_yet`
+- `test_ok_week_without_decision_adds_nothing`
+- `test_unknown_decision_keeps_old_answer`
+- `test_chat_api_reads_decision_from_db`
 
 ## 쓰는 설정값
 
@@ -72,10 +80,16 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`bus`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_drift.py#L19)
-- def [`test_drift_questions_are_told_apart`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_drift.py#L57)
-- def [`test_no_check_yet_says_so`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_drift.py#L61)
-- def [`test_ok_week_reads_the_latest_check_and_does_not_decide`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_drift.py#L68)
-- def [`test_retrain_week_gives_reasons_and_steps`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_drift.py#L80)
-- def [`test_chat_api_returns_drift_tool`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_drift.py#L93)
-- 그 밖에 내부 함수(`_`로 시작) 2개
+- def [`bus`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L19)
+- def [`test_drift_questions_are_told_apart`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L57)
+- def [`test_no_check_yet_says_so`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L61)
+- def [`test_ok_week_reads_the_latest_check_and_does_not_decide`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L68)
+- def [`test_retrain_week_gives_reasons_and_steps`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L80)
+- def [`test_chat_api_returns_drift_tool`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L93)
+- def [`test_staff_decision_is_read_and_shown`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L111)
+- def [`test_multiline_note_stays_on_one_line`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L128)
+- def [`test_retrain_without_decision_says_not_decided_yet`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L135)
+- def [`test_ok_week_without_decision_adds_nothing`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L141)
+- def [`test_unknown_decision_keeps_old_answer`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L149)
+- def [`test_chat_api_reads_decision_from_db`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_drift.py#L160)
+- 그 밖에 내부 함수(`_`로 시작) 4개

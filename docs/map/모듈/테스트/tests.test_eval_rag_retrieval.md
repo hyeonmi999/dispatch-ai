@@ -26,7 +26,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[김주혜]], [[오정훈]]
 
-- 원문: [tests/test_eval_rag_retrieval.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py) (98줄)
+- 원문: [tests/test_eval_rag_retrieval.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py) (98줄)
 - 계층: [[테스트]]
 - 기능: [[F-26 법규 답변 정확도 개선]]
 - 고친 사람 (커밋 많은 순): [[김주혜]], [[오정훈]]
@@ -45,16 +45,16 @@ tags:
 
 ## 주요 정의
 
-- def [`hit`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L13)
-- def [`gold`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L17)
-- class [`FakeKB`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L21)
-    - [search](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L25)
-- def [`test_rank_1_3_none`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L30)
-- def [`test_empty_hits`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L37)
-- def [`test_prefix_hang_ho_mok`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L41)
-- def [`test_article_boundaries`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L48)
-- def [`test_whitespace_normalization_and_none`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L54)
-- def [`test_any_gold_element_matches`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L60)
-- def [`test_eval_excludes_refuse_and_computes_mrr`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L65)
-- def [`test_eval_k_below_3_uses_top3_for_hit3_and_slice_for_rank`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L83)
-- def [`test_eval_empty_search_and_no_targets`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_eval_rag_retrieval.py#L92)
+- def [`hit`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L13)
+- def [`gold`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L17)
+- class [`FakeKB`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L21)
+    - [search](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L25)
+- def [`test_rank_1_3_none`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L30)
+- def [`test_empty_hits`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L37)
+- def [`test_prefix_hang_ho_mok`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L41)
+- def [`test_article_boundaries`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L48)
+- def [`test_whitespace_normalization_and_none`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L54)
+- def [`test_any_gold_element_matches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L60)
+- def [`test_eval_excludes_refuse_and_computes_mrr`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L65)
+- def [`test_eval_k_below_3_uses_top3_for_hit3_and_slice_for_rank`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L83)
+- def [`test_eval_empty_search_and_no_targets`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_rag_retrieval.py#L92)

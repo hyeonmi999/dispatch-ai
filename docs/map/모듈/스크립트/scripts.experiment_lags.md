@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [scripts/experiment_lags.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/experiment_lags.py) (96줄)
+- 원문: [scripts/experiment_lags.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/experiment_lags.py) (96줄)
 - 계층: [[배치·도구]]
 - 기능: [[F-02 승객 수 예측]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -53,5 +53,5 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`lag`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/experiment_lags.py#L36)
-- def [`maes`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/experiment_lags.py#L66)
+- def [`lag`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/experiment_lags.py#L36)
+- def [`maes`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/experiment_lags.py#L66)

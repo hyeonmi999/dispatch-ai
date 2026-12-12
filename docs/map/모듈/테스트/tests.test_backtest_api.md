@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [tests/test_backtest_api.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest_api.py) (63줄)
+- 원문: [tests/test_backtest_api.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest_api.py) (63줄)
 - 계층: [[테스트]]
 - 기능: [[F-14 배차 방식 성능 비교]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -48,7 +48,7 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/bus/backtest` → [[app.domains.bus.adapter]] [`backtest`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L432)
+- `GET /api/bus/backtest` → [[app.domains.bus.adapter]] [`backtest`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L577)
 
 ## 의존
 
@@ -63,9 +63,9 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`result_file`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest_api.py#L15)
-- def [`test_backtest_api_returns_methods_in_order`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest_api.py#L21)
-- def [`test_backtest_api_without_result_file_says_how_to_make_it`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest_api.py#L47)
-- def [`test_backtest_api_rejects_broken_file`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest_api.py#L53)
-- def [`test_committed_backtest_result_matches_schema`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_backtest_api.py#L59)
+- def [`result_file`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest_api.py#L15)
+- def [`test_backtest_api_returns_methods_in_order`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest_api.py#L21)
+- def [`test_backtest_api_without_result_file_says_how_to_make_it`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest_api.py#L47)
+- def [`test_backtest_api_rejects_broken_file`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest_api.py#L53)
+- def [`test_committed_backtest_result_matches_schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_backtest_api.py#L59)
 - 그 밖에 내부 함수(`_`로 시작) 1개

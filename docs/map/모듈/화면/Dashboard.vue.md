@@ -27,7 +27,7 @@ tags:
 > **어디에 있나** — [[화면 계층]]: Vue 3 + Vite 패널 대시보드. API 호출은 api.js 한 곳에서만 함
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[박성훈]] · 커밋으로 고친 사람 [[박성훈]], [[오정훈]], [[김주혜]]
 
-- 원문: [frontend/src/components/Dashboard.vue](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/frontend/src/components/Dashboard.vue) (734줄)
+- 원문: [frontend/src/components/Dashboard.vue](https://github.com/hyeonmi999/dispatch-ai/blob/dev/frontend/src/components/Dashboard.vue) (764줄)
 - 계층: [[화면 계층]]
 - 기능: [[F-06 대시보드 화면]] · [[P-6 내 화면 탭·디자인]]
 - 고친 사람 (커밋 많은 순): [[박성훈]], [[오정훈]], [[김주혜]]
@@ -48,7 +48,7 @@ flowchart LR
     n_Dashboard_2evue --> n_DriftPanel_2evue["DriftPanel.vue"]:::fe
     n_Dashboard_2evue --> n_ForecastChart_2evue["ForecastChart.vue"]:::fe
     n_Dashboard_2evue --> n_HistoryPanel_2evue["HistoryPanel.vue"]:::fe
-    n_Dashboard_2evue --> more_d["… 외 8개"]:::more
+    n_Dashboard_2evue --> more_d["… 외 9개"]:::more
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -62,15 +62,15 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L336)
-- `GET /api/bus/overview` → [[app.domains.bus.adapter]] [`overview`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L476)
-- `GET /api/bus/routes/{route}/geometry` → [[app.domains.bus.adapter]] [`geometry`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L348)
-- `GET /api/bus/routes/{route}/stops` → [[app.domains.bus.adapter]] [`stops`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L378)
-- `GET /api/bus/routes/{route}/timeseries` → [[app.domains.bus.adapter]] [`timeseries`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L356)
-- `GET /api/domains` → [[app.api.routes]] [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L62)
-- `GET /api/health` → [[app.api.routes]] [`health`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L52)
+- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L477)
+- `GET /api/bus/overview` → [[app.domains.bus.adapter]] [`overview`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L624)
+- `GET /api/bus/routes/{route}/geometry` → [[app.domains.bus.adapter]] [`geometry`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L489)
+- `GET /api/bus/routes/{route}/stops` → [[app.domains.bus.adapter]] [`stops`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L522)
+- `GET /api/bus/routes/{route}/timeseries` → [[app.domains.bus.adapter]] [`timeseries`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L497)
+- `GET /api/domains` → [[app.api.routes]] [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L73)
+- `GET /api/health` → [[app.api.routes]] [`health`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L63)
 
 ## 의존
 
-- 이 파일이 쓰는 것: [[AdvicePanel.vue]] · [[AppLogo.vue]] · [[AskPanel.vue]] · [[BacktestPanel.vue]] · [[ChatPanel.vue]] · [[ComingSoon.vue]] · [[DocumentAdminPanel.vue]] · [[DriftPanel.vue]] · [[ForecastChart.vue]] · [[HistoryPanel.vue]] · [[MapView.vue]] · [[MetricsCard.vue]] · [[OptimizePanel.vue]] · [[PanelGrid.vue]] · [[StatusPanel.vue]] · [[StopChart.vue]] · [[WhatIfPanel.vue]] · [[api.js]] · [[layout.js]] · [[theme.js]]
+- 이 파일이 쓰는 것: [[AdvicePanel.vue]] · [[AppLogo.vue]] · [[AskPanel.vue]] · [[BacktestPanel.vue]] · [[ChatPanel.vue]] · [[ComingSoon.vue]] · [[DocumentAdminPanel.vue]] · [[DriftPanel.vue]] · [[ForecastChart.vue]] · [[HistoryPanel.vue]] · [[MapView.vue]] · [[MetricsCard.vue]] · [[OptimizePanel.vue]] · [[PanelGrid.vue]] · [[StatusPanel.vue]] · [[StopChart.vue]] · [[TrafficPanel.vue]] · [[WhatIfPanel.vue]] · [[api.js]] · [[layout.js]] · [[theme.js]]
 - 이 파일을 쓰는 것: [[App.vue]]

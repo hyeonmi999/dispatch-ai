@@ -30,7 +30,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]], [[박성훈]]
 
-- 원문: [tests/test_guide.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py) (594줄)
+- 원문: [tests/test_guide.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py) (615줄)
 - 계층: [[테스트]]
 - 기능: [[F-25 배차 상담 챗봇]] · [[F-28 버스 길안내 (챗봇)]] · [[F-29 노선 정보 안내 (챗봇)]]
 - 고친 사람 (커밋 많은 순): [[오정훈]], [[박성훈]]
@@ -57,12 +57,12 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L336)
-- `GET /api/bus/routes/{route}/geometry` → [[app.domains.bus.adapter]] [`geometry`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L348)
-- `GET /api/bus/routes/{route}/info` → [[app.domains.bus.adapter]] [`route_info_api`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L488)
-- `GET /api/bus/stops/search` → [[app.domains.bus.adapter]] [`stop_search`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L484)
-- `POST /api/bus/guide` → [[app.domains.bus.adapter]] [`guide_route`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L492)
-- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L131)
+- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L477)
+- `GET /api/bus/routes/{route}/geometry` → [[app.domains.bus.adapter]] [`geometry`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L489)
+- `GET /api/bus/routes/{route}/info` → [[app.domains.bus.adapter]] [`route_info_api`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L636)
+- `GET /api/bus/stops/search` → [[app.domains.bus.adapter]] [`stop_search`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L632)
+- `POST /api/bus/guide` → [[app.domains.bus.adapter]] [`guide_route`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L640)
+- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
 
 ## 의존
 
@@ -72,7 +72,7 @@ flowchart LR
 
 [[tests.test_chat_note]]
 
-## 테스트 함수 (37개)
+## 테스트 함수 (38개)
 
 - `test_guide_direct_route`
 - `test_guide_from_current_location_picks_near_stop`
@@ -107,6 +107,7 @@ flowchart LR
 - `test_guide_waits_for_first_bus_when_it_comes_soon`
 - `test_first_bus_counted_in_next_hour_is_not_dropped`
 - `test_route_is_dropped_after_last_bus_passed_the_stop`
+- `test_no_route_after_last_bus_says_why`
 - `test_last_bus_still_coming_at_a_far_stop_is_kept`
 - `test_night_bus_runs_across_midnight`
 - `test_night_bus_first_arrival_after_midnight_is_waited_for`
@@ -114,45 +115,46 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L11)
-- def [`stops_of`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L16)
-- def [`test_guide_direct_route`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L24)
-- def [`test_guide_from_current_location_picks_near_stop`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L37)
-- def [`test_guide_far_location_is_flagged_and_walk_not_counted`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L47)
-- def [`test_guide_transfer_between_routes`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L56)
-- def [`test_guide_unknown_stop_and_missing_origin`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L71)
-- def [`test_stop_search_and_limit`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L80)
-- def [`test_chat_guide_with_location`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L93)
-- def [`test_chat_guide_from_here_without_location_flags_it`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L106)
-- def [`test_chat_guide_asks_for_origin_without_location`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L114)
-- def [`test_guide_keywords_and_places`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L121)
-- class [`FakeAdapter`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L135)
-    - [targets](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L137) · [route_names](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L140) · [predict](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L143)
-- def [`test_llm_note_is_appended_under_template`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L153)
-- def [`test_llm_note_with_invented_number_is_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L161)
-- def [`test_llm_failure_falls_back_to_template`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L169)
-- def [`test_guide_date_out_of_range_falls_back_to_same_weekday`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L181)
-- def [`test_route_info_api`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L195)
-- def [`test_chat_route_info`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L203)
-- def [`test_route_info_does_not_steal_other_intents`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L212)
-- def [`test_chat_guide_here_overrides_origin_from_history`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L222)
-- def [`test_guide_uses_routes_without_prediction`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L252)
-- def [`test_stop_name_matching_rules`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L286)
-- def [`test_ride_time_follows_timetable_by_hour`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L317)
-- def [`test_ride_time_ignores_broken_timetable`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L331)
-- def [`test_departure_hour_goes_back_by_time_from_terminal`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L348)
-- def [`test_departure_hour_estimates_from_run_minutes_without_timetable`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L360)
-- def [`test_guide_reads_congestion_of_bus_that_left_terminal_earlier`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L373)
-- def [`test_chat_guide_marks_start_hour_when_bus_left_terminal_earlier`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L388)
-- def [`test_chat_guide_no_start_hour_note_near_terminal`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L401)
-- def [`test_chat_guide_start_hour_none_has_no_note`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L412)
-- def [`test_guide_second_leg_is_boarded_later`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L435)
-- def [`test_leg_after_midnight_reads_next_day`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L457)
-- def [`test_guide_waits_for_first_bus_when_it_comes_soon`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L487)
-- def [`test_first_bus_counted_in_next_hour_is_not_dropped`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L504)
-- def [`test_route_is_dropped_after_last_bus_passed_the_stop`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L531)
-- def [`test_last_bus_still_coming_at_a_far_stop_is_kept`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L543)
-- def [`test_night_bus_runs_across_midnight`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L556)
-- def [`test_night_bus_first_arrival_after_midnight_is_waited_for`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L572)
-- def [`test_unknown_last_bus_time_keeps_the_route`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_guide.py#L588)
+- def [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L11)
+- def [`stops_of`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L16)
+- def [`test_guide_direct_route`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L24)
+- def [`test_guide_from_current_location_picks_near_stop`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L37)
+- def [`test_guide_far_location_is_flagged_and_walk_not_counted`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L47)
+- def [`test_guide_transfer_between_routes`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L56)
+- def [`test_guide_unknown_stop_and_missing_origin`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L71)
+- def [`test_stop_search_and_limit`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L80)
+- def [`test_chat_guide_with_location`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L93)
+- def [`test_chat_guide_from_here_without_location_flags_it`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L106)
+- def [`test_chat_guide_asks_for_origin_without_location`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L114)
+- def [`test_guide_keywords_and_places`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L121)
+- class [`FakeAdapter`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L135)
+    - [targets](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L137) · [route_names](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L140) · [predict](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L143)
+- def [`test_llm_note_is_appended_under_template`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L153)
+- def [`test_llm_note_with_invented_number_is_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L162)
+- def [`test_llm_failure_falls_back_to_template`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L171)
+- def [`test_guide_date_out_of_range_falls_back_to_same_weekday`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L184)
+- def [`test_route_info_api`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L198)
+- def [`test_chat_route_info`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L206)
+- def [`test_route_info_does_not_steal_other_intents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L215)
+- def [`test_chat_guide_here_overrides_origin_from_history`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L225)
+- def [`test_guide_uses_routes_without_prediction`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L255)
+- def [`test_stop_name_matching_rules`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L289)
+- def [`test_ride_time_follows_timetable_by_hour`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L320)
+- def [`test_ride_time_ignores_broken_timetable`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L334)
+- def [`test_departure_hour_goes_back_by_time_from_terminal`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L351)
+- def [`test_departure_hour_estimates_from_run_minutes_without_timetable`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L363)
+- def [`test_guide_reads_congestion_of_bus_that_left_terminal_earlier`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L376)
+- def [`test_chat_guide_marks_start_hour_when_bus_left_terminal_earlier`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L391)
+- def [`test_chat_guide_no_start_hour_note_near_terminal`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L404)
+- def [`test_chat_guide_start_hour_none_has_no_note`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L415)
+- def [`test_guide_second_leg_is_boarded_later`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L438)
+- def [`test_leg_after_midnight_reads_next_day`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L460)
+- def [`test_guide_waits_for_first_bus_when_it_comes_soon`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L490)
+- def [`test_first_bus_counted_in_next_hour_is_not_dropped`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L507)
+- def [`test_route_is_dropped_after_last_bus_passed_the_stop`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L534)
+- def [`test_no_route_after_last_bus_says_why`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L546)
+- def [`test_last_bus_still_coming_at_a_far_stop_is_kept`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L564)
+- def [`test_night_bus_runs_across_midnight`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L577)
+- def [`test_night_bus_first_arrival_after_midnight_is_waited_for`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L593)
+- def [`test_unknown_last_bus_time_keeps_the_route`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_guide.py#L609)
 - 그 밖에 내부 함수(`_`로 시작) 2개

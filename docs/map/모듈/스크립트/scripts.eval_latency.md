@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [scripts/eval_latency.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_latency.py) (193줄)
+- 원문: [scripts/eval_latency.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_latency.py) (193줄)
 - 계층: [[배치·도구]]
 - 기능: [[F-25 배차 상담 챗봇]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -50,9 +50,9 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L336)
-- `GET /api/bus/routes/{route}/geometry` → [[app.domains.bus.adapter]] [`geometry`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L348)
-- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L131)
+- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L477)
+- `GET /api/bus/routes/{route}/geometry` → [[app.domains.bus.adapter]] [`geometry`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L489)
+- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
 
 ## 의존
 
@@ -60,9 +60,9 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`questions`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_latency.py#L42)
-- def [`call`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_latency.py#L57)
-- def [`measure`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_latency.py#L66)
-- def [`count_tokens`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_latency.py#L86)
-- def [`stored_answer_tokens`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_latency.py#L114)
-- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_latency.py#L123)
+- def [`questions`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_latency.py#L42)
+- def [`call`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_latency.py#L57)
+- def [`measure`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_latency.py#L66)
+- def [`count_tokens`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_latency.py#L86)
+- def [`stored_answer_tokens`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_latency.py#L114)
+- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_latency.py#L123)

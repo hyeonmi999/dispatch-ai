@@ -28,7 +28,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[박성훈]], [[오정훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [tests/test_optimize.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py) (367줄)
+- 원문: [tests/test_optimize.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py) (388줄)
 - 계층: [[테스트]]
 - 기능: [[F-12 배차간격 변경 시뮬레이션]] · [[F-13 전 노선 배차 최적화 알고리즘]] · [[F-24 최적화·챗봇 이력 DB]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -54,19 +54,20 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L336)
-- `GET /api/bus/optimize/runs` → [[app.domains.bus.adapter]] [`optimize_runs`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L441)
-- `POST /api/bus/optimize` → [[app.domains.bus.adapter]] [`optimize_dispatch`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L425)
-- `POST /api/bus/simulate` → [[app.domains.bus.adapter]] [`simulate_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L421)
+- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L477)
+- `GET /api/bus/optimize/runs` → [[app.domains.bus.adapter]] [`optimize_runs`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L586)
+- `POST /api/bus/optimize` → [[app.domains.bus.adapter]] [`optimize_dispatch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L570)
+- `POST /api/bus/simulate` → [[app.domains.bus.adapter]] [`simulate_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L566)
 
 ## 의존
 
 - 이 파일이 쓰는 것: [[app.config]] · [[app.core.registry]] · [[app.db.repository]] · [[app.domains.bus.optimizer]]
 
-## 테스트 함수 (21개)
+## 테스트 함수 (22개)
 
 - `test_on_road_equals_trips_times_run_time_when_steady`
 - `test_adds_trips_until_overload_is_gone`
+- `test_fleet_margin_keeps_spare_buses_but_not_below_current`
 - `test_never_exceeds_fleet`
 - `test_respects_interval_limits_and_reports_reason`
 - `test_reports_fleet_limit`
@@ -89,29 +90,30 @@ flowchart LR
 
 ## 쓰는 설정값
 
-`BUS_CAPACITY` · `BUS_OPT_WEIGHTS` · `CONGESTION_TARGET` — [[설정값 보기]]
+`BUS_CAPACITY` · `BUS_OPT_FLEET_MARGIN` · `BUS_OPT_WEIGHTS` · `CONGESTION_TARGET` — [[설정값 보기]]
 
 ## 주요 정의
 
-- def [`test_on_road_equals_trips_times_run_time_when_steady`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L43)
-- def [`test_adds_trips_until_overload_is_gone`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L50)
-- def [`test_never_exceeds_fleet`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L63)
-- def [`test_respects_interval_limits_and_reports_reason`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L77)
-- def [`test_reports_fleet_limit`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L93)
-- def [`test_keeps_current_when_not_crowded`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L107)
-- def [`test_cut_never_makes_a_cell_crowded`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L124)
-- def [`test_scarce_buses_go_to_the_more_crowded_hour`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L136)
-- def [`test_cpsat_is_never_worse_than_greedy`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L148)
-- def [`test_optimize_api`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L173)
-- def [`test_optimize_api_rejects_bad_input`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L205)
-- def [`test_service_minutes_counts_only_time_between_first_and_last_bus`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L213)
-- def [`test_first_and_last_bus_hours_are_fixed_at_current_trips`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L225)
-- def [`test_cut_stops_at_cut_floor`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L244)
-- def [`test_optimize_works_without_db_and_says_not_saved`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L259)
-- def [`test_optimize_saves_requested_hours_when_db_is_on`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L273)
-- def [`test_optimize_runs_empty_without_db`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L295)
-- def [`test_optimize_runs_rejects_bad_limit`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L303)
-- def [`test_optimize_runs_says_503_when_db_drops`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L308)
-- def [`test_adapter_methods_match_api`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L320)
-- def [`test_same_optimization_run_is_not_saved_twice`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_optimize.py#L336)
+- def [`test_on_road_equals_trips_times_run_time_when_steady`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L47)
+- def [`test_adds_trips_until_overload_is_gone`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L54)
+- def [`test_fleet_margin_keeps_spare_buses_but_not_below_current`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L67)
+- def [`test_never_exceeds_fleet`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L84)
+- def [`test_respects_interval_limits_and_reports_reason`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L98)
+- def [`test_reports_fleet_limit`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L114)
+- def [`test_keeps_current_when_not_crowded`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L128)
+- def [`test_cut_never_makes_a_cell_crowded`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L145)
+- def [`test_scarce_buses_go_to_the_more_crowded_hour`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L157)
+- def [`test_cpsat_is_never_worse_than_greedy`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L169)
+- def [`test_optimize_api`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L194)
+- def [`test_optimize_api_rejects_bad_input`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L226)
+- def [`test_service_minutes_counts_only_time_between_first_and_last_bus`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L234)
+- def [`test_first_and_last_bus_hours_are_fixed_at_current_trips`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L246)
+- def [`test_cut_stops_at_cut_floor`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L265)
+- def [`test_optimize_works_without_db_and_says_not_saved`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L280)
+- def [`test_optimize_saves_requested_hours_when_db_is_on`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L294)
+- def [`test_optimize_runs_empty_without_db`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L316)
+- def [`test_optimize_runs_rejects_bad_limit`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L324)
+- def [`test_optimize_runs_says_503_when_db_drops`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L329)
+- def [`test_adapter_methods_match_api`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L341)
+- def [`test_same_optimization_run_is_not_saved_twice`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_optimize.py#L357)
 - 그 밖에 내부 함수(`_`로 시작) 6개

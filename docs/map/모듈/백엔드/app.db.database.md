@@ -28,7 +28,7 @@ tags:
 > **어디에 있나** — [[저장 계층]]: SQLAlchemy async + MariaDB. 모델은 database.py 한 곳, 저장·조회는 repository.py
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[오정훈]] · 커밋으로 고친 사람 [[박성훈]], [[오정훈]]
 
-- 원문: [app/db/database.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py) (190줄)
+- 원문: [app/db/database.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py) (190줄)
 - 계층: [[저장 계층]]
 - 기능: [[F-07 권고 검토·이력]] · [[F-24 최적화·챗봇 이력 DB]]
 - 고친 사람 (커밋 많은 순): [[박성훈]], [[오정훈]]
@@ -43,6 +43,7 @@ flowchart LR
     n_app_2edomains_2ebus_2eadapter["bus.adapter"]:::code --> n_app_2edb_2edatabase
     n_app_2emain["main"]:::api --> n_app_2edb_2edatabase
     n_scripts_2eexport_5fchat_5ffeedback["export_chat_feedback"]:::code --> n_app_2edb_2edatabase
+    tests_n["테스트 3개가 import"]:::more -.-> n_app_2edb_2edatabase
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -59,6 +60,10 @@ flowchart LR
 - 이 파일이 쓰는 것: [[app.config]]
 - 이 파일을 쓰는 것: [[app.api.routes]] · [[app.db.repository]] · [[app.domains.bus.adapter]] · [[app.main]] · [[scripts.export_chat_feedback]]
 
+## 이 파일을 import하는 테스트
+
+[[tests.test_audit_fixes]] · [[tests.test_chat_drift]] · [[tests.test_review_history]]
+
 ## 쓰는 설정값
 
 `ASYNC_DB_URL` — [[설정값 보기]]
@@ -69,14 +74,14 @@ flowchart LR
 
 ## 주요 정의
 
-- class [`Base`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L16)
-- class [`PredictionLog`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L22)
-- class [`AdvisoryLog`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L39)
-- class [`AdvisoryBatch`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L66)
-- class [`QALog`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L80)
-- class [`ChatLog`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L95)
-- class [`OptimizationRun`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L114)
-- class [`RetrainReview`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L136)
-- class [`ChatFeedback`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L150)
-- def [`init_db`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L172)
-- def [`close_db`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L187)
+- class [`Base`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L16)
+- class [`PredictionLog`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L22)
+- class [`AdvisoryLog`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L39)
+- class [`AdvisoryBatch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L66)
+- class [`QALog`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L80)
+- class [`ChatLog`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L95)
+- class [`OptimizationRun`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L114)
+- class [`RetrainReview`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L136)
+- class [`ChatFeedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L150)
+- def [`init_db`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L172)
+- def [`close_db`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L187)

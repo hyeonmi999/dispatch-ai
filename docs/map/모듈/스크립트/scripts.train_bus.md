@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [scripts/train_bus.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/train_bus.py) (40줄)
+- 원문: [scripts/train_bus.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/train_bus.py) (55줄)
 - 계층: [[배치·도구]]
 - 기능: [[F-02 승객 수 예측]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -36,6 +36,7 @@ flowchart LR
     n_scripts_2etrain_5fbus["train_bus"]:::me
     n_scripts_2etrain_5fbus --> n_app_2edomains_2ebus_2edata["bus.data"]:::code
     n_scripts_2etrain_5fbus --> n_app_2edomains_2ebus_2eforecaster["bus.forecaster"]:::code
+    n_scripts_2etrain_5fbus --> n_app_2edomains_2ebus_2emodel_5fversions["bus.model_versions"]:::code
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -49,8 +50,8 @@ flowchart LR
 
 ## 의존
 
-- 이 파일이 쓰는 것: [[app.domains.bus.data]] · [[app.domains.bus.forecaster]]
+- 이 파일이 쓰는 것: [[app.domains.bus.data]] · [[app.domains.bus.forecaster]] · [[app.domains.bus.model_versions]]
 
 ## 주요 정의
 
-- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/train_bus.py#L21)
+- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/train_bus.py#L26)
