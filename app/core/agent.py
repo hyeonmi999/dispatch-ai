@@ -281,10 +281,12 @@ def extract(message: str, routes: list[str], today: dt.date, all_routes: list[st
         return value + 12 if _is_pm(word, value) or bare_pm else value
     if m := _HOUR_RANGE_RE.search(message):
         start, end = clock(m.group(1), m.group(2)), clock(m.group(3) or m.group(1), m.group(4))
-        if m.group(1) is None and m.group(3) is None and start != int(m.group(2)) and start > end and end + 12 <= 23:
-            end += 12           # "3시부터 9시" → 15~21시: 시작을 오후로 봤으면 끝도 오후
+        if m.group(3) is None and start > end and start <= end + 12 <= 23:
+            end += 12           # 끝에 오전·오후를 말하지 않았으면 오후: "3시부터 9시" → 15~21시, "오전 9시부터 3시" → 9~15시 (이슈 #75-1)
         if 0 <= start <= end <= 23:
             slots["hours"] = list(range(start, end + 1))
+        else:
+            slots.pop("hour", None)     # 순서를 정할 수 없는 범위("5시부터 12시", "밤 10시부터 1시")는 한 시간으로 줄이지 않고 되물음
     elif "hour" in slots and not _HOUR_RE.search(message) and not _CLOCK_RE.search(message):
         word = next((w for w in COMMUTE_RANGES if w in message), None)
         if word:
