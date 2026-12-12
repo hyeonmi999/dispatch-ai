@@ -76,8 +76,8 @@
 - `plan[].buses_needed`·인가대수 제약의 운행시간은 1번(시뮬레이션)의 "버스 대수의 운행시간"과 같습니다.
 - `plan[].buses_needed`의 **세는 구간**도 1번과 같습니다 (2026-12-04, 점검 9번): 그 시각 출발 버스가 도로에 있는 동안(정시 ~ 정시 + 한 바퀴) 도로 위 버스가 가장 많은 순간의 대수(`fleet.peak_on_road`). 예전엔 최적화만 "정시 ~ 다음 정시" 안에서 세어 같은 운행횟수인데 143번 7시 시뮬레이션 46대 / 최적화 39대처럼 달랐음. 한 시간대만 최적화하면 시뮬레이션과 같고, 여러 시간대를 함께 바꾸면 다른 시간대 변경까지 반영해 1~2대 다를 수 있습니다
 - `plan[].run_minutes`·`run_source`, `runtime` (2026-12-02 추가, PR #45 리뷰): 그 시각 출발 버스의 한 바퀴 운행시간(분)과 출처(1번 `fleet.runtime.source`와 같은 값), 쓴 표의 기준일과 표 값을 쓴 노선. 표가 없으면 `runtime.asof`가 `null`, `routes_with_table`이 빈 목록입니다. `runtime.weeks`(2026-12-03 추가)는 표 한 칸이 최근 몇 주의 중앙값인지, 표가 없으면 `null`.
-- 인가대수 제약은 표(3주 전까지의 중앙값)로 잰 값입니다. 그날 실제 운행시간으로 다시 재면 넘는 날이 있습니다(평가 구간 160 노선·일 중 23일, 그중 16일은 1대 이하). `eval/results/runtime_compare_2.json`.
-- `plan[].fleet_margin` (2026-12-04 추가): 그래서 최적화는 인가대수에서 이만큼(`BUS_OPT_FLEET_MARGIN`=2) 남기고 짭니다. 한도 = `fleet − fleet_margin`(현행이 이미 더 쓰는 순간은 현행 값). `fleet`은 진짜 인가대수 그대로. `limited_by: "인가대수 한계"`는 이 한도에 걸렸다는 뜻이라 `buses_needed`가 `fleet`보다 작아도 나올 수 있습니다. 여유를 넣은 뒤 당일 실측 기준 새 초과는 평가 구간 37 → 15 노선·일 (`eval/results/fleet_margin_2.json`, 최대 혼잡 구간 상한 반영 뒤 기준).
+- 인가대수 제약은 표(3주 전까지의 중앙값)로 잰 값입니다. 그날 실제 운행시간으로 다시 재면 넘는 날이 있습니다. 여유 없이 중앙값 그대로 짜면 평가 구간(9/30~11/29) 300 노선·일 중 69일, 그중 40일은 1대 이하입니다 (`eval/results/fleet_margin_3.json`, 12/10 데이터 갱신 뒤. 갱신 전 9/30~11/01은 160 노선·일 중 23일, `runtime_compare_2.json`).
+- `plan[].fleet_margin` (2026-12-04 추가): 그래서 최적화는 인가대수에서 이만큼(`BUS_OPT_FLEET_MARGIN`=2) 남기고 짭니다. 한도 = `fleet − fleet_margin`(현행이 이미 더 쓰는 순간은 현행 값). `fleet`은 진짜 인가대수 그대로. `limited_by: "인가대수 한계"`는 이 한도에 걸렸다는 뜻이라 `buses_needed`가 `fleet`보다 작아도 나올 수 있습니다. 여유를 넣은 뒤 당일 실측 기준 새 초과는 평가 구간(9/30~11/29, 300 노선·일) 69 → 23 노선·일, 그중 13일은 1대 이하 (`eval/results/fleet_margin_3.json`, 12/10 데이터 갱신 뒤. 갱신 전 160 노선·일은 37 → 15, `fleet_margin_2.json`).
 - 챗봇이 쓰는 필드: `kpi` 전체, `plan[].route·hour·current_trips·recommended_trips·change·action`, `binding`, `cut_notice`.
 - 챗봇과 API는 같은 메서드(`BusAdapter.optimize`)를 부릅니다. 챗봇은 "7시부터 9시", "출근 시간"(7~9시), "퇴근 시간"(17~19시)을 `hours`로 바꿉니다.
 - 이력 테이블 `optimization_run`에는 요청(`date`, `hours`, `weights`)과 `plan`, `kpi`, `binding`, `solve_seconds`를 저장합니다.
