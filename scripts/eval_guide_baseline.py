@@ -89,7 +89,7 @@ def main():
     dates = [dt.date.fromisoformat(args.start) + dt.timedelta(days=i) for i in range(args.days)]
     print(f"출발·도착 조합 {len(pairs)}개 × 날 {len(dates)}개 × 시간대 {len(HOURS)}개", flush=True)
 
-    rows, asked, answered, t0 = [], 0, 0, time.time()
+    rows, asked, answered, walk_only, t0 = [], 0, 0, 0, time.time()
     for (origin, dest), date, hour in itertools.product(pairs, dates, HOURS):
         asked += 1
         if asked % 1000 == 0:
@@ -99,6 +99,9 @@ def main():
         except GuideError:
             continue
         options = result["options"]
+        if result.get("walk_only"):
+            walk_only += 1
+            continue                       # 걸어가라는 답이 먼저인 쌍: 버스 경로가 함께 와도(#51 이후) 비교 대상이 아님 (이슈 #76-1)
         if not options:
             continue
         answered += 1
@@ -120,7 +123,7 @@ def main():
     level = lambda v: congestion_level(v)
     summary = {
         "name": args.name, "dates": [f"{d}" for d in dates], "hours": list(HOURS), "pairs": len(pairs),
-        "asked": asked, "answered": answered,
+        "asked": asked, "answered": answered, "walk_only_skipped": walk_only,
         "comparable": len(rows),                       # 혼잡도를 비교할 경로가 둘 이상이고 실제 값이 있는 경우
         "changed": len(changed),                       # 그중 추천이 가장 빠른 경로와 달랐던 경우
         "all_comparable": {                            # 비교할 수 있는 경우 전체의 평균 (달라지지 않은 경우는 두 값이 같음)

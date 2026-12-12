@@ -103,3 +103,20 @@ def test_routes_and_prompt():
     item = {"q": "여기서 서울역 어떻게 가?", "location": {"lat": 37.5, "lng": 127.0},
             "history": [{"role": "user", "content": "안녕"}]}
     assert chat_prompt(item) == "[이전 질문] 안녕\n여기서 서울역 어떻게 가?\n(현재 위치: 위도 37.5, 경도 127.0)"
+
+
+def test_service_check_looks_at_route_even_when_walking_is_suggested():
+    # 재현 (이슈 #76-2): #51 이후 걸어가라는 답과 버스 경로가 함께 올 수 있는데, walk_only면 무조건 맞음으로 봤음
+    from scripts.eval_baseline import service_check
+    item = {"id": "T7", "q": "출발에서 도착 어떻게 가?", "expect_tools": ["guide"]}
+
+    def service(walk_only, routes):
+        options = [{"routes": routes}] if routes else []
+        return {"intent": "guide", "tools": [{"name": "guide", "ok": True}], "numbers_verified": True, "answer": "",
+                "data": {**GUIDE_SERVICE["data"], "walk_only": walk_only, "options": options,
+                         "recommendation": {"index": 0} if routes else None}}
+
+    walk = {"walk_m": 250, "walk_min": 4}
+    assert service_check(item, service(walk, []), GUIDE)               # 걸어가라고만 답함
+    assert service_check(item, service(walk, ["A1"]), GUIDE)           # 함께 온 추천 노선이 갈 수 있는 노선
+    assert not service_check(item, service(walk, ["B1"]), GUIDE)       # 반대 방향 노선을 추천하면 틀림 (예전엔 맞음)

@@ -200,8 +200,8 @@ def service_check(item: dict, service: dict, guide) -> bool:
         return False
     if service["intent"] == "guide":
         data = service["data"] or {}
-        if data.get("walk_only"):
-            return True
+        if data.get("walk_only") and not data.get("options"):
+            return True                     # 걸어가라고만 답함. 버스 경로가 함께 오면 아래에서 추천 노선도 확인 (#51 이후, 이슈 #76-2)
         rec = data.get("recommendation")
         if not rec:
             return False
