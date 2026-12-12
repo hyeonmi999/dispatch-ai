@@ -123,6 +123,31 @@ def test_hour_range_uses_same_pm_rule(message, hours):
     assert slots["hour"] in hours           # 한 문장 안의 hour와 hours가 엇갈리지 않음
 
 
+@pytest.mark.parametrize("message, hours", [
+    # 재현 (이슈 #75-1): 시작에만 오전이 붙고 끝이 오후인 범위가 한 시간(9시)으로 줄어듦
+    ("내일 오전 9시부터 3시까지 전체 노선 최적화", list(range(9, 16))),
+    ("내일 아침 8시부터 2시까지 전 노선 최적화", list(range(8, 15))),
+    ("내일 오전 10시~6시 전체 노선 최적화", list(range(10, 19))),
+    ("내일 오전 9시부터 오후 3시까지 전체 노선 최적화", list(range(9, 16))),     # 끝에 오후를 말한 것은 예전과 같음
+])
+def test_hour_range_end_without_word_after_morning_start(message, hours):
+    slots = extract(message, ROUTES, TODAY, ALL_ROUTES)
+    assert slots["hours"] == hours and slots["hour"] in hours
+
+
+@pytest.mark.parametrize("message", [
+    # 순서를 정할 수 없는 범위는 한 시간으로 줄이지 않고 되물음 (이슈 #75-1: 예전엔 hour 17 하나만 최적화)
+    "11월 20일 5시부터 12시까지 전 노선 최적화해줘",
+    "내일 밤 10시부터 1시까지 전체 노선 최적화",
+    "내일 오전 9시부터 새벽 3시까지 전체 노선 최적화",
+])
+def test_unordered_hour_range_is_asked_again(client, bus, message):
+    slots = extract(message, ROUTES, TODAY, ALL_ROUTES)
+    assert "hours" not in slots and "hour" not in slots
+    out = agent.run(bus, message, now=NOW)
+    assert out["intent"] == "clarify" and out["tools"] == [] and "시간대" in out["answer"]
+
+
 # ==================================================
 # 3. 이전 대화 이어 쓰기
 # ==================================================

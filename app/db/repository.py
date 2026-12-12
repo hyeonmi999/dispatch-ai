@@ -7,6 +7,7 @@ import datetime as dt
 import logging
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 
 from app.config import LIST_LIMIT_MAX
 from app.core.schemas import REVIEW_LABELS
@@ -177,13 +178,22 @@ async def save_chat_feedback(domain: str, chat_id: int, helpful: bool) -> dict |
         chat = await session.get(ChatLog, chat_id)
         if chat is None or chat.domain != domain:
             return {"missing": True}
-        row = (await session.execute(select(ChatFeedback).where(ChatFeedback.chat_id == chat_id))).scalars().first()
+        same = select(ChatFeedback).where(ChatFeedback.chat_id == chat_id)
+        row = (await session.execute(same)).scalars().first()
         if row is None:
             row = ChatFeedback(domain=domain, chat_id=chat_id)
             session.add(row)
         row.helpful = helpful
         row.updated_at = dt.datetime.now()
-        await session.commit()
+        try:
+            await session.commit()
+        except IntegrityError:
+            # 같은 답변을 동시에 두 번 눌러 다른 요청이 먼저 줄을 넣음 (chat_id 유일 제약): 그 줄을 고침 (이슈 #75-2)
+            await session.rollback()
+            row = (await session.execute(same)).scalars().one()
+            row.helpful = helpful
+            row.updated_at = dt.datetime.now()
+            await session.commit()
         return {"chat_id": chat_id, "helpful": row.helpful, "updated_at": f"{row.updated_at:%Y-%m-%d %H:%M:%S}"}
 
 

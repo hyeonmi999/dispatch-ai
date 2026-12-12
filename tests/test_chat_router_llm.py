@@ -103,3 +103,11 @@ def test_chat_api_passes_the_option(client, llm, unknown):
     body = client.post("/api/bus/chat", json={"message": question, "llm_router": True}).json()
     assert body["routed_by"] == "llm" and body["intent"] == "predict" and body["tools"][0]["ok"] is True
     assert client.post("/api/bus/chat", json={"message": question}).json()["routed_by"] == "rule"
+
+
+def test_route_label_with_two_names_is_invalid():
+    # 재현 (이슈 #76-4): 처음 나온 이름을 답으로 읽어 "not guide but ask"가 guide가 됐음. 채점(eval_router.llm_label)도 같은 함수
+    from scripts.eval_router import llm_label
+    for text in ("not guide but ask", "guide, ask", "predict or advise"):
+        assert route_label(text) == "invalid" and llm_label(text) == "invalid", text
+    assert route_label("ask. (ask)") == "ask"                  # 같은 이름을 되풀이한 것은 하나

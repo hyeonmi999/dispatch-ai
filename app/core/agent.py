@@ -104,7 +104,9 @@ PREDICT_WORDS = ("몇 명", "몇명", "승객", "승차", "붐", "혼잡", "예�
 # 버스 업무와 관련된 질문인지 가리는 단어 (하나도 없고 노선도 없으면 범위 밖)
 # 예측 오차 점검·재학습 권고 (요청 R-3): "재학습해야 해?", "이번 주 예측이 얼마나 빗나갔어?"
 # 노선·날짜가 필요 없는 질문이라 다른 의도보다 먼저 봄 ("예측 오차"의 '예측'이 승객 예측으로 가지 않게)
-DRIFT_WORDS = ("재학습", "모델 점검", "모델점검", "예측 오차", "예측오차", "오차 점검", "빗나", "모델 성능", "모델이 잘 맞", "예측이 잘 맞", "예측이 맞")
+DRIFT_WORDS = ("재학습", "모델 점검", "모델점검", "예측 오차", "예측오차", "오차 점검", "빗나", "모델 성능")
+# "예측이 맞아?"는 노선이 없을 때만 오차 점검. "143번 내일 예측이 맞을까?"는 그 노선의 승객 예측을 묻는 말로 봄 (이슈 #75-5)
+DRIFT_NO_ROUTE_WORDS = ("모델이 잘 맞", "예측이 잘 맞", "예측이 맞")
 DRIFT_VERDICT = {"ok": "정상", "retrain": "재학습 권고", "insufficient": "판정 보류"}
 DRIFT_MARK = {"ok": "✅", "retrain": "⚠️", "insufficient": "⏸️"}
 DRIFT_REVIEW = {"approved": "승인", "held": "보류", "rejected": "반려"}    # 재학습 권고에 대한 담당자 결정 (retrain_review.status)
@@ -139,7 +141,8 @@ def classify(message: str, has_route: bool) -> str | None:
             rest = rest.replace(word, " ")
         if not _has(rest, GUIDE_BLOCK) and not _LAW_RE.search(rest) and not _PERMIT_RE.search(rest):
             return "guide"
-    if _has(message, DRIFT_WORDS) and not _has(message, GUIDE_BLOCK):
+    drift_words = DRIFT_WORDS if has_route else DRIFT_WORDS + DRIFT_NO_ROUTE_WORDS
+    if _has(message, drift_words) and not _has(message, GUIDE_BLOCK):
         return "drift"
     if _is_regulation(message):
         return "ask"
@@ -292,10 +295,12 @@ def extract(message: str, routes: list[str], today: dt.date, all_routes: list[st
         return value + 12 if _is_pm(word, value) or bare_pm else value
     if m := _HOUR_RANGE_RE.search(message):
         start, end = clock(m.group(1), m.group(2)), clock(m.group(3) or m.group(1), m.group(4))
-        if m.group(1) is None and m.group(3) is None and start != int(m.group(2)) and start > end and end + 12 <= 23:
-            end += 12           # "3시부터 9시" → 15~21시: 시작을 오후로 봤으면 끝도 오후
+        if m.group(3) is None and start > end and start <= end + 12 <= 23:
+            end += 12           # 끝에 오전·오후를 말하지 않았으면 오후: "3시부터 9시" → 15~21시, "오전 9시부터 3시" → 9~15시 (이슈 #75-1)
         if 0 <= start <= end <= 23:
             slots["hours"] = list(range(start, end + 1))
+        else:
+            slots.pop("hour", None)     # 순서를 정할 수 없는 범위("5시부터 12시", "밤 10시부터 1시")는 한 시간으로 줄이지 않고 되물음
     elif "hour" in slots and not _HOUR_RE.search(message) and not _CLOCK_RE.search(message):
         word = next((w for w in COMMUTE_RANGES if w in message), None)
         if word:
@@ -969,7 +974,8 @@ def _drift(adapter: DomainAdapter, drift_reviews=None, **_) -> tuple[dict, str, 
              "step_numbers": list(range(1, len(latest["next_steps"]) + 1))}
     lines = [f"{DRIFT_MARK.get(verdict, '')} {window['start']} ~ {window['end']} 예측 점검({latest['kind_label']}) 결과는 "
              f"'{DRIFT_VERDICT.get(verdict, verdict)}'입니다."]
-    if m.get("stop_hour_mae") is not None and m.get("mae_ratio") is not None:
+    # 평가 기준 오차가 비면(None) 비율 문장을 빼고 넘어감. 지금 drift.judge는 늘 숫자를 넣음 (이슈 #75-4)
+    if m.get("stop_hour_mae") is not None and m.get("mae_ratio") is not None and latest.get("reference_mae") is not None:
         lines.append(f"📏 정류장·시간대 평균 오차는 {m['stop_hour_mae']:.2f}명으로, 평가 때({latest['reference_mae']:.2f}명)의 "
                      f"{m['mae_ratio']:.2f}배입니다 (기준 {_short(result['rules']['mae_ratio'])}배 이하).")
     if m.get("baseline_mae") is not None:
@@ -1053,11 +1059,11 @@ ROUTER_LLM_INTENTS = ("predict", "advise", "simulate", "optimize", "route_info",
 
 
 def route_label(text: str) -> str:
-    """LLM이 쓴 글에서 기능 이름을 읽음. 기능 목록에 없는 말이면 'invalid'"""
-    for word in text.strip().lower().replace("`", " ").replace(".", " ").replace(":", " ").split():
-        if word in CHAT_ROUTER_TOOLS:
-            return word
-    return "invalid"
+    """LLM이 쓴 글에서 기능 이름을 읽음. 기능 목록에 없는 말이거나, 다른 기능 이름이 둘 이상 나오면 'invalid'
+    ("not guide but ask"처럼 쓰면 어느 쪽인지 알 수 없음. 예전엔 처음 나온 이름을 답으로 읽음, 이슈 #76-4)"""
+    words = text.strip().lower().replace("`", " ").replace(".", " ").replace(":", " ").replace(",", " ").split()
+    names = {word for word in words if word in CHAT_ROUTER_TOOLS}
+    return names.pop() if len(names) == 1 else "invalid"
 
 
 def _llm_route(llm: str, message: str) -> str | None:
@@ -1065,7 +1071,7 @@ def _llm_route(llm: str, message: str) -> str | None:
     try:
         label = route_label(llm_module.generate(llm, CHAT_ROUTER_SYSTEM_MESSAGE, message, CHAT_ROUTER_MAX_TOKENS))
     except Exception as error:      # 모델을 못 올렸거나 외부 호출 실패: 기능 선택 때문에 답변이 죽지 않게
-        print(f"⚠️ LLM 기능 선택 실패 (규칙의 판단으로 답함): {error}")
+        logger.warning("LLM 기능 선택 실패 (규칙의 판단으로 답함): %s", error)
         return None
     return label if label in ROUTER_LLM_INTENTS else None
 
