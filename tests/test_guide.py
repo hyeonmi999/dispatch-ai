@@ -543,6 +543,24 @@ def test_route_is_dropped_after_last_bus_passed_the_stop(client, monkeypatch):
     assert guide.find(day, 22, "시간표정류장9", origin="시간표정류장1")["options"]
 
 
+def test_no_route_after_last_bus_says_why(client, monkeypatch):
+    # 막차가 지나 경로가 하나도 없을 때 "경로 없음"만이 아니라 시간 때문이라는 이유를 알림 (12/9 전체 리뷰)
+    guide = _timed_guide(client)
+    _, date = meta(client)
+    day = dt.date.fromisoformat(date)
+    monkeypatch.setitem(guide.route_meta, "T1", {**guide.route_meta["T1"], "last_bus": "23:10"})
+    late = guide.find(day, 23, "시간표정류장9", origin="시간표정류장1")
+    assert late["options"] == [] and late["not_running"] >= 1
+    assert guide.find(day, 22, "시간표정류장9", origin="시간표정류장1")["not_running"] == 0
+
+    # 챗봇 답에도 같은 이유 (adapter.guide가 위 결과를 돌려준다고 두고 문장만 확인)
+    class Adapter:
+        def guide(self, args):
+            return late
+    _, answer, _, _ = agent._guide(Adapter(), {"origin": "시간표정류장1", "destination": "시간표정류장9"})
+    assert "경로를 찾지 못했습니다" in answer and "23시에는 이 구간을 잇는 노선이 다니지 않습니다" in answer
+
+
 def test_last_bus_still_coming_at_a_far_stop_is_kept(client, monkeypatch):
     # 기점 막차 23:55 → 정류장10에는 00:25에 닿음. 00:20에는 아직 탈 수 있음 (전에는 '0시'라는 이유로 빠졌음)
     guide = _timed_guide(client)

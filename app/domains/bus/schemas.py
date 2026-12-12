@@ -118,6 +118,7 @@ class BusGuideResponse(BaseModel):
     walk_only: BusGuideWalkOnly | None = Field(None, description="출발지가 도착지 바로 옆이면 걸어갈 거리(직선). 현재 위치에서 출발했으면 options는 빈 목록, 정류장 이름으로 출발했으면 버스 경로도 함께 줌")
     assumption: str
     basis: list[BusGuideBasis] = Field(default_factory=list, description="값마다의 계산 방법과 자료 출처 (화면이 '출처·계산 기준'으로 따로 보여 줌)")
+    not_running: int = Field(0, description="경로 후보 가운데 그 시각에 이 정류장을 지나는 버스가 없어(막차가 지났거나 첫차 전) 뺀 수. options가 비었는데 1 이상이면 시간 때문에 못 찾은 것")
 
 
 class BusRouteInfoRequest(BaseModel):

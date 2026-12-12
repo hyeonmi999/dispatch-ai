@@ -1,0 +1,74 @@
+{
+ "new_version": "xgb-bus-real-202612100008",
+ "previous_version": "xgb-bus-real-202611130102",
+ "previous_last_observed_date": "2026-11-01",
+ "compared_from": "2026-09-01",
+ "blocks": {
+  "earlier_dates": {
+   "dates": [
+    "2026-09-01",
+    "2026-11-01"
+   ],
+   "stop_hour": {
+    "new": {
+     "n": 661913,
+     "mae": 3.888,
+     "wape_pct": 26.75
+    },
+    "previous": {
+     "n": 661913,
+     "mae": 3.888,
+     "wape_pct": 26.75
+    }
+   },
+   "route_hour": {
+    "new": {
+     "n": 6798,
+     "mae": 79.6274,
+     "wape_pct": 5.63
+    },
+    "previous": {
+     "n": 6798,
+     "mae": 79.6274,
+     "wape_pct": 5.63
+    }
+   }
+  },
+  "new_dates": {
+   "dates": [
+    "2026-11-02",
+    "2026-11-29"
+   ],
+   "stop_hour": {
+    "new": {
+     "n": 309145,
+     "mae": 3.8288,
+     "wape_pct": 26.14
+    },
+    "previous": {
+     "n": 309145,
+     "mae": 3.8288,
+     "wape_pct": 26.14
+    }
+   },
+   "route_hour": {
+    "new": {
+     "n": 3173,
+     "mae": 71.1274,
+     "wape_pct": 4.98
+    },
+    "previous": {
+     "n": 3173,
+     "mae": 71.1274,
+     "wape_pct": 4.98
+    }
+   }
+  }
+ },
+ "verdict": {
+  "basis": "new_dates",
+  "worse": false,
+  "tolerance_pct": 1.0,
+  "message": "새로 들어온 날짜에서 새 모델 MAE 3.829명 vs 직전 3.829명 → 새 모델을 유지합니다"
+ }
+}

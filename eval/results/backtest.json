@@ -6,8 +6,8 @@
   },
   "eval_window": {
     "start": "2026-09-30",
-    "end": "2026-11-01",
-    "days": 32
+    "end": "2026-11-29",
+    "days": 60
   },
   "crowded_threshold": 0.8,
   "p90_fit_window": {
@@ -192,46 +192,46 @@
   ],
   "eval": {
     "현행": {
-      "cells": 3103,
-      "route_days": 160,
-      "overcrowded_cells": 641,
-      "overcrowded_pct": 20.66,
-      "total_trips": 24806.0,
+      "cells": 5819,
+      "route_days": 300,
+      "overcrowded_cells": 1092,
+      "overcrowded_pct": 18.77,
+      "total_trips": 47093.0,
       "trips_vs_current_pct": 0.0,
       "changed_cells": 0,
       "fleet_over_days": 0,
       "fleet_over_new_days": 0
     },
     "규칙": {
-      "cells": 3103,
-      "route_days": 160,
-      "overcrowded_cells": 356,
-      "overcrowded_pct": 11.47,
-      "total_trips": 25665.7,
-      "trips_vs_current_pct": 3.47,
-      "changed_cells": 611,
-      "fleet_over_days": 15,
-      "fleet_over_new_days": 15
+      "cells": 5819,
+      "route_days": 300,
+      "overcrowded_cells": 604,
+      "overcrowded_pct": 10.38,
+      "total_trips": 48643.7,
+      "trips_vs_current_pct": 3.29,
+      "changed_cells": 1113,
+      "fleet_over_days": 27,
+      "fleet_over_new_days": 27
     },
     "그리디": {
-      "cells": 3103,
-      "route_days": 160,
-      "overcrowded_cells": 218,
-      "overcrowded_pct": 7.03,
-      "total_trips": 27167.0,
-      "trips_vs_current_pct": 9.52,
-      "changed_cells": 1304,
+      "cells": 5819,
+      "route_days": 300,
+      "overcrowded_cells": 406,
+      "overcrowded_pct": 6.98,
+      "total_trips": 51254.0,
+      "trips_vs_current_pct": 8.84,
+      "changed_cells": 2354,
       "fleet_over_days": 0,
       "fleet_over_new_days": 0
     },
     "최적화": {
-      "cells": 3103,
-      "route_days": 160,
-      "overcrowded_cells": 229,
-      "overcrowded_pct": 7.38,
-      "total_trips": 27159.0,
-      "trips_vs_current_pct": 9.49,
-      "changed_cells": 1312,
+      "cells": 5819,
+      "route_days": 300,
+      "overcrowded_cells": 421,
+      "overcrowded_pct": 7.23,
+      "total_trips": 51252.0,
+      "trips_vs_current_pct": 8.83,
+      "changed_cells": 2373,
       "fleet_over_days": 0,
       "fleet_over_new_days": 0
     }
@@ -244,13 +244,13 @@
       "change": 0
     },
     "metrics": {
-      "cells": 3103,
-      "route_days": 160,
-      "overcrowded_cells": 230,
-      "overcrowded_pct": 7.41,
-      "total_trips": 26289.0,
-      "trips_vs_current_pct": 5.98,
-      "changed_cells": 1769,
+      "cells": 5819,
+      "route_days": 300,
+      "overcrowded_cells": 423,
+      "overcrowded_pct": 7.27,
+      "total_trips": 49550.0,
+      "trips_vs_current_pct": 5.22,
+      "changed_cells": 3266,
       "fleet_over_days": 0,
       "fleet_over_new_days": 0
     },

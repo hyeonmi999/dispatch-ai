@@ -72,6 +72,10 @@ class GuideError(ValueError):
     """안내할 수 없는 요청 (없는 정류장 이름 등). API에서 422로 바꿈"""
 
 
+class NotRunningError(GuideError):
+    """그 시각에 이 정류장을 지나는 버스가 없음 (막차가 지났거나 첫차 전). 경로 후보에서만 빠지고 요청은 422가 아님"""
+
+
 def distance_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     """두 좌표 사이 거리(m). 서울 안에서는 평면 근사로 충분"""
     dy = (lat2 - lat1) * 111_320
@@ -497,7 +501,7 @@ class BusGuide:
                 start_hour = int(running.min())
             hrow = hourly[hourly["hour"] == start_hour]
             if hrow.empty or not (hrow["trips"].iloc[0] > 0):
-                raise GuideError(f"{route}번은 {hour}시에 이 정류장을 지나는 버스의 운행 데이터가 없습니다")
+                raise NotRunningError(f"{route}번은 {hour}시에 이 정류장을 지나는 버스의 운행 데이터가 없습니다")
             interval = 60.0 / float(hrow["trips"].iloc[0])
             seg = day["segments"]
             ridden = seg[(seg["hour"] == start_hour) & (seg["stop_seq"] >= board["seq"]) & (seg["stop_seq"] < alight["seq"])]
@@ -513,7 +517,7 @@ class BusGuide:
             if first_at is not None and last_at is not None:
                 now = clock_minute % MINUTES_PER_DAY
                 if not any(first_at <= t <= last_at for t in (now, now + MINUTES_PER_DAY)):
-                    raise GuideError(f"{route}번은 {_clock_of(now)}에 이 정류장을 지나는 버스가 없습니다 "
+                    raise NotRunningError(f"{route}번은 {_clock_of(now)}에 이 정류장을 지나는 버스가 없습니다 "
                                      f"(첫차 {_clock_of(first_at)} · 막차 {_clock_of(last_at)}쯤)")
             interval = meta.get("interval")
             if interval is None or pd.isna(interval) or interval <= 0:
@@ -634,7 +638,7 @@ class BusGuide:
         if far:
             origins = [{**s, "walk_m": 0} for s in origins]
 
-        options = []
+        options, not_running = [], 0
         # 정류장 수가 적은 후보부터 계산. 그 시간대에 안 다니는 노선(심야버스 등)은 빼고, 쓸 수 있는 후보가 찰 때까지 더 봄
         # 현재 위치가 도착지 바로 옆이면 걸어갈 거리만 알림. 정류장 이름으로 출발했으면 버스 경로도 함께 찾음:
         # 걸을 거리는 직선거리라 다리·고가처럼 걸어서 건널 수 없는 길일 수 있음 (이슈 #22)
@@ -644,6 +648,9 @@ class BusGuide:
                 break
             try:
                 detail = self._legs(legs, date, hour)
+            except NotRunningError:
+                not_running += 1          # 경로가 하나도 없을 때 "그 시각엔 안 다님"을 이유로 알리려고 셈
+                continue
             except GuideError:
                 continue
             # 정류장이 걸어갈 거리 밖(far)이면 첫 구간의 walk_m이 0이라 방향이 붙지 않음 (출발지 안내 origin.walk_dir에서만 말함)
@@ -666,7 +673,7 @@ class BusGuide:
         options.sort(key=lambda o: o["total_min"])
         return {"origins": origins, "named_dests": named_dests, "options": options[:GUIDE_MAX_OPTIONS], "walk_only": walk_only,
                 "origin_name": origin_name, "origin_label": origin_label, "dest_name": dest_name, "far": far,
-                "origin_walk_m": origin_walk_m}
+                "origin_walk_m": origin_walk_m, "not_running": not_running}
 
     def find(self, date, hour: int, destination: str, origin: str | None = None,
              lat: float | None = None, lng: float | None = None) -> dict:
@@ -715,6 +722,8 @@ class BusGuide:
                                     if not origin and origin_walk_m else None)},
             "destination": {"stop": dest_name, "lat": near_dest["lat"], "lng": near_dest["lng"], "ambiguous": len(dest_places) > 1},
             "options": options, "recommendation": None, "walk_only": walk_only, "assumption": self.assumption(),
+            # 경로 후보 가운데 그 시각에 안 다녀서(막차 지남·첫차 전) 뺀 수. 경로가 없을 때 이유를 알리는 데 씀
+            "not_running": plan["not_running"],
             "basis": self.basis(),
         }
         if not options:
