@@ -77,3 +77,66 @@ def test_unhelpful_answers_become_question_candidates():
     items = to_candidates(rows)
     assert [(i["id"], i["q"], i["expect_tools"]) for i in items] == [("C9", "강남역 가는 버스", ["ask"]), ("C5", "내일 비 와?", ["none"])]
     assert "맞는 기능으로 고친 뒤" in items[0]["note"] and items[0]["answer_then"] == "근거를 찾을 수 없음"
+
+
+def test_double_click_updates_the_row_the_other_request_saved(monkeypatch):
+    # 재현 (이슈 #75-2): 같은 답변을 동시에 두 번 누르면 두 요청이 모두 "줄 없음"을 보고 넣다가 chat_id 유일 제약에 걸림.
+    # 예전엔 예외가 API까지 올라가 "DB에 연결할 수 없어"(503)로 안내함. 이제 먼저 들어간 줄을 고쳐 저장한 값을 돌려줌
+    import asyncio
+    import datetime as dt
+    from types import SimpleNamespace
+
+    from sqlalchemy.exc import IntegrityError
+
+    from app.db import database as db
+
+    other = SimpleNamespace(helpful=True, updated_at=dt.datetime(2026, 12, 12, 9, 0))     # 다른 요청이 먼저 넣은 줄
+    steps = []
+
+    class Rows:
+        def __init__(self, row):
+            self.row = row
+
+        def scalars(self):
+            return self
+
+        def first(self):
+            return self.row
+
+        def one(self):
+            assert self.row is not None
+            return self.row
+
+    class Session:
+        def __init__(self):
+            self.rolled_back = False
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def get(self, model, key):
+            return SimpleNamespace(id=key, domain="bus")
+
+        async def execute(self, query):
+            return Rows(other if self.rolled_back else None)     # 처음 읽을 때는 아직 없음
+
+        def add(self, row):
+            steps.append("add")
+
+        async def commit(self):
+            steps.append("commit")
+            if not self.rolled_back:
+                raise IntegrityError("INSERT chat_feedback", {}, Exception("Duplicate entry for key 'chat_id'"))
+
+        async def rollback(self):
+            steps.append("rollback")
+            self.rolled_back = True
+
+    monkeypatch.setitem(db.state, "available", True)
+    monkeypatch.setattr(db, "SessionLocal", Session)
+    saved = asyncio.run(repo.save_chat_feedback("bus", 7, False))
+    assert steps == ["add", "commit", "rollback", "commit"]
+    assert saved["chat_id"] == 7 and saved["helpful"] is False and other.helpful is False

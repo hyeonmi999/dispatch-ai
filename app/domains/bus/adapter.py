@@ -46,7 +46,7 @@ from app.db import repository as repo
 from app.core.history import past_reviews_for
 from app.domains.bus.calibration import load_ratios
 from app.domains.bus.backtest import backtest_summary
-from app.domains.bus import drift, review_history
+from app.domains.bus import drift as drift_results, review_history     # 메서드 drift와 이름이 겹치지 않게 (이슈 #75-8)
 from app.domains.bus.features import daytype_of
 from app.domains.bus.topis import TopisError, list_snapshots
 from app.domains.bus.traffic import TrafficAlerts, plan_from
@@ -182,7 +182,7 @@ class BusAdapter(DomainAdapter):
         """예측 오차 점검 결과를 그대로 읽음 (판정을 다시 계산하지 않음). 담당자 결정은 화면(GET /api/bus/drift)에서 봄"""
         limit = max(1, min(int(payload.get("limit") or DRIFT_LIST_LIMIT), LIST_LIMIT_MAX))
         rules = {"mae_ratio": DRIFT_MAE_RATIO, "p90_coverage_min": DRIFT_P90_COVERAGE_MIN, "min_days": DRIFT_MIN_DAYS}
-        return {"rules": rules, "items": drift.list_checks(limit)}
+        return {"rules": rules, "items": drift_results.list_checks(limit)}
 
     def route_info(self, payload: dict, today: dt.date | None = None) -> dict:
         req = BusRouteInfoRequest(**payload)
@@ -593,7 +593,7 @@ class BusAdapter(DomainAdapter):
 
         @r.get("/drift", response_model=BusDriftList, summary="예측 오차 점검과 재학습 권고 (요청 R-3, 최근 기간부터)")
         async def drift_checks(limit: int = Query(DRIFT_LIST_LIMIT, ge=1, le=LIST_LIMIT_MAX)):
-            items = drift.list_checks(limit)
+            items = drift_results.list_checks(limit)
             try:
                 reviews = await repo.get_retrain_reviews("bus", [item["id"] for item in items])
             except Exception as e:      # 서버가 뜬 뒤에 DB가 꺼진 경우: 판정은 보여 주고 결정만 비움
@@ -605,7 +605,7 @@ class BusAdapter(DomainAdapter):
 
         @r.post("/drift/{check_id}/review", response_model=BusDriftCheck, summary="재학습 권고에 대한 담당자 결정 (승인·보류·반려)")
         async def review_drift(check_id: str, req: BusDriftReviewRequest):
-            item = drift.load_check(check_id)
+            item = drift_results.load_check(check_id)
             if item is None:
                 raise HTTPException(404, f"점검 결과가 없습니다: {check_id}")
             if not item.get("recommend"):

@@ -42,6 +42,7 @@ NEGATIVE_FILE = "eval/agent_eval.negative.json"
 
 from app.core.prompts import CHAT_ROUTER_SYSTEM_MESSAGE as ROUTER_SYSTEM  # noqa: E402
 from app.core.prompts import CHAT_ROUTER_TOOLS as TOOLS  # noqa: E402
+from app.config import CHAT_ROUTER_MAX_TOKENS  # noqa: E402
 
 
 def load_items(paraphrase_file: str = PARAPHRASE_FILE) -> tuple[list[dict], str, dict]:
@@ -135,12 +136,8 @@ def summarize_negatives(rows: list[dict], key: str) -> dict:
 
 
 def llm_label(text: str) -> str:
-    """LLM이 쓴 글에서 기능 이름을 읽음. 목록에 없는 말이면 'invalid'"""
-    words = text.strip().lower().replace("`", " ").replace(".", " ").replace(":", " ").split()
-    for word in words:
-        if word in TOOLS:
-            return word
-    return "invalid"
+    """LLM이 쓴 글에서 기능 이름을 읽음: 서비스와 같은 함수 (따로 두면 "서비스와 같은 조건에서 쟀다"가 깨짐, 이슈 #76-4)"""
+    return agent.route_label(text)
 
 
 def summarize(rows: list[dict], key: str, ambiguous: dict | None = None) -> dict:
@@ -217,7 +214,7 @@ def main():
             if row["expected"] is None:
                 continue
             t0 = time.perf_counter()
-            raw = llm_module.generate(args.llm, ROUTER_SYSTEM, row["q"], 16)
+            raw = llm_module.generate(args.llm, ROUTER_SYSTEM, row["q"], CHAT_ROUTER_MAX_TOKENS)     # 서비스와 같은 값 (이슈 #76-3)
             row.update(llm=llm_label(raw), llm_raw=raw.strip()[:60], llm_seconds=round(time.perf_counter() - t0, 3))
             mark = lambda key: "O" if row[key] == row["expected"] else "X"
             print(f"{row['id']:8s} 기대 {row['expected']:10s} 규칙 {mark('keyword')} {row['keyword']:10s} LLM {mark('llm')} {row['llm']:10s} {row['q'][:36]}", flush=True)

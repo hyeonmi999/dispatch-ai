@@ -13,6 +13,8 @@
 #   GET  /api/advisories/batches       권고 이력 (시간대별 전체 노선 묶음)
 #   POST /api/advisories/{id}/review   담당자 검토 결과 기록
 
+import logging
+
 import anyio
 from fastapi import APIRouter, Body, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
@@ -32,6 +34,7 @@ from app.db import database as db
 from app.db import repository as repo
 
 router = APIRouter(prefix="/api")
+logger = logging.getLogger(__name__)
 
 
 def get_domain(name: str) -> DomainAdapter:
@@ -162,7 +165,7 @@ async def chat_feedback(domain: str, chat_id: int, req: ChatFeedbackRequest):
     try:
         saved = await repo.save_chat_feedback(domain, chat_id, req.helpful)
     except Exception as error:      # 서버가 뜬 뒤에 DB가 꺼진 경우
-        print(f"⚠️ 챗봇 평가 저장 실패: {error}")
+        logger.warning("챗봇 평가 저장 실패: %s", error)
         saved = None
     if saved is None:
         raise HTTPException(503, "DB에 연결할 수 없어 평가를 남기지 못했습니다. MariaDB를 켠 뒤 다시 시도하세요")
