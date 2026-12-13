@@ -13,7 +13,7 @@ tags:
 
 # DB qa_log
 
-- 모델: [`QALog`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L80) in [[app.db.database]]
+- 모델: [`QALog`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L80) in [[app.db.database]]
 - 기능: [[F-05 법규 질의응답 (RAG)]] · [[F-07 권고 검토·이력]]
 
 ## 컬럼
@@ -33,8 +33,8 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`save_qa`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L125)
+- [`save_qa`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L129)
 
 ## 이 테이블에 닿는 API
 
-- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L99)
+- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L110)

@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[공통 계층]]: 도메인과 무관한 처리: 어댑터 인터페이스·레지스트리, RAG, LLM, 권고 공통, 챗봇
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/core/forecaster.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/forecaster.py) (45줄)
+- 원문: [app/core/forecaster.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/forecaster.py) (60줄)
 - 계층: [[공통 계층]]
 - 기능: [[F-02 승객 수 예측]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -34,7 +34,9 @@ tags:
 ```mermaid
 flowchart LR
     n_app_2ecore_2eforecaster["core.forecaster"]:::me
+    n_app_2edomains_2ebus_2edrift["bus.drift"]:::code --> n_app_2ecore_2eforecaster
     n_app_2edomains_2ebus_2eforecaster["bus.forecaster"]:::code --> n_app_2ecore_2eforecaster
+    tests_n["테스트 1개가 import"]:::more -.-> n_app_2ecore_2eforecaster
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -48,10 +50,15 @@ flowchart LR
 
 ## 의존
 
-- 이 파일을 쓰는 것: [[app.domains.bus.forecaster]]
+- 이 파일을 쓰는 것: [[app.domains.bus.drift]] · [[app.domains.bus.forecaster]]
+
+## 이 파일을 import하는 테스트
+
+[[tests.test_forecast]]
 
 ## 주요 정의
 
-- class [`Forecaster`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/forecaster.py#L12)
-    - [fit](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/forecaster.py#L18) · [load](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/forecaster.py#L22) · [metrics](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/forecaster.py#L26)
-- def [`evaluate_mae`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/forecaster.py#L30)
+- class [`Forecaster`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/forecaster.py#L12)
+    - [fit](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/forecaster.py#L18) · [load](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/forecaster.py#L22) · [metrics](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/forecaster.py#L26)
+- def [`wape_pct`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/forecaster.py#L30)
+- def [`evaluate_mae`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/forecaster.py#L43)

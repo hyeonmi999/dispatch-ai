@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [tests/test_chat_feedback.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_feedback.py) (80줄)
+- 원문: [tests/test_chat_feedback.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py) (80줄)
 - 계층: [[테스트]]
 - 기능: [[E-6 챗봇 답변 평가]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -49,8 +49,8 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/{domain}/chat/feedback` → [[app.api.routes]] [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L162)
-- `POST /api/{domain}/chat/{chat_id}/feedback` → [[app.api.routes]] [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L146)
+- `GET /api/{domain}/chat/feedback` → [[app.api.routes]] [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L176)
+- `POST /api/{domain}/chat/{chat_id}/feedback` → [[app.api.routes]] [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L160)
 
 ## 의존
 
@@ -67,10 +67,10 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`saved`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_feedback.py#L13)
-- def [`test_feedback_is_saved_and_can_be_changed`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_feedback.py#L27)
-- def [`test_feedback_for_unknown_chat_is_404`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_feedback.py#L34)
-- def [`test_feedback_request_must_say_helpful_or_not`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_feedback.py#L39)
-- def [`test_feedback_without_db_is_503`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_feedback.py#L45)
-- def [`test_feedback_list_passes_filter`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_feedback.py#L54)
-- def [`test_unhelpful_answers_become_question_candidates`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_chat_feedback.py#L68)
+- def [`saved`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L13)
+- def [`test_feedback_is_saved_and_can_be_changed`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L27)
+- def [`test_feedback_for_unknown_chat_is_404`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L34)
+- def [`test_feedback_request_must_say_helpful_or_not`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L39)
+- def [`test_feedback_without_db_is_503`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L45)
+- def [`test_feedback_list_passes_filter`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L54)
+- def [`test_unhelpful_answers_become_question_candidates`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L68)

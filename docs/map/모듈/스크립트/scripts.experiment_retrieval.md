@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [scripts/experiment_retrieval.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/experiment_retrieval.py) (196줄)
+- 원문: [scripts/experiment_retrieval.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/experiment_retrieval.py) (196줄)
 - 계층: [[배치·도구]]
 - 기능: [[F-26 법규 답변 정확도 개선]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -57,8 +57,8 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`knowledge_base`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/experiment_retrieval.py#L55)
-- def [`retrieval_block`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/experiment_retrieval.py#L67)
-- def [`answer_block`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/experiment_retrieval.py#L94)
-- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/experiment_retrieval.py#L140)
+- def [`knowledge_base`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/experiment_retrieval.py#L55)
+- def [`retrieval_block`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/experiment_retrieval.py#L67)
+- def [`answer_block`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/experiment_retrieval.py#L94)
+- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/experiment_retrieval.py#L140)
 - 그 밖에 내부 함수(`_`로 시작) 1개

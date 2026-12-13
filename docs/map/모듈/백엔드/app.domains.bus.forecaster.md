@@ -26,7 +26,7 @@ tags:
 > **어디에 있나** — [[도메인 계층]]: 도메인별 계산. bus만 구현되어 있고 logistics·field_service는 501
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]], [[오정훈]]
 
-- 원문: [app/domains/bus/forecaster.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py) (408줄)
+- 원문: [app/domains/bus/forecaster.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py) (454줄)
 - 계층: [[도메인 계층]]
 - 기능: [[F-02 승객 수 예측]]
 - 고친 사람 (커밋 많은 순): [[박성훈]], [[오정훈]]
@@ -39,13 +39,17 @@ flowchart LR
     n_app_2edomains_2ebus_2eadapter["bus.adapter"]:::code --> n_app_2edomains_2ebus_2eforecaster
     n_app_2edomains_2ebus_2eadvisor["bus.advisor"]:::code --> n_app_2edomains_2ebus_2eforecaster
     n_scripts_2ebacktest["backtest"]:::code --> n_app_2edomains_2ebus_2eforecaster
+    n_scripts_2ecalibrate_5fp90["calibrate_p90"]:::code --> n_app_2edomains_2ebus_2eforecaster
     n_scripts_2echeck_5fdrift["check_drift"]:::code --> n_app_2edomains_2ebus_2eforecaster
+    n_scripts_2ecompare_5fruntime["compare_runtime"]:::code --> n_app_2edomains_2ebus_2eforecaster
     n_scripts_2eexplain_5fprediction_5ferror["explain_prediction_error"]:::code --> n_app_2edomains_2ebus_2eforecaster
+    n_scripts_2efleet_5fmargin["fleet_margin"]:::code --> n_app_2edomains_2ebus_2eforecaster
     n_scripts_2etrain_5fbus["train_bus"]:::code --> n_app_2edomains_2ebus_2eforecaster
     n_app_2edomains_2ebus_2eforecaster --> n_app_2ecore_2eforecaster["core.forecaster"]:::code
     n_app_2edomains_2ebus_2eforecaster --> n_app_2edomains_2ebus_2ecalibration["bus.calibration"]:::code
     n_app_2edomains_2ebus_2eforecaster --> n_app_2edomains_2ebus_2edata["bus.data"]:::code
     n_app_2edomains_2ebus_2eforecaster --> n_app_2edomains_2ebus_2efeatures["bus.features"]:::code
+    n_app_2edomains_2ebus_2eforecaster --> n_app_2edomains_2ebus_2emodel_5fversions["bus.model_versions"]:::code
     tests_n["테스트 2개가 import"]:::more -.-> n_app_2edomains_2ebus_2eforecaster
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
@@ -60,8 +64,8 @@ flowchart LR
 
 ## 의존
 
-- 이 파일이 쓰는 것: [[app.config]] · [[app.core.forecaster]] · [[app.domains.bus.calibration]] · [[app.domains.bus.data]] · [[app.domains.bus.features]]
-- 이 파일을 쓰는 것: [[app.domains.bus.adapter]] · [[app.domains.bus.advisor]] · [[scripts.backtest]] · [[scripts.check_drift]] · [[scripts.explain_prediction_error]] · [[scripts.train_bus]]
+- 이 파일이 쓰는 것: [[app.config]] · [[app.core.forecaster]] · [[app.domains.bus.calibration]] · [[app.domains.bus.data]] · [[app.domains.bus.features]] · [[app.domains.bus.model_versions]]
+- 이 파일을 쓰는 것: [[app.domains.bus.adapter]] · [[app.domains.bus.advisor]] · [[scripts.backtest]] · [[scripts.calibrate_p90]] · [[scripts.check_drift]] · [[scripts.compare_runtime]] · [[scripts.explain_prediction_error]] · [[scripts.fleet_margin]] · [[scripts.train_bus]]
 
 ## 이 파일을 import하는 테스트
 
@@ -69,14 +73,14 @@ flowchart LR
 
 ## 쓰는 설정값
 
-`BUS_EARLY_STOP_DAYS` · `BUS_LOAD_WINDOW_HOURS` · `BUS_VALID_START` · `BUS_XGB_EARLY_STOP_ROUNDS` · `BUS_XGB_MAX_TREES` · `MODELS_DIR` · `PROCESSED_DIR` — [[설정값 보기]]
+`BUS_EARLY_STOP_DAYS` · `BUS_LOAD_WINDOW_HOURS` · `BUS_VALID_START` · `BUS_XGB_EARLY_STOP_ROUNDS` · `BUS_XGB_MAX_TREES` · `EVAL_RESULTS_DIR` · `MODELS_DIR` · `PROCESSED_DIR` — [[설정값 보기]]
 
 ## 주요 정의
 
-- def [`trips_source_date`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L60)
-- def [`forward_window`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L76)
-- class [`BusForecaster`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L88)
-    - [model_version](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L99) · [split_dates](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L106) · [fit](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L114) · [_evaluate](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L223) · [_print_metrics](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L257) · [_save_load_profile](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L280) · [rebuild_load_profile](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L289) · [_build_load_profile](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L297) · [load](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L323) · [ready](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L333) · [metrics](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L336) · [date_range](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L343) · [excluded_by_date](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L357) · [day_frame](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L365) · [_future_frames](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L377) · [profile_for](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/forecaster.py#L401)
+- def [`trips_source_date`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L63)
+- def [`forward_window`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L79)
+- class [`BusForecaster`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L91)
+    - [model_version](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L102) · [split_dates](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L109) · [fit](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L117) · [_compare_previous](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L231) · [_evaluate](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L267) · [_print_metrics](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L301) · [_save_load_profile](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L326) · [rebuild_load_profile](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L335) · [_build_load_profile](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L343) · [load](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L369) · [ready](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L379) · [metrics](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L382) · [date_range](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L389) · [excluded_by_date](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L403) · [day_frame](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L411) · [_future_frames](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L423) · [profile_for](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/forecaster.py#L447)
 
 ## 이 파일이 나오는 곳
 

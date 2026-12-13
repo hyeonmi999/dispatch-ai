@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[도메인 계층]]: 도메인별 계산. bus만 구현되어 있고 logistics·field_service는 501
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/domains/bus/drift.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/drift.py) (195줄)
+- 원문: [app/domains/bus/drift.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/drift.py) (203줄)
 - 계층: [[도메인 계층]]
 - 기능: [[R-3 모델 점검·재학습 권고]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -36,6 +36,7 @@ flowchart LR
     n_app_2edomains_2ebus_2edrift["bus.drift"]:::me
     n_app_2edomains_2ebus_2eadapter["bus.adapter"]:::code --> n_app_2edomains_2ebus_2edrift
     n_scripts_2echeck_5fdrift["check_drift"]:::code --> n_app_2edomains_2ebus_2edrift
+    n_app_2edomains_2ebus_2edrift --> n_app_2ecore_2eforecaster["core.forecaster"]:::code
     n_app_2edomains_2ebus_2edrift --> n_app_2edomains_2ebus_2ecalibration["bus.calibration"]:::code
     tests_n["테스트 2개가 import"]:::more -.-> n_app_2edomains_2ebus_2edrift
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
@@ -51,7 +52,7 @@ flowchart LR
 
 ## 의존
 
-- 이 파일이 쓰는 것: [[app.config]] · [[app.domains.bus.calibration]]
+- 이 파일이 쓰는 것: [[app.config]] · [[app.core.forecaster]] · [[app.domains.bus.calibration]]
 - 이 파일을 쓰는 것: [[app.domains.bus.adapter]] · [[scripts.check_drift]]
 
 ## 이 파일을 import하는 테스트
@@ -64,12 +65,12 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`check_id`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/drift.py#L40)
-- def [`judge`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/drift.py#L75)
-- def [`weeks`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/drift.py#L149)
-- def [`save_check`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/drift.py#L162)
-- def [`load_check`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/drift.py#L170)
-- def [`list_checks`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/drift.py#L180)
+- def [`check_id`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/drift.py#L41)
+- def [`judge`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/drift.py#L83)
+- def [`weeks`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/drift.py#L157)
+- def [`save_check`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/drift.py#L170)
+- def [`load_check`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/drift.py#L178)
+- def [`list_checks`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/drift.py#L188)
 - 그 밖에 내부 함수(`_`로 시작) 2개
 
 ## 이 파일이 나오는 곳

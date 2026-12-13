@@ -50,7 +50,7 @@ flowchart LR
 
 | 메서드·경로 | 처리 함수 | 설명 | 부르는 화면 |
 |---|---|---|---|
-| `GET /api/bus/optimize/runs` | [[app.domains.bus.adapter]] [`optimize_runs`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L441) | 최적화 실행 이력 (최근부터) | [[OptimizePanel.vue]] |
+| `GET /api/bus/optimize/runs` | [[app.domains.bus.adapter]] [`optimize_runs`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L586) | 최적화 실행 이력 (최근부터) | [[OptimizePanel.vue]] |
 
 ## 호출 그림 (코드에서 자동)
 
@@ -92,9 +92,9 @@ flowchart LR
 
 ## 원문 (담당자가 쓴 문서에서 그대로 옮김)
 
-펼쳐서 읽습니다. 링크는 기준 커밋의 GitHub 원문입니다.
+펼쳐서 읽습니다. 링크는 GitHub 원문입니다(어느 시점의 원문인지는 `00 홈`의 여는 법 4번).
 
-> [!quote]- 담당 가이드: Step 2. 최적화·챗봇 이력 DB (F-24) · [원문](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/docs/guides/guide-ai-platform-oh.md)
+> [!quote]- 담당 가이드: Step 2. 최적화·챗봇 이력 DB (F-24) · [원문](https://github.com/hyeonmi999/dispatch-ai/blob/dev/docs/guides/guide-ai-platform-oh.md)
 > - 할 일: 최적화를 돌린 결과와 챗봇 대화를 DB에 한 줄씩 저장한다. 나중에 이력 화면에서 다시 보거나, 틀린 답을 찾거나, 발표에서 사용 기록을 보여 줄 때 쓴다.
 > - 결과물: 저장 테이블 2개
 > - 확인: 최적화·챗봇을 한 번씩 쓰고 DB에 기록이 생기는지, DB를 꺼도 기능은 그대로 되는지 확인하면 완료

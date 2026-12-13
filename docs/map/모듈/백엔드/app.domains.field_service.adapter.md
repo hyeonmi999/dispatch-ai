@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[도메인 계층]]: 도메인별 계산. bus만 구현되어 있고 logistics·field_service는 501
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [app/domains/field_service/adapter.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/field_service/adapter.py) (32줄)
+- 원문: [app/domains/field_service/adapter.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/field_service/adapter.py) (32줄)
 - 계층: [[도메인 계층]]
 - 기능: [[F-00 공통 플랫폼·도메인 확장]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -54,6 +54,6 @@ flowchart LR
 
 ## 주요 정의
 
-- class [`FieldServicePredictRequest`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/field_service/adapter.py#L15)
-- class [`FieldServiceAdviseRequest`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/field_service/adapter.py#L22)
-- class [`FieldServiceAdapter`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/field_service/adapter.py#L26)
+- class [`FieldServicePredictRequest`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/field_service/adapter.py#L15)
+- class [`FieldServiceAdviseRequest`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/field_service/adapter.py#L22)
+- class [`FieldServiceAdapter`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/field_service/adapter.py#L26)

@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [scripts/make_sample_data.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/make_sample_data.py) (202줄)
+- 원문: [scripts/make_sample_data.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/make_sample_data.py) (202줄)
 - 계층: [[배치·도구]]
 - 기능: [[F-01 승차·날씨 데이터 수집]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -56,7 +56,7 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`interpolate`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/make_sample_data.py#L45)
-- def [`make_geo`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/make_sample_data.py#L58)
-- def [`make_weather`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/make_sample_data.py#L91)
-- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/make_sample_data.py#L105)
+- def [`interpolate`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/make_sample_data.py#L45)
+- def [`make_geo`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/make_sample_data.py#L58)
+- def [`make_weather`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/make_sample_data.py#L91)
+- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/make_sample_data.py#L105)

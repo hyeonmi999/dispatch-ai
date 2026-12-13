@@ -40,7 +40,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[오정훈]], [[김주혜]] · 커밋으로 고친 사람 [[박성훈]], [[오정훈]]
 
-- 원문: [tests/test_api.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py) (109줄)
+- 원문: [tests/test_api.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py) (109줄)
 - 계층: [[테스트]]
 - 기능: [[F-00 공통 플랫폼·도메인 확장]] · [[F-02 승객 수 예측]] · [[F-04 규칙 기반 배차 권고]] · [[F-05 법규 질의응답 (RAG)]] · [[F-25 배차 상담 챗봇]] · [[F-28 버스 길안내 (챗봇)]] · [[F-29 노선 정보 안내 (챗봇)]] · [[F-36 법규 문서 관리 백오피스]]
 - 고친 사람 (커밋 많은 순): [[박성훈]], [[오정훈]]
@@ -64,18 +64,18 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/bus/documents` → [[app.domains.bus.adapter]] [`list_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L311)
-- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L336)
-- `GET /api/bus/routes/{route}/info` → [[app.domains.bus.adapter]] [`route_info_api`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L488)
-- `GET /api/domains` → [[app.api.routes]] [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L62)
-- `GET /api/{domain}/schema` → [[app.api.routes]] [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L67)
-- `POST /api/bus/advise/all` → [[app.domains.bus.adapter]] [`advise_all`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L402)
-- `POST /api/bus/documents` → [[app.domains.bus.adapter]] [`create_document`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L316)
-- `POST /api/bus/guide` → [[app.domains.bus.adapter]] [`guide_route`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L492)
-- `POST /api/{domain}/advise` → [[app.api.routes]] [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L115)
-- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L99)
-- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L131)
-- `POST /api/{domain}/predict` → [[app.api.routes]] [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L77)
+- `GET /api/bus/documents` → [[app.domains.bus.adapter]] [`list_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L452)
+- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L477)
+- `GET /api/bus/routes/{route}/info` → [[app.domains.bus.adapter]] [`route_info_api`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L636)
+- `GET /api/domains` → [[app.api.routes]] [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L73)
+- `GET /api/{domain}/schema` → [[app.api.routes]] [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L78)
+- `POST /api/bus/advise/all` → [[app.domains.bus.adapter]] [`advise_all`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L546)
+- `POST /api/bus/documents` → [[app.domains.bus.adapter]] [`create_document`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L457)
+- `POST /api/bus/guide` → [[app.domains.bus.adapter]] [`guide_route`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L640)
+- `POST /api/{domain}/advise` → [[app.api.routes]] [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L126)
+- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L110)
+- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
+- `POST /api/{domain}/predict` → [[app.api.routes]] [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L88)
 
 ## 의존
 
@@ -101,15 +101,15 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L5)
-- def [`test_domains_registry`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L9)
-- def [`test_predict`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L14)
-- def [`test_predict_future_within_horizon`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L23)
-- def [`test_ask_found_has_sources`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L29)
-- def [`test_ask_not_found`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L36)
-- def [`test_advise_fields`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L42)
-- def [`test_not_implemented_domains`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L54)
-- def [`test_openai_without_key_gives_clear_error`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L61)
-- def [`test_advise_all_routes_sorted_by_urgency`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L68)
-- def [`test_error_responses_share_status_and_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L93)
-- def [`test_error_detail_is_kept_as_before`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_api.py#L104)
+- def [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L5)
+- def [`test_domains_registry`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L9)
+- def [`test_predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L14)
+- def [`test_predict_future_within_horizon`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L23)
+- def [`test_ask_found_has_sources`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L29)
+- def [`test_ask_not_found`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L36)
+- def [`test_advise_fields`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L42)
+- def [`test_not_implemented_domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L54)
+- def [`test_openai_without_key_gives_clear_error`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L61)
+- def [`test_advise_all_routes_sorted_by_urgency`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L68)
+- def [`test_error_responses_share_status_and_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L93)
+- def [`test_error_detail_is_kept_as_before`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_api.py#L104)

@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[화면 계층]]: Vue 3 + Vite 패널 대시보드. API 호출은 api.js 한 곳에서만 함
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [frontend/src/components/OptimizePanel.vue](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/frontend/src/components/OptimizePanel.vue) (357줄)
+- 원문: [frontend/src/components/OptimizePanel.vue](https://github.com/hyeonmi999/dispatch-ai/blob/dev/frontend/src/components/OptimizePanel.vue) (367줄)
 - 계층: [[화면 계층]]
 - 기능: [[F-13 전 노선 배차 최적화 알고리즘]] · [[F-15 시뮬레이션·최적화 결과 화면]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -48,8 +48,8 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/bus/optimize/runs` → [[app.domains.bus.adapter]] [`optimize_runs`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L441)
-- `POST /api/bus/optimize` → [[app.domains.bus.adapter]] [`optimize_dispatch`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L425)
+- `GET /api/bus/optimize/runs` → [[app.domains.bus.adapter]] [`optimize_runs`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L586)
+- `POST /api/bus/optimize` → [[app.domains.bus.adapter]] [`optimize_dispatch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L570)
 
 ## 의존
 

@@ -27,7 +27,7 @@ tags:
 > **어디에 있나** — [[화면 계층]]: Vue 3 + Vite 패널 대시보드. API 호출은 api.js 한 곳에서만 함
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[박성훈]] · 커밋으로 고친 사람 [[김주혜]], [[오정훈]], [[박성훈]]
 
-- 원문: [frontend/src/components/PanelGrid.vue](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/frontend/src/components/PanelGrid.vue) (178줄)
+- 원문: [frontend/src/components/PanelGrid.vue](https://github.com/hyeonmi999/dispatch-ai/blob/dev/frontend/src/components/PanelGrid.vue) (178줄)
 - 계층: [[화면 계층]]
 - 기능: [[F-06 대시보드 화면]] · [[P-6 내 화면 탭·디자인]]
 - 고친 사람 (커밋 많은 순): [[김주혜]], [[오정훈]], [[박성훈]]

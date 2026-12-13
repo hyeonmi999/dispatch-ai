@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [scripts/fetch_network_stops.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/fetch_network_stops.py) (155줄)
+- 원문: [scripts/fetch_network_stops.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/fetch_network_stops.py) (155줄)
 - 계층: [[배치·도구]]
 - 기능: [[F-28 버스 길안내 (챗봇)]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -56,8 +56,8 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`fetch_route`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/fetch_network_stops.py#L64)
-- def [`has_timing`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/fetch_network_stops.py#L82)
-- def [`write_routes`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/fetch_network_stops.py#L91)
-- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/fetch_network_stops.py#L104)
+- def [`fetch_route`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/fetch_network_stops.py#L64)
+- def [`has_timing`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/fetch_network_stops.py#L82)
+- def [`write_routes`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/fetch_network_stops.py#L91)
+- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/fetch_network_stops.py#L104)
 - 그 밖에 내부 함수(`_`로 시작) 2개

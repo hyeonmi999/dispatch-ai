@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [tests/test_simulate.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_simulate.py) (122줄)
+- 원문: [tests/test_simulate.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_simulate.py) (122줄)
 - 계층: [[테스트]]
 - 기능: [[F-12 배차간격 변경 시뮬레이션]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -48,8 +48,8 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L336)
-- `POST /api/bus/simulate` → [[app.domains.bus.adapter]] [`simulate_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L421)
+- `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L477)
+- `POST /api/bus/simulate` → [[app.domains.bus.adapter]] [`simulate_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L566)
 
 ## 의존
 
@@ -67,11 +67,11 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`test_shorter_interval_lowers_congestion`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_simulate.py#L18)
-- def [`test_same_interval_as_now_changes_nothing`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_simulate.py#L37)
-- def [`test_congestion_scales_with_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_simulate.py#L53)
-- def [`test_interval_outside_route_limits_is_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_simulate.py#L67)
-- def [`test_unknown_route_and_bad_input`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_simulate.py#L81)
-- def [`test_fleet_need_grows_with_shorter_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_simulate.py#L95)
-- def [`test_fleet_need_counts_departures_in_last_run_time`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_simulate.py#L110)
+- def [`test_shorter_interval_lowers_congestion`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_simulate.py#L18)
+- def [`test_same_interval_as_now_changes_nothing`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_simulate.py#L37)
+- def [`test_congestion_scales_with_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_simulate.py#L53)
+- def [`test_interval_outside_route_limits_is_rejected`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_simulate.py#L67)
+- def [`test_unknown_route_and_bad_input`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_simulate.py#L81)
+- def [`test_fleet_need_grows_with_shorter_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_simulate.py#L95)
+- def [`test_fleet_need_counts_departures_in_last_run_time`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_simulate.py#L110)
 - 그 밖에 내부 함수(`_`로 시작) 2개

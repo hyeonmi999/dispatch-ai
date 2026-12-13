@@ -28,7 +28,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 [[오정훈]], [[김주혜]] · 커밋으로 고친 사람 [[김주혜]], [[오정훈]]
 
-- 원문: [scripts/eval_agent.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_agent.py) (175줄)
+- 원문: [scripts/eval_agent.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_agent.py) (175줄)
 - 계층: [[배치·도구]]
 - 기능: [[F-25 배차 상담 챗봇]] · [[F-33 챗봇 채점 문제집]]
 - 고친 사람 (커밋 많은 순): [[김주혜]], [[오정훈]]
@@ -65,8 +65,8 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`expected_tools`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_agent.py#L37)
-- def [`keyword_rules`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_agent.py#L60)
-- def [`validate_items`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_agent.py#L72)
-- def [`judge`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_agent.py#L94)
-- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/eval_agent.py#L119)
+- def [`expected_tools`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_agent.py#L37)
+- def [`keyword_rules`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_agent.py#L60)
+- def [`validate_items`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_agent.py#L72)
+- def [`judge`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_agent.py#L94)
+- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_agent.py#L119)

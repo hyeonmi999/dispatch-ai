@@ -5,6 +5,7 @@ layer: "테스트"
 source: "tests/test_contracts.py"
 owners:
   - "박성훈"
+  - "오정훈"
 features:
   - "F-21"
 aliases:
@@ -14,6 +15,7 @@ tags:
   - "layer/테스트"
   - "feature/F-21"
   - "owner/박성훈"
+  - "owner/오정훈"
 ---
 
 # tests.test_contracts
@@ -22,12 +24,12 @@ tags:
 > **하는 일** — (설명 없음)
 > **어느 기능의 일부인가** — [[F-21 개발 룰·API 규격 확정]] (오정훈)
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
-> **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[박성훈]]
+> **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[박성훈]], [[오정훈]]
 
-- 원문: [tests/test_contracts.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_contracts.py) (45줄)
+- 원문: [tests/test_contracts.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_contracts.py) (47줄)
 - 계층: [[테스트]]
 - 기능: [[F-21 개발 룰·API 규격 확정]]
-- 고친 사람 (커밋 많은 순): [[박성훈]]
+- 고친 사람 (커밋 많은 순): [[박성훈]], [[오정훈]]
 
 ## 이웃 그래프 (나를 쓰는 파일 → 나 → 내가 쓰는 파일)
 
@@ -56,5 +58,5 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`test_contract_example_matches_schema`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/tests/test_contracts.py#L39)
+- def [`test_contract_example_matches_schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_contracts.py#L41)
 - 그 밖에 내부 함수(`_`로 시작) 2개

@@ -6,6 +6,7 @@ source: "frontend/src/components/AskPanel.vue"
 owners:
   - "김주혜"
   - "박성훈"
+  - "오정훈"
 features:
   - "F-05"
 tags:
@@ -22,12 +23,12 @@ tags:
 > **하는 일** — 규정 Q&A 패널
 > **어느 기능의 일부인가** — [[F-05 법규 질의응답 (RAG)]] (초기 구현(공통))
 > **어디에 있나** — [[화면 계층]]: Vue 3 + Vite 패널 대시보드. API 호출은 api.js 한 곳에서만 함
-> **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[김주혜]], [[박성훈]]
+> **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[김주혜]], [[박성훈]], [[오정훈]]
 
-- 원문: [frontend/src/components/AskPanel.vue](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/frontend/src/components/AskPanel.vue) (78줄)
+- 원문: [frontend/src/components/AskPanel.vue](https://github.com/hyeonmi999/dispatch-ai/blob/dev/frontend/src/components/AskPanel.vue) (78줄)
 - 계층: [[화면 계층]]
 - 기능: [[F-05 법규 질의응답 (RAG)]]
-- 고친 사람 (커밋 많은 순): [[김주혜]], [[박성훈]]
+- 고친 사람 (커밋 많은 순): [[김주혜]], [[박성훈]], [[오정훈]]
 
 ## 이웃 그래프 (나를 쓰는 파일 → 나 → 내가 쓰는 파일)
 
@@ -49,8 +50,8 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/{domain}/knowledge-status` → [[app.api.routes]] [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L93)
-- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L99)
+- `GET /api/{domain}/knowledge-status` → [[app.api.routes]] [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L104)
+- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L110)
 
 ## 의존
 

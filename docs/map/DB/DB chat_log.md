@@ -16,7 +16,7 @@ tags:
 
 > 배차 상담 챗봇 대화 1건 (F-25). 어떤 기능을 불렀는지, 숫자 검증을 통과했는지 남김
 
-- 모델: [`ChatLog`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/database.py#L95) in [[app.db.database]]
+- 모델: [`ChatLog`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/database.py#L95) in [[app.db.database]]
 - 기능: [[E-6 챗봇 답변 평가]] · [[F-24 최적화·챗봇 이력 DB]] · [[F-25 배차 상담 챗봇]]
 
 ## 컬럼
@@ -39,12 +39,12 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`save_chat`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L151)
-- [`save_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L168)
-- [`list_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/db/repository.py#L186)
+- [`save_chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L155)
+- [`save_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L172)
+- [`list_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L190)
 
 ## 이 테이블에 닿는 API
 
-- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L131)
-- `POST /api/{domain}/chat/{chat_id}/feedback` → [[app.api.routes]] [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L146)
-- `GET /api/{domain}/chat/feedback` → [[app.api.routes]] [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L162)
+- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
+- `POST /api/{domain}/chat/{chat_id}/feedback` → [[app.api.routes]] [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L160)
+- `GET /api/{domain}/chat/feedback` → [[app.api.routes]] [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L176)

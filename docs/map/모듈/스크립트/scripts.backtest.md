@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 [[박성훈]] · 커밋으로 고친 사람 [[박성훈]]
 
-- 원문: [scripts/backtest.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/backtest.py) (194줄)
+- 원문: [scripts/backtest.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/backtest.py) (207줄)
 - 계층: [[배치·도구]]
 - 기능: [[F-14 배차 방식 성능 비교]]
 - 고친 사람 (커밋 많은 순): [[박성훈]]
@@ -57,13 +57,13 @@ flowchart LR
 
 ## 쓰는 설정값
 
-`BACKTEST_RESULT_PATH` · `BUS_OPT_WEIGHTS` · `BUS_TUNE_END` · `CONGESTION_HIGH` · `MODELS_DIR` · `PROCESSED_DIR` — [[설정값 보기]]
+`BUS_OPT_WEIGHTS` · `BUS_RUNTIME_LAG_DAYS` · `BUS_RUNTIME_WEEKS` · `BUS_TUNE_END` · `CONGESTION_HIGH` · `MODELS_DIR` · `PROCESSED_DIR` — [[설정값 보기]]
 
 ## 주요 정의
 
-- def [`weight_name`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/backtest.py#L53)
-- def [`score`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/backtest.py#L57)
-- def [`run_plans`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/backtest.py#L61)
-- def [`pick_weights`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/backtest.py#L70)
-- def [`print_table`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/backtest.py#L79)
-- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/scripts/backtest.py#L87)
+- def [`weight_name`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/backtest.py#L56)
+- def [`score`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/backtest.py#L60)
+- def [`run_plans`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/backtest.py#L64)
+- def [`pick_weights`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/backtest.py#L73)
+- def [`print_table`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/backtest.py#L82)
+- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/backtest.py#L90)

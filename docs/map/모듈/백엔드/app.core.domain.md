@@ -26,7 +26,7 @@ tags:
 > **어디에 있나** — [[공통 계층]]: 도메인과 무관한 처리: 어댑터 인터페이스·레지스트리, RAG, LLM, 권고 공통, 챗봇
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[오정훈]], [[박성훈]]
 
-- 원문: [app/core/domain.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py) (120줄)
+- 원문: [app/core/domain.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py) (129줄)
 - 계층: [[공통 계층]]
 - 기능: [[F-00 공통 플랫폼·도메인 확장]]
 - 고친 사람 (커밋 많은 순): [[오정훈]], [[박성훈]]
@@ -68,9 +68,9 @@ flowchart LR
 
 ## 주요 정의
 
-- class [`DomainNotImplemented`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L23)
-- class [`InvalidRequest`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L32)
-- class [`DomainAdapter`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L36)
-    - [info](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L52) · [schemas](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L60) · [predict](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L67) · [advise](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L71) · [guide](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L74) · [simulate](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L78) · [optimize](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L82) · [drift](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L86) · [route_info](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L90) · [targets](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L94) · [route_names](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L98) · [router](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L102) · [startup](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L106)
-- class [`NotImplementedDomain`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L110)
-    - [predict](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L115) · [advise](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/core/domain.py#L118)
+- class [`DomainNotImplemented`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L24)
+- class [`InvalidRequest`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L33)
+- class [`DomainAdapter`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L37)
+    - [info](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L53) · [schemas](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L61) · [predict](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L68) · [advise](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L72) · [review_history](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L75) · [guide](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L79) · [simulate](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L83) · [optimize](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L87) · [drift](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L91) · [route_info](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L95) · [targets](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L103) · [route_names](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L107) · [router](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L111) · [startup](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L115)
+- class [`NotImplementedDomain`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L119)
+    - [predict](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L124) · [advise](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/domain.py#L127)

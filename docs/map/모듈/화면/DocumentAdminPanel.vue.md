@@ -22,7 +22,7 @@ tags:
 > **어디에 있나** — [[화면 계층]]: Vue 3 + Vite 패널 대시보드. API 호출은 api.js 한 곳에서만 함
 > **누가 만들었나** — 기능 담당 [[김주혜]] · 커밋으로 고친 사람 [[김주혜]]
 
-- 원문: [frontend/src/components/DocumentAdminPanel.vue](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/frontend/src/components/DocumentAdminPanel.vue) (203줄)
+- 원문: [frontend/src/components/DocumentAdminPanel.vue](https://github.com/hyeonmi999/dispatch-ai/blob/dev/frontend/src/components/DocumentAdminPanel.vue) (203줄)
 - 계층: [[화면 계층]]
 - 기능: [[F-36 법규 문서 관리 백오피스]]
 - 고친 사람 (커밋 많은 순): [[김주혜]]
@@ -46,10 +46,10 @@ flowchart LR
 
 ## 부르는 API
 
-- `DELETE /api/bus/documents/{file}` → [[app.domains.bus.adapter]] [`delete_document`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L331)
-- `GET /api/bus/documents` → [[app.domains.bus.adapter]] [`list_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L311)
-- `POST /api/bus/documents` → [[app.domains.bus.adapter]] [`create_document`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L316)
-- `PUT /api/bus/documents/{file}` → [[app.domains.bus.adapter]] [`update_document`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/domains/bus/adapter.py#L326)
+- `DELETE /api/bus/documents/{file}` → [[app.domains.bus.adapter]] [`delete_document`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L472)
+- `GET /api/bus/documents` → [[app.domains.bus.adapter]] [`list_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L452)
+- `POST /api/bus/documents` → [[app.domains.bus.adapter]] [`create_document`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L457)
+- `PUT /api/bus/documents/{file}` → [[app.domains.bus.adapter]] [`update_document`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L467)
 
 ## 의존
 

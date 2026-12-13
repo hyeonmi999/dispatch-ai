@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[화면 계층]]: Vue 3 + Vite 패널 대시보드. API 호출은 api.js 한 곳에서만 함
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [frontend/src/components/BasisList.vue](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/frontend/src/components/BasisList.vue) (45줄)
+- 원문: [frontend/src/components/BasisList.vue](https://github.com/hyeonmi999/dispatch-ai/blob/dev/frontend/src/components/BasisList.vue) (45줄)
 - 계층: [[화면 계층]]
 - 기능: [[F-27 챗봇 대화 화면]] · [[F-28 버스 길안내 (챗봇)]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]

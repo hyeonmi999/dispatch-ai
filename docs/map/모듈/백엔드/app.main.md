@@ -26,7 +26,7 @@ tags:
 > **어디에 있나** — [[API 계층]]: FastAPI 라우터. 로직 없이 어댑터를 부르고 이력을 저장 (공통 /api/{domain}/... + 버스 전용 /api/bus/...)
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]], [[오정훈]]
 
-- 원문: [app/main.py](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/main.py) (118줄)
+- 원문: [app/main.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/main.py) (118줄)
 - 계층: [[API 계층]]
 - 기능: [[F-00 공통 플랫폼·도메인 확장]]
 - 고친 사람 (커밋 많은 순): [[박성훈]], [[오정훈]]
@@ -59,7 +59,7 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/{domain}/schema` → [[app.api.routes]] [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/api/routes.py#L67)
+- `GET /api/{domain}/schema` → [[app.api.routes]] [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L78)
 
 ## 의존
 
@@ -72,12 +72,12 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`lifespan`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/main.py#L35)
-- def [`not_implemented_handler`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/main.py#L71)
-- def [`invalid_request_handler`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/main.py#L82)
-- def [`llm_config_handler`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/main.py#L87)
-- def [`http_error_handler`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/main.py#L98)
-- def [`request_validation_handler`](https://github.com/hyeonmi999/dispatch-ai/blob/7f6832cfbd07bf971889eb5fc287be4bb71ebb58/app/main.py#L104)
+- def [`lifespan`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/main.py#L35)
+- def [`not_implemented_handler`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/main.py#L71)
+- def [`invalid_request_handler`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/main.py#L82)
+- def [`llm_config_handler`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/main.py#L87)
+- def [`http_error_handler`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/main.py#L98)
+- def [`request_validation_handler`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/main.py#L104)
 
 ## 이 파일이 나오는 곳
 
