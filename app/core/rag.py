@@ -35,6 +35,7 @@ from app.config import (
     OPENAI_API_KEY,
     OPENAI_EMBEDDING_MODEL_NAME,
     RAG_DOCUMENT_SUFFIXES,
+    RAG_QUERY_GLOSS,
     RAG_ROLE_OVERFETCH,
     RAG_SCORE_THRESHOLD,
     RAG_SEARCH_UNIT_LIMIT,
@@ -49,6 +50,13 @@ from app.core.schemas import DocumentRole
 from app.core.documents import document_records, document_files
 
 EMBEDDING_CHOICES = ("bge", "openai")
+
+
+def gloss_query(query: str) -> str:
+    """검색에만 쓰는 질문: 현장 낱말(증차·감차)을 법령 표현으로 풀어 씀. 이미 풀어 쓴 낱말은 다시 붙이지 않음 (이슈 #83)"""
+    for word, gloss in RAG_QUERY_GLOSS.items():
+        query = re.sub(rf"{re.escape(word)}(?!\()", gloss, query)
+    return query
 
 # LLM이 형식을 어기고 "명시되지 않았습니다"처럼 돌려 말해도 근거 없음으로 처리
 NOT_FOUND_HINTS = ("찾을 수 없", "명시되지 않", "언급되지 않", "나와 있지 않", "포함되어 있지 않",
@@ -448,7 +456,7 @@ class KnowledgeBase:
         allowed = ROLE_GRADES[role]
         total = store.index.ntotal
         fetch = min(k * RAG_ROLE_OVERFETCH, total)
-        vector = get_embedder(embedding).embed_query(query)      # 후보를 늘려 다시 찾아도 질문은 한 번만 임베딩
+        vector = get_embedder(embedding).embed_query(gloss_query(query))      # 후보를 늘려 다시 찾아도 질문은 한 번만 임베딩
         while True:
             hits, seen = [], set()
             for doc, score in store.similarity_search_with_score_by_vector(vector, k=fetch):

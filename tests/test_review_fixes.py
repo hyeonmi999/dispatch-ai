@@ -457,4 +457,4 @@ def test_role_search_embeds_the_question_once(tmp_path, monkeypatch):
     calls.clear()
     hits = knowledge.search("증차 절차", "bge", 4, role="citizen")   # 제한 문서 20건 뒤의 공개 문서 → 후보를 여러 번 늘림
     assert [h["document"] for h in hits] == ["공개 절차"]
-    assert calls == ["증차 절차"]
+    assert calls == [rag.gloss_query("증차 절차")]            # 한 번만 (검색어는 '증차'를 풀어 쓴 것, 이슈 #83)
