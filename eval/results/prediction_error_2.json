@@ -1,0 +1,153 @@
+{
+  "eval_window": {
+    "start": "2026-09-30",
+    "end": "2026-11-29",
+    "days": 60
+  },
+  "capacity": 55,
+  "crowded_threshold": 0.8,
+  "all": {
+    "cells": 5819,
+    "per_bus_mae": 3.8,
+    "per_bus_median": 2.8,
+    "per_bus_p90": 8.1,
+    "bias_per_bus": -0.7,
+    "level_mismatch_pct": 20.3,
+    "level_off_by_2_pct": 0.7,
+    "crowded_actual": 1092,
+    "crowded_missed": 325,
+    "crowded_false_alarm": 194,
+    "upper_crowded_missed": 171,
+    "upper_crowded_false_alarm": 466
+  },
+  "peak_hours": {
+    "cells": 1800,
+    "per_bus_mae": 3.8,
+    "per_bus_median": 2.8,
+    "per_bus_p90": 8.1,
+    "bias_per_bus": -0.3,
+    "level_mismatch_pct": 22.4,
+    "level_off_by_2_pct": 0.9,
+    "crowded_actual": 355,
+    "crowded_missed": 93,
+    "crowded_false_alarm": 86,
+    "upper_crowded_missed": 41,
+    "upper_crowded_false_alarm": 150
+  },
+  "by_daytype": {
+    "holiday": {
+      "cells": 1164,
+      "per_bus_mae": 5.0,
+      "per_bus_median": 3.6,
+      "per_bus_p90": 11.0,
+      "bias_per_bus": -1.1,
+      "level_mismatch_pct": 26.0,
+      "level_off_by_2_pct": 2.1,
+      "crowded_actual": 200,
+      "crowded_missed": 111,
+      "crowded_false_alarm": 33,
+      "upper_crowded_missed": 75,
+      "upper_crowded_false_alarm": 85
+    },
+    "saturday": {
+      "cells": 775,
+      "per_bus_mae": 4.5,
+      "per_bus_median": 3.3,
+      "per_bus_p90": 10.3,
+      "bias_per_bus": -1.8,
+      "level_mismatch_pct": 20.4,
+      "level_off_by_2_pct": 0.8,
+      "crowded_actual": 124,
+      "crowded_missed": 71,
+      "crowded_false_alarm": 26,
+      "upper_crowded_missed": 46,
+      "upper_crowded_false_alarm": 57
+    },
+    "weekday": {
+      "cells": 3880,
+      "per_bus_mae": 3.2,
+      "per_bus_median": 2.5,
+      "per_bus_p90": 6.7,
+      "bias_per_bus": -0.4,
+      "level_mismatch_pct": 18.5,
+      "level_off_by_2_pct": 0.3,
+      "crowded_actual": 768,
+      "crowded_missed": 143,
+      "crowded_false_alarm": 135,
+      "upper_crowded_missed": 50,
+      "upper_crowded_false_alarm": 324
+    }
+  },
+  "by_route": {
+    "143": {
+      "cells": 1140,
+      "per_bus_mae": 4.2,
+      "per_bus_median": 3.1,
+      "per_bus_p90": 9.6,
+      "bias_per_bus": -0.9,
+      "level_mismatch_pct": 22.5,
+      "level_off_by_2_pct": 1.1,
+      "crowded_actual": 130,
+      "crowded_missed": 68,
+      "crowded_false_alarm": 35,
+      "upper_crowded_missed": 39,
+      "upper_crowded_false_alarm": 73
+    },
+    "150": {
+      "cells": 1199,
+      "per_bus_mae": 4.2,
+      "per_bus_median": 3.0,
+      "per_bus_p90": 9.4,
+      "bias_per_bus": -0.9,
+      "level_mismatch_pct": 21.7,
+      "level_off_by_2_pct": 1.3,
+      "crowded_actual": 242,
+      "crowded_missed": 76,
+      "crowded_false_alarm": 37,
+      "upper_crowded_missed": 42,
+      "upper_crowded_false_alarm": 131
+    },
+    "160": {
+      "cells": 1200,
+      "per_bus_mae": 3.8,
+      "per_bus_median": 3.1,
+      "per_bus_p90": 7.9,
+      "bias_per_bus": -0.5,
+      "level_mismatch_pct": 22.2,
+      "level_off_by_2_pct": 0.4,
+      "crowded_actual": 425,
+      "crowded_missed": 75,
+      "crowded_false_alarm": 53,
+      "upper_crowded_missed": 34,
+      "upper_crowded_false_alarm": 108
+    },
+    "271": {
+      "cells": 1140,
+      "per_bus_mae": 3.4,
+      "per_bus_median": 2.6,
+      "per_bus_p90": 7.4,
+      "bias_per_bus": -0.9,
+      "level_mismatch_pct": 19.9,
+      "level_off_by_2_pct": 0.4,
+      "crowded_actual": 158,
+      "crowded_missed": 68,
+      "crowded_false_alarm": 32,
+      "upper_crowded_missed": 30,
+      "upper_crowded_false_alarm": 92
+    },
+    "272": {
+      "cells": 1140,
+      "per_bus_mae": 3.1,
+      "per_bus_median": 2.3,
+      "per_bus_p90": 6.6,
+      "bias_per_bus": -0.4,
+      "level_mismatch_pct": 14.9,
+      "level_off_by_2_pct": 0.3,
+      "crowded_actual": 137,
+      "crowded_missed": 38,
+      "crowded_false_alarm": 37,
+      "upper_crowded_missed": 26,
+      "upper_crowded_false_alarm": 62
+    }
+  }
+}
