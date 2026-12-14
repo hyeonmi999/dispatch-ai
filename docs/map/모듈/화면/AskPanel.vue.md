@@ -50,8 +50,8 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/{domain}/knowledge-status` → [[app.api.routes]] [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L104)
-- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L110)
+- `GET /api/{domain}/knowledge-status` → [[app.api.routes]] [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L107)
+- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L113)
 
 ## 의존
 

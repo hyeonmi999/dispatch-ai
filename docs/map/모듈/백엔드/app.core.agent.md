@@ -27,7 +27,7 @@ tags:
 > **어디에 있나** — [[공통 계층]]: 도메인과 무관한 처리: 어댑터 인터페이스·레지스트리, RAG, LLM, 권고 공통, 챗봇
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]], [[박성훈]], [[김주혜]]
 
-- 원문: [app/core/agent.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py) (1274줄)
+- 원문: [app/core/agent.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py) (1280줄)
 - 계층: [[공통 계층]]
 - 기능: [[F-25 배차 상담 챗봇]]
 - 고친 사람 (커밋 많은 순): [[오정훈]], [[박성훈]], [[김주혜]]
@@ -74,15 +74,15 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`classify`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L133)
-- def [`extract`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L221)
-- def [`extract_places`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L331)
-- def [`verify_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L416)
-- def [`same_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L495)
-- def [`keeps_meaning`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L584)
-- def [`safe_note`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1021)
-- def [`route_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1055)
-- def [`run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1087)
+- def [`classify`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L135)
+- def [`extract`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L224)
+- def [`extract_places`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L336)
+- def [`verify_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L421)
+- def [`same_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L500)
+- def [`keeps_meaning`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L589)
+- def [`safe_note`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1027)
+- def [`route_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1061)
+- def [`run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1093)
 - 그 밖에 내부 함수(`_`로 시작) 33개
 
 ## 이 파일이 나오는 곳

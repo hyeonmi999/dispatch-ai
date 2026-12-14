@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[배치·도구]]: 서버 밖에서 돌리는 수집·학습·색인·채점·실험 스크립트
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [scripts/eval_router.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py) (301줄)
+- 원문: [scripts/eval_router.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py) (298줄)
 - 계층: [[배치·도구]]
 - 기능: [[F-25 배차 상담 챗봇]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -39,7 +39,7 @@ flowchart LR
     n_scripts_2eeval_5frouter --> n_app_2ecore_2eprompts["core.prompts"]:::code
     n_scripts_2eeval_5frouter --> n_app_2edomains_2ebus_2eadapter["bus.adapter"]:::code
     n_scripts_2eeval_5frouter --> n_scripts_2eeval_5fagent["eval_agent"]:::code
-    tests_n["테스트 1개가 import"]:::more -.-> n_scripts_2eeval_5frouter
+    tests_n["테스트 2개가 import"]:::more -.-> n_scripts_2eeval_5frouter
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -53,22 +53,26 @@ flowchart LR
 
 ## 의존
 
-- 이 파일이 쓰는 것: [[app.core.agent]] · [[app.core.llm]] · [[app.core.prompts]] · [[app.domains.bus.adapter]] · [[scripts.eval_agent]]
+- 이 파일이 쓰는 것: [[app.config]] · [[app.core.agent]] · [[app.core.llm]] · [[app.core.prompts]] · [[app.domains.bus.adapter]] · [[scripts.eval_agent]]
 
 ## 이 파일을 import하는 테스트
 
-[[tests.test_eval_router]]
+[[tests.test_chat_router_llm]] · [[tests.test_eval_router]]
+
+## 쓰는 설정값
+
+`CHAT_ROUTER_MAX_TOKENS` — [[설정값 보기]]
 
 ## 주요 정의
 
-- def [`load_items`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L47)
-- def [`slots_ok`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L69)
-- def [`expected_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L75)
-- def [`keyword_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L83)
-- def [`load_negatives`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L90)
-- def [`picked_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L97)
-- def [`run_picked`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L106)
-- def [`summarize_negatives`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L125)
-- def [`llm_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L137)
-- def [`summarize`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L146)
-- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L177)
+- def [`load_items`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L48)
+- def [`slots_ok`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L70)
+- def [`expected_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L76)
+- def [`keyword_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L84)
+- def [`load_negatives`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L91)
+- def [`picked_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L98)
+- def [`run_picked`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L107)
+- def [`summarize_negatives`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L126)
+- def [`llm_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L138)
+- def [`summarize`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L143)
+- def [`main`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/scripts/eval_router.py#L174)

@@ -35,8 +35,8 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`save_prediction`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L32)
+- [`save_prediction`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L33)
 
 ## 이 테이블에 닿는 API
 
-- `POST /api/{domain}/predict` → [[app.api.routes]] [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L88)
+- `POST /api/{domain}/predict` → [[app.api.routes]] [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L91)

@@ -27,7 +27,7 @@ tags:
 > **어디에 있나** — [[API 계층]]: FastAPI 라우터. 로직 없이 어댑터를 부르고 이력을 저장 (공통 /api/{domain}/... + 버스 전용 /api/bus/...)
 > **누가 만들었나** — 기능 담당 초기 구현(공통) · 커밋으로 고친 사람 [[박성훈]], [[오정훈]], [[김주혜]]
 
-- 원문: [app/api/routes.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py) (226줄)
+- 원문: [app/api/routes.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py) (229줄)
 - 계층: [[API 계층]]
 - 기능: [[F-00 공통 플랫폼·도메인 확장]]
 - 고친 사람 (커밋 많은 순): [[박성훈]], [[오정훈]], [[김주혜]]
@@ -63,21 +63,21 @@ flowchart LR
 
 | 메서드·경로 | 처리 함수 | 설명 | 기능 | 저장 |
 |---|---|---|---|---|
-| `GET /api/health` | [`health`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L63) |  | [[F-00 공통 플랫폼·도메인 확장\|F-00]] | — |
-| `GET /api/domains` | [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L73) |  | [[F-00 공통 플랫폼·도메인 확장\|F-00]] | — |
-| `GET /api/{domain}/schema` | [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L78) |  | [[F-00 공통 플랫폼·도메인 확장\|F-00]] | — |
-| `POST /api/{domain}/predict` | [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L88) | 수요 예측 | [[F-02 승객 수 예측\|F-02]] | [[DB prediction_log\|prediction_log]] |
-| `GET /api/{domain}/knowledge-status` | [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L104) | 문서 검색 색인 갱신 필요 여부 | [[F-05 법규 질의응답 (RAG)\|F-05]] | — |
-| `POST /api/{domain}/ask` | [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L110) | 규정 질의응답 (근거 문서·조항 포함) | [[F-05 법규 질의응답 (RAG)\|F-05]] | [[DB qa_log\|qa_log]] |
-| `POST /api/{domain}/advise` | [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L126) | 배차 권고 (needs_review) | [[F-04 규칙 기반 배차 권고\|F-04]] | [[DB advisory_log\|advisory_log]] |
-| `POST /api/{domain}/chat` | [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145) | 배차 상담 챗봇 (needs_review) | [[F-25 배차 상담 챗봇\|F-25]] | [[DB chat_log\|chat_log]] |
-| `POST /api/{domain}/chat/{chat_id}/feedback` | [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L160) | 챗봇 답변 평가 (도움이 됐어요 / 아니에요) | [[E-6 챗봇 답변 평가\|E-6]] | [[DB chat_feedback\|chat_feedback]] [[DB chat_log\|chat_log]] |
-| `GET /api/{domain}/chat/feedback` | [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L176) | 평가가 달린 챗봇 대화 (helpful=false면 '아니에요'만 — 다음 문제집의 후보) | [[E-6 챗봇 답변 평가\|E-6]] | [[DB chat_feedback\|chat_feedback]] [[DB chat_log\|chat_log]] |
-| `GET /api/advisories` | [`advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L186) |  | [[F-07 권고 검토·이력\|F-07]] | [[DB advisory_log\|advisory_log]] |
-| `GET /api/advisories/batches` | [`advisory_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L191) | 권고 이력 (시간대별 전체 노선 권고 묶음) | [[F-07 권고 검토·이력\|F-07]] | [[DB advisory_batch\|advisory_batch]] |
-| `GET /api/advisories/batches/{batch_id}` | [`advisory_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L196) | 묶음 1건의 노선별 권고 | [[F-07 권고 검토·이력\|F-07]] | [[DB advisory_batch\|advisory_batch]] [[DB advisory_log\|advisory_log]] |
-| `GET /api/advisories/{advisory_id}` | [`advisory_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L206) |  | [[F-07 권고 검토·이력\|F-07]] | [[DB advisory_log\|advisory_log]] |
-| `POST /api/advisories/{advisory_id}/review` | [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L216) |  | [[F-07 권고 검토·이력\|F-07]] | [[DB advisory_log\|advisory_log]] |
+| `GET /api/health` | [`health`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L66) |  | [[F-00 공통 플랫폼·도메인 확장\|F-00]] | — |
+| `GET /api/domains` | [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L76) |  | [[F-00 공통 플랫폼·도메인 확장\|F-00]] | — |
+| `GET /api/{domain}/schema` | [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L81) |  | [[F-00 공통 플랫폼·도메인 확장\|F-00]] | — |
+| `POST /api/{domain}/predict` | [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L91) | 수요 예측 | [[F-02 승객 수 예측\|F-02]] | [[DB prediction_log\|prediction_log]] |
+| `GET /api/{domain}/knowledge-status` | [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L107) | 문서 검색 색인 갱신 필요 여부 | [[F-05 법규 질의응답 (RAG)\|F-05]] | — |
+| `POST /api/{domain}/ask` | [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L113) | 규정 질의응답 (근거 문서·조항 포함) | [[F-05 법규 질의응답 (RAG)\|F-05]] | [[DB qa_log\|qa_log]] |
+| `POST /api/{domain}/advise` | [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L129) | 배차 권고 (needs_review) | [[F-04 규칙 기반 배차 권고\|F-04]] | [[DB advisory_log\|advisory_log]] |
+| `POST /api/{domain}/chat` | [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L148) | 배차 상담 챗봇 (needs_review) | [[F-25 배차 상담 챗봇\|F-25]] | [[DB chat_log\|chat_log]] |
+| `POST /api/{domain}/chat/{chat_id}/feedback` | [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L163) | 챗봇 답변 평가 (도움이 됐어요 / 아니에요) | [[E-6 챗봇 답변 평가\|E-6]] | [[DB chat_feedback\|chat_feedback]] [[DB chat_log\|chat_log]] |
+| `GET /api/{domain}/chat/feedback` | [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L179) | 평가가 달린 챗봇 대화 (helpful=false면 '아니에요'만 — 다음 문제집의 후보) | [[E-6 챗봇 답변 평가\|E-6]] | [[DB chat_feedback\|chat_feedback]] [[DB chat_log\|chat_log]] |
+| `GET /api/advisories` | [`advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L189) |  | [[F-07 권고 검토·이력\|F-07]] | [[DB advisory_log\|advisory_log]] |
+| `GET /api/advisories/batches` | [`advisory_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L194) | 권고 이력 (시간대별 전체 노선 권고 묶음) | [[F-07 권고 검토·이력\|F-07]] | [[DB advisory_batch\|advisory_batch]] |
+| `GET /api/advisories/batches/{batch_id}` | [`advisory_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L199) | 묶음 1건의 노선별 권고 | [[F-07 권고 검토·이력\|F-07]] | [[DB advisory_batch\|advisory_batch]] [[DB advisory_log\|advisory_log]] |
+| `GET /api/advisories/{advisory_id}` | [`advisory_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L209) |  | [[F-07 권고 검토·이력\|F-07]] | [[DB advisory_log\|advisory_log]] |
+| `POST /api/advisories/{advisory_id}/review` | [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L219) |  | [[F-07 권고 검토·이력\|F-07]] | [[DB advisory_log\|advisory_log]] |
 
 ## 의존
 
@@ -94,24 +94,24 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`get_domain`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L37)
-- def [`validation_error`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L45)
-- def [`retrain_reviews_reader`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L49)
-- def [`health`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L63)
-- def [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L73)
-- def [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L78)
-- def [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L88)
-- def [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L104)
-- def [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L110)
-- def [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L126)
-- def [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
-- def [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L160)
-- def [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L176)
-- def [`advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L186)
-- def [`advisory_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L191)
-- def [`advisory_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L196)
-- def [`advisory_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L206)
-- def [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L216)
+- def [`get_domain`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L40)
+- def [`validation_error`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L48)
+- def [`retrain_reviews_reader`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L52)
+- def [`health`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L66)
+- def [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L76)
+- def [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L81)
+- def [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L91)
+- def [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L107)
+- def [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L113)
+- def [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L129)
+- def [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L148)
+- def [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L163)
+- def [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L179)
+- def [`advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L189)
+- def [`advisory_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L194)
+- def [`advisory_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L199)
+- def [`advisory_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L209)
+- def [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L219)
 
 ## 이 파일이 나오는 곳
 

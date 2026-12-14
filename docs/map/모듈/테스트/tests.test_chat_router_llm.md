@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [tests/test_chat_router_llm.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py) (106줄)
+- 원문: [tests/test_chat_router_llm.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py) (114줄)
 - 계층: [[테스트]]
 - 기능: [[F-25 배차 상담 챗봇]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -36,6 +36,7 @@ flowchart LR
     n_tests_2etest_5fchat_5frouter_5fllm["tests.test_chat_router_llm"]:::me
     n_tests_2etest_5fchat_5frouter_5fllm --> n_app_2ecore_2eagent["core.agent"]:::code
     n_tests_2etest_5fchat_5frouter_5fllm --> n_app_2ecore_2eregistry["core.registry"]:::code
+    n_tests_2etest_5fchat_5frouter_5fllm --> n_scripts_2eeval_5frouter["eval_router"]:::code
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -50,13 +51,13 @@ flowchart LR
 ## 부르는 API
 
 - `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L477)
-- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
+- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L148)
 
 ## 의존
 
-- 이 파일이 쓰는 것: [[app.core.agent]] · [[app.core.registry]]
+- 이 파일이 쓰는 것: [[app.core.agent]] · [[app.core.registry]] · [[scripts.eval_router]]
 
-## 테스트 함수 (10개)
+## 테스트 함수 (11개)
 
 - `test_rule_does_not_know_this_sentence`
 - `test_off_by_default_llm_is_not_called`
@@ -68,6 +69,7 @@ flowchart LR
 - `test_instruction_inside_the_question_cannot_pick_an_unlisted_function`
 - `test_route_label_reads_only_listed_names`
 - `test_chat_api_passes_the_option`
+- `test_route_label_with_two_names_is_invalid`
 
 ## 주요 정의
 
@@ -84,3 +86,4 @@ flowchart LR
 - def [`test_instruction_inside_the_question_cannot_pick_an_unlisted_function`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L90)
 - def [`test_route_label_reads_only_listed_names`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L96)
 - def [`test_chat_api_passes_the_option`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L101)
+- def [`test_route_label_with_two_names_is_invalid`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_router_llm.py#L108)

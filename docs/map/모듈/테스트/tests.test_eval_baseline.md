@@ -21,7 +21,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [tests/test_eval_baseline.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py) (106줄)
+- 원문: [tests/test_eval_baseline.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py) (123줄)
 - 계층: [[테스트]]
 - 기능: —
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -47,7 +47,7 @@ flowchart LR
 
 - 이 파일이 쓰는 것: [[scripts.eval_baseline]]
 
-## 테스트 함수 (7개)
+## 테스트 함수 (8개)
 
 - `test_keys_are_values_with_units_times_and_decimals`
 - `test_same_value_is_correct_and_a_made_up_value_is_invented`
@@ -56,6 +56,7 @@ flowchart LR
 - `test_guide_route_is_checked_against_the_network_not_the_service_answer`
 - `test_walk_only_expects_walking`
 - `test_routes_and_prompt`
+- `test_service_check_looks_at_route_even_when_walking_is_suggested`
 
 ## 주요 정의
 
@@ -67,4 +68,5 @@ flowchart LR
 - def [`test_guide_route_is_checked_against_the_network_not_the_service_answer`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L79)
 - def [`test_walk_only_expects_walking`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L91)
 - def [`test_routes_and_prompt`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L99)
+- def [`test_service_check_looks_at_route_even_when_walking_is_suggested`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_eval_baseline.py#L108)
 - 그 밖에 내부 함수(`_`로 시작) 1개

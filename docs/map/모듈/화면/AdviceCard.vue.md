@@ -49,8 +49,8 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/advisories/{advisory_id}` → [[app.api.routes]] [`advisory_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L206)
-- `POST /api/advisories/{advisory_id}/review` → [[app.api.routes]] [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L216)
+- `GET /api/advisories/{advisory_id}` → [[app.api.routes]] [`advisory_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L209)
+- `POST /api/advisories/{advisory_id}/review` → [[app.api.routes]] [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L219)
 
 ## 의존
 
