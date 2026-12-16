@@ -264,6 +264,7 @@ flowchart TB
 | B DB 테이블 | MariaDB `rag_document` | 이력 관리 쉬움 | DB가 꺼지면 등급을 몰라 검색이 막힘 |
 
 - 결정: 로컬 1인 사용이고 "DB가 꺼져도 기능은 동작" 룰이 있으므로 A.
+- 지금 (PR #71 뒤): 화면에서 고친 운영 목록은 `data/docs/bus/documents.json`(커밋 제외)에 쓰고, 공개 기본 메타정보는 `docs/bus/document_defaults.json`에 둡니다. 둘 다 있으면 운영 목록이 우선합니다 (`app/core/documents.py`, `docs/contracts.md`).
 
 결정할 것 2: 등급을 어디서 거르나
 

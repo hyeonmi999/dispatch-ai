@@ -57,7 +57,8 @@ python scripts/eval_agent.py --name <이름>             # 챗봇 기능 선택 
 
 # 데이터 (필요할 때)
 python scripts/fetch_network_stops.py                 # 길안내용 서울 버스 전체 노선 정류장·시간표 (API 키 필요, 약 5분)
-python scripts/calibrate_p90.py                       # 배차 최적화용 승객 수 상한 비율표 (PR #1 이후)
+python scripts/calibrate_p90.py                       # 배차 최적화용 승객 수 상한 비율표
+# 주간 데이터 갱신(받기 → 오차 점검 → 재학습 → 상한표 → 성능 비교)은 README 5장 "데이터 갱신" 순서대로
 ```
 
 - 가상환경의 파이썬을 씁니다: Windows `.venv\Scripts\python`, macOS `.venv/bin/python`.
@@ -129,6 +130,6 @@ python scripts/calibrate_p90.py                       # 배차 최적화용 승�
 | 계획서 | `docs/plans/` ([템플릿](docs/plans/_TEMPLATE.md)) | 작업 시작·종료 |
 | 작업 기록 | `docs/worklog/<이름>.md` | 작업 종료 때마다 |
 | 교훈 | [docs/lessons.md](docs/lessons.md) | 시작 전에 읽고, 버그를 고치면 추가 |
-| 설계 결정 | `docs/decisions.md` (PR #1 이후) | 알고리즘·설정을 고를 때 |
+| 설계 결정 | [docs/decisions.md](docs/decisions.md) | 알고리즘·설정을 고를 때 |
 | 기능 목록 · 담당 가이드 | [docs/guides/](docs/guides/) | 기능 ID, 담당 범위 |
 | 평가 결과 | `eval/results/` | 채점·실험 결과 |
