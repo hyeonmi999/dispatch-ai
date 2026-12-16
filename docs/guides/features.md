@@ -1,6 +1,6 @@
 # 기능 목록
 
-모든 기능에 ID를 붙였습니다. 구조도와 개인 가이드는 이 ID로 기능을 가리킵니다. F-0x는 이미 있는 기능, F-1x·2x·3x는 이번에 새로 만들 기능입니다.
+모든 기능에 ID를 붙였습니다. 구조도와 개인 가이드는 이 ID로 기능을 가리킵니다. F-0x는 1차 스프린트 전부터 있던 기능, F-1x·2x·3x는 1차 스프린트에 만든 기능입니다(모두 구현됨). 제출용 기능 정리는 [추적표](../submission/추적표.md)의 P/F/C/M/D 번호를 쓰고, 이 F-번호는 참고 열로 남습니다.
 
 ## 이미 있는 기능
 
@@ -14,7 +14,7 @@
 | F-06 | 대시보드 화면 | 지도, 24시간 그래프, 권고 카드, 이력 패널 | API 응답 → 화면 | `frontend/src/` |
 | F-07 | 권고 검토·이력 | 권고마다 담당자가 승인·보류·반려를 누르고, 그 상태를 권고 기록 테이블(`advisory_log`)에 저장 | 권고 → `advisory_log` | `POST /api/advisories/{id}/review` |
 
-## 새로 만들 기능
+## 1차 스프린트에 만든 기능
 
 난이도는 바이브 코딩 기준입니다. ★ 문서·설정 위주 · ★★ 기존 코드 재사용, 파일 1~2개 · ★★★ 새 기능 + 화면 또는 여러 파일 · ★★★★ 여러 기능 연결, 검증이 까다로움 · ★★★★★ 새 개념 학습 필요, 막히기 쉬움
 
@@ -40,3 +40,15 @@
 | F-36 | 법규 문서 관리 백오피스 | 챗봇이 읽는 법령·조례 문서를 화면에서 추가·조회·수정·삭제 | 파일·제목·종류·등급 → 문서 목록, 검색 목록 재생성 | `/api/bus/documents`, `docs/bus/documents.json`, 문서 관리 화면 | 김주혜 | ★★★☆☆ |
 | F-37 | 문서 열람 등급 제한 | 문서마다 공개·내부·제한 등급을 붙이고, 보는 사람 역할에 따라 볼 수 없는 문서는 답변 근거에서 뺌 | 질문 + 역할 → 허용 등급 문서로만 답변 | `app/core/rag.py` 검색 단계 | 김주혜 | ★★★☆☆ |
 | F-35 | 보고서·발표자료 | F-14·F-32·F-33 결과로 보고서와 슬라이드 | 결과 파일 → 문서 | | 김주혜 | ★★☆☆☆ |
+
+## F-번호 없이 나중에 붙은 기능
+
+1차 스프린트 목록을 만든 뒤 추가된 기능입니다. 추적표 번호로 부릅니다.
+
+| 추적표 | 기능 | 위치 |
+|---|---|---|
+| F5.3 · C5.2 | 주간 예측 오차 점검 → 재학습 권고 → 담당자 결정 (요청 R-3, PR #73) | `scripts/check_drift.py`, `app/domains/bus/drift.py`, `GET /api/bus/drift`, `POST /api/bus/drift/{check_id}/review`, 분석 탭 `DriftPanel.vue` |
+| C5.2 | 모델 버전 보존·비교·되돌리기 | `scripts/train_bus.py` (`--rollback`), `app/domains/bus/model_versions.py` → `eval/results/model_compare_<버전>.json` |
+| C2.4 | 시간대별 한 바퀴 운행시간 표 (이슈 #42) | `scripts/build_runtime_table.py`, `app/domains/bus/runtime.py` → `data/interim/runtime_table.parquet` |
+| C4.4 · C4.5 | 상담 답변 평가 ("아니에요") 모으기 (PR #51) | `chat_feedback`, `scripts/export_chat_feedback.py` |
+| 없음 (확장 비전) | 실시간 돌발·정체 알림·지도 도로 교통 띠 (TOPIS) | `app/domains/bus/topis.py`, `traffic.py`, `GET /api/bus/traffic/alerts`, `/traffic/snapshots`, 관제 탭 `TrafficPanel.vue` (README 3-3-2) |
