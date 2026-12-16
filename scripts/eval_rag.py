@@ -8,7 +8,7 @@
 
 사용
   python scripts/eval_rag.py --name base_1.7b
-  python scripts/eval_rag.py --name qwen4b --model Qwen/Qwen3-4B
+  python scripts/eval_rag.py --name rag40_qwen1.7b --model Qwen/Qwen3-1.7B
   python scripts/eval_rag.py --name lora --adapter models/llm/qwen3-1.7b-rag-lora
 """
 
