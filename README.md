@@ -584,3 +584,59 @@ python scripts/eval_rag.py --name my_lora --adapter models/llm/qwen3-1.7b-rag-lo
 - 로컬 LLM(Qwen3-1.7B)도 틀리는 문항이 남아 있어(규정 40문항 중 답할 24문항 정답 18, 지어낸 답 1, `eval/results/rag40_qwen1.7b_1.json`), 출처 조항 원문(스니펫)을 함께 보여 줍니다. (7장 "LLM 튜닝" 참고)
 - 배경지도(Esri)는 키 없이 쓸 수 있지만 지명이 영어입니다. 서울 기준 밝은 타일이 확대 13까지만 있어, 주간 화면은 그 이상 확대하면 13 타일을 늘려서 표시합니다(조금 흐림).
 - 2차 스프린트: 버스위치정보 API로 실시간 차량 위치 오버레이, 물류·출동 도메인 어댑터 구현.
+
+---
+
+## 10. 팀원 역할
+
+구성 요소(C) 번호는 [제출 추적표](docs/submission/추적표.md) 1절과 같습니다. 각자 `feat/이름-기능` 브랜치에서 작업하고 `dev`로 PR을 올리며, 모든 PR은 1명 이상 리뷰한 뒤 병합합니다.
+
+| 팀원 | 구성 요소 | 맡은 일 |
+|---|---|---|
+| 박성훈 | C1 · C2 · C5 | 승객 수 예측 · 상한 (XGBoost, P90) / 시뮬레이션 · 전 노선 최적화 (CP-SAT) / 성능 비교 · 오차 점검 · 재학습 · 데이터 갱신 / 관제 · 배차 계획 · 분석 화면 / 추적표 · 평가 기준 · 제출 문서 |
+| 오정훈 | C3 · C4 · C6 | 규정 검색 · 답변 (RAG) · 외부 전송 차단 / 배차 상담 챗봇 · 노선 정보 / 혼잡도를 고려한 길안내 / LLM 단독 · 길안내 기준선 채점 / 설치 · 이력 DB |
+| 김주혜 | C3 | 법규 · 서식 자료 수집과 출처 목록 / 법규 문서 · 문서 관리 · 열람 등급 검증 / 규정 · 상담 채점 문제집 / 시연 대본 · 보고서 |
+
+| 구성 요소 | 내용 |
+|---|---|
+| C1 | 예측 모델 · 혼잡도 계산 · 예측 API · 관제 화면 |
+| C2 | 규칙 권고 · 시뮬레이터 · 정수계획 최적화 · 운행시간 표 |
+| C3 | 검색(RAG) · 로컬 LLM · 문서 목록 · 문서 관리 API |
+| C4 | 질문 분류(라우터) · 기능 호출 · 대화 기록 |
+| C5 | 검토 API · 권고 이력 DB · 오차 점검 · 직전 모델 보존 |
+| C6 | 경로 탐색 · 혼잡도 붙이기 · 길안내 API · 지도 팝업 |
+
+각자 한 작업은 [docs/worklog/](docs/worklog/README.md)에 있습니다.
+
+---
+
+## 11. 코드 출처
+
+**직접 작성**: 이 저장소의 코드(`app/`, `scripts/`, `frontend/src/`, `tests/`)는 모두 팀이 직접 작성했습니다. AI 코딩 도구를 함께 썼고, 도구에 주는 작업 지침은 [AGENTS.md](AGENTS.md)에 있습니다.
+
+**가져다 쓴 외부 오픈소스**: 아래는 패키지로 설치해 쓰며, 소스를 복사해 넣지 않았습니다. 목록은 `requirements.txt`·`frontend/package.json` 기준입니다.
+
+| 분야 | 오픈소스 | 라이선스 | 어디에 |
+|---|---|---|---|
+| API 서버 | FastAPI · Uvicorn · Pydantic · python-dotenv · python-multipart | MIT · BSD-3 · MIT · BSD-3 · Apache-2.0 | REST API, 요청·응답 검증, `.env`, 문서 업로드 |
+| DB | SQLAlchemy · aiomysql · greenlet | MIT | MariaDB 비동기 접속 (`app/db/`) |
+| 데이터 처리 | NumPy · pandas · PyArrow · openpyxl · holidays | BSD-3 · BSD-3 · Apache-2.0 · MIT · MIT | 집계, parquet 저장, 노선 기본정보 xlsx, 한국 공휴일 |
+| 수요 예측 | XGBoost | Apache-2.0 | 승객 수 예측 모델 (`scripts/train_bus.py`) |
+| 배차 최적화 | Google OR-Tools (CP-SAT) | Apache-2.0 | 전 노선 운행횟수 정수계획 (`app/domains/bus/optimizer.py`) |
+| 로컬 LLM · 임베딩 | PyTorch · Transformers · Accelerate · PEFT · sentence-transformers · huggingface_hub · SentencePiece · protobuf | BSD-3 · Apache-2.0 (Transformers~SentencePiece) · BSD-3 | Qwen3 실행, LoRA 어댑터, bge-m3 임베딩 |
+| RAG | LangChain (core · community · huggingface · openai · text-splitters) · FAISS | MIT | 문서 나누기, 벡터 검색 |
+| OpenAI (선택) | openai · tiktoken | Apache-2.0 · MIT | gpt-4o-mini 전환 시 |
+| 문서 · 수집 | PyMuPDF · requests · Beautiful Soup | AGPL-3.0 · Apache-2.0 · MIT | 법령 PDF 텍스트 추출, 공개 데이터·법령 수집 스크립트 |
+| 테스트 | pytest · HTTPX | MIT · BSD-3 | 자동 테스트 |
+| 화면 | Vue 3 · Vite · @vitejs/plugin-vue · Naive UI · ECharts · vue-echarts · Leaflet · axios | MIT · MIT · MIT · MIT · Apache-2.0 · MIT · BSD-2 · MIT | 화면 틀, 빌드, 컴포넌트, 그래프, 지도, API 호출 |
+
+**사전 학습 모델 · 실행 환경 · 지도**
+
+| 이름 | 라이선스 | 어디에 |
+|---|---|---|
+| Qwen/Qwen3-1.7B (Hugging Face) | Apache-2.0 | 로컬 LLM (규정 답변 요약, 상담 기능 고르기) |
+| BAAI/bge-m3 (Hugging Face) | MIT | 규정 문서 임베딩 |
+| MariaDB 10.5 (Docker 이미지) | GPL-2.0 | 이력 DB 서버 (코드에 포함하지 않고 컨테이너로 실행) |
+| Esri World Light/Dark Gray Canvas | Esri 이용약관 (출처 표기) | 배경지도 타일 |
+
+데이터 출처(서울 열린데이터광장, 공공데이터포털 API, 법령·조례·보도자료)는 [4. 데이터](#4-데이터)에 있습니다.
