@@ -58,7 +58,7 @@ cp .env.example .env               # Windows PowerShell: copy .env.example .env
 
 ## 6. 데이터·모델 받기
 
-GitHub 저장소 → Releases → `data-snapshot-20261210`(실측 ~2026-11-29, 예측 ~2026-12-20)에서 tar.gz 3개를 받아 프로젝트 폴더에 두고 풉니다. 예전 묶음(`20261107`·`20261113`)은 지금 코드와 맞지 않으니 쓰지 않습니다.
+GitHub 저장소 → Releases → `data-snapshot-20261217`(실측 ~2026-12-06, 예측 ~2026-12-27)에서 tar.gz 3개를 받아 프로젝트 폴더에 두고 풉니다. 예전 묶음(`20261107`·`20261113`)은 지금 코드와 맞지 않으니 쓰지 않습니다. `20261210`(실측 ~11-29)도 코드는 맞지만 숫자가 지금 문서와 다릅니다.
 
 ```bash
 tar -xzf dispatch-ai-data.tar.gz
