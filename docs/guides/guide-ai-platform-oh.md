@@ -12,7 +12,7 @@
 | 챗봇 대화 화면 (F-27) | 대시보드 안의 채팅 화면 | ★★☆☆☆ |
 
 별 합계 14개
-`feat/oh-assistant`
+`feat/oh-assistant`
 
 ## Step 0. 개발 룰·API 규격 확정 (F-21)
 

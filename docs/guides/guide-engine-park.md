@@ -11,7 +11,21 @@
 | 시뮬레이션·최적화 결과 화면 (F-15) | 위 결과를 대시보드에서 보는 화면 2개 | ★★★☆☆ |
 
 별 합계 16개
-`feat/park-engine`
+`feat/park-engine`
+
+## 지금 상태 (2026-12-16)
+
+아래 Step 1~5는 2026-11-13에 시작할 때 쓴 계획과 AI 지시문입니다. **다섯 단계 모두 구현해 `dev`에 들어갔고**, 만들면서 바뀐 점은 이 표가 맞습니다. 숫자는 2026-12-10 데이터 갱신 뒤 값입니다.
+
+| Step | 지금 위치 | 계획과 달라진 점 |
+|---|---|---|
+| 1 상한 (F-11) | `scripts/calibrate_p90.py`, `app/domains/bus/calibration.py` → `models/bus/real/p90.json` | 합계 기준 표에 더해 **최대 혼잡 구간 기준** 표를 따로 만들어 최적화에 씀 (`docs/decisions.md` 2026-12-04) |
+| 2 시뮬레이션 (F-12) | `app/domains/bus/simulator.py`, `POST /api/bus/simulate` | 필요한 버스 수는 시간대별 운행시간 표로 계산 (`fleet.py`, `runtime.py`) |
+| 3 최적화 (F-13) | `app/domains/bus/optimizer.py`, `POST /api/bus/optimize`, `GET /api/bus/optimize/runs` | 가중치 기본값 `overload 10 · trips 1 · change 0`(감차 허용, `BUS_OPT_WEIGHTS`). 인가대수에서 2대를 빼고 계획 (`BUS_OPT_FLEET_MARGIN`). 운행시간은 노선 고정값 대신 기점 출발 시각별 표 (이슈 #42) |
+| 4 성능 비교 (F-14) | `scripts/backtest.py`, `app/domains/bus/backtest.py` → `eval/results/backtest.json`, `GET /api/bus/backtest` | 평가 구간 2026-09-30 ~ 12-06 (6,498칸 · 335 노선·일). 과밀 현행 18.41% → 규칙 10.26% · 그리디 7.09% · 서비스 기본값 7.37% (운행 +5.0%). 그날 실측 운행시간으로 다시 재면 24 노선·일이 인가대수를 넘으므로 "초과 0"이라고 말하지 않음 (README 9장) |
+| 5 화면 (F-15) | `WhatIfPanel.vue`, `OptimizePanel.vue`(배차 계획 탭), `BacktestPanel.vue`(분석 탭) | 성능 비교 화면을 분석 탭에 추가 |
+
+아래 "다른 사람과 주고받는 것"의 성능 비교 결과 파일은 `eval/results/backtest.json` 하나입니다.
 
 ## Step 1. 승객 수 상한 예측 (F-11)
 

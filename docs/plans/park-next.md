@@ -393,6 +393,46 @@ GET  /api/bus/optimize/runs?limit=20  →  {"db": {...}, "items": [{"id", "date"
 
 ---
 
+### Task P-11: 문서를 지금 코드·데이터에 맞추기 (2026-12-16, 사용자 지시) ★☆☆☆☆
+
+**왜:** 12/10 데이터 갱신·12/13 숫자 맞추기 뒤에도 일부 문서가 예전 스냅샷·날짜·모델을 가리킴. 특히 README·점검표가 로컬 LLM을 "4B 채택"으로 적었지만, 팀이 쓰는 모델은 처음부터 Qwen3-1.7B (4B는 한 사람 PC `.env`에만 있던 설정).
+
+**범위:** 사람이 읽는 공통 문서와 박성훈 담당 문서만. 작업 기록(`docs/worklog/`), 평가 기록(`docs/evaluations/`), 요청(`docs/requests/`), 결정 기록의 날짜가 붙은 행, 팀원 계획서는 그때의 기록이라 고치지 않음. `docs/map/`은 생성기로 다시 만드는 파일이라 손대지 않음.
+
+- [x] `docs/guides/00-dev-environment.md`: 스냅샷 `20261107` → `20261210`, TOPIS 묶음·`setup`/`run` 스크립트·`AGENTS.md`·커밋 형식 안내
+- [x] README: 로컬 LLM은 팀 공통 1.7B만 적음 (구조도·실행 안내·튜닝 표의 4B 행·한계. 튜닝 표 번호는 `eval/results/` 결과 파일 번호 그대로 두고 결과 파일 열을 붙임 — PR #92 리뷰), 미래 날씨 관측 끝 11/06 → 12/08, OA-21217 공개 범위, OA-21218 받는 기간·환산 비율 구간(2026-08-24 ~ 09-28, `meta.json`)
+- [x] 점검표 #5·#9·#11·#33·요약, 추적표 M3.1 아래 문장, `service-story.md` 구조 그림: 4B 언급을 지우고 1.7B 값만
+- [x] `AGENTS.md`: 남아 있던 "(PR #1 이후)" 두 곳, 주간 갱신 순서 안내
+- [x] `docs/guides/features.md`: "새로 만들 기능" → 1차 스프린트에 만든 기능, F-번호 없이 붙은 기능 5개 표
+- [x] `docs/guides/guide-engine-park.md`: 지금 상태 표 (계획과 달라진 점, 12/10 갱신 뒤 숫자). 브랜치 이름 앞 보이지 않는 제어 문자(0x01) 제거
+- [x] `docs/guides/algorithms.md`: 문서 목록 저장 위치 (PR #71 뒤 `data/docs/bus/documents.json` + `docs/bus/document_defaults.json`)
+- [x] `docs/guides/service-story.md`: 테스트 570 → 587개
+
+**검증:**
+- [x] `python -m pytest -q` 587개 통과 (`dev` `262db74` 위)
+- [x] 바꾼 문장의 숫자는 파일에서 다시 읽음: `eval/results/backtest.json`(18.77·10.38·6.98·7.27), `models/bus/real/meta.json`(환산 비율 구간), `data/interim/weather.parquet`(~12-08 23시), `runtime.parquet`(~11-29), Release `data-snapshot-20261210` 설명
+- [x] 문서에 적힌 `scripts/*.py|sh|ps1` 경로는 모두 있음
+
+### Task P-12: 12/17 데이터 갱신 (11/30~12/06 주) + 문서·발표 숫자 맞추기 (2026-12-17, 사용자 지시) ★★☆☆☆
+
+**왜:** 시연 영상 내레이션을 "마지막 실측 기준 3주 뒤까지 예측"으로 하기로 함. 12/15(월) 공개된 `261214`(11/30~12/06) 주를 더하면 예측 끝이 12/20 → 12/27이 되어, 촬영일(12/17) 기준으로도 자연스러움. 다음 주 공개(12/21)는 제출 뒤라 이번이 마지막 갱신.
+
+**범위:** README 5장 순서 그대로 (받기 → 오차 점검 → 날씨 → 재학습 → 운행시간 표·상한표·성능 비교 → 오차 설명·운행시간 비교·여유 실험). 문서는 숫자가 바뀐 곳만. 작업 기록·타임라인·결정 기록의 날짜가 붙은 행은 그때 기록이라 그대로.
+
+- [x] `scripts/download_seoul_bus.py`: `WEEKLY_SEQS`·`RUNTIME_SEQS`에 `261214`
+- [x] 재학습 전 오차 점검 `forward_2026-11-30_2026-12-06`: ×1.01, 그대로 (직전 모델 `xgb-bus-real-202612100008` 기준)
+- [x] 재학습 `xgb-bus-real-202612171529` (학습 구간·가중치 같음, 직전 모델은 `previous/`), 상한표 `p90_calibration.json`, 성능 비교 `backtest.json`, `runtime_compare_4`·`fleet_margin_4`·`prediction_error_3`, 모델 비교 `model_compare_xgb-bus-real-202612171529.json`
+- [x] 숫자 바꾼 문서: README, `contracts.md`, `guides/`(prediction-error·algorithms·service-story·guide-engine-park·00-dev-environment), `submission/`(추적표·점검표), `scripts/fleet_margin.py` 주석, `docs/map/` 해당 노트 (생성기로 다시 만들 때 덮어써도 원문과 같은 값)
+- [x] 발표 수정본(PR #91)·부록(PR #95) 숫자: 과밀 18.41% → 7.37%(운행 +5.0%), 6,498칸·67일·335 노선·일, 규칙 초과 31, 실측 다시 재면 24(14일 1대 이하), MAE 5.72 → 3.88명, 오차 점검 9주
+- [x] Release `data-snapshot-20261217` (2026-12-17 게시, 대상 커밋 8508c5e, 파일 4개: data·models·vectorstore 묶음 + SHA256SUMS)
+
+**검증:**
+- [x] `python -m pytest -q tests` 587개 통과
+- [x] 서버 띄워 화면 확인: "실측 ~12-06 · 예측 ~12-27", 모델 성능 3.88/5.72, 배차 방식 비교 67일 표, 모델 점검 9주(새 주 11/30~12/06 ×1.01). 합성 데이터 서버(8001)도 응답
+- [x] 발표·부록 전 장 PowerPoint로 PDF 내보내 줄바꿈 확인
+
+---
+
 ## 남은 문제 · 다음 단계
 
 - **P-9 PC마다 준비** — `.env`에 `SEOUL_OPEN_API_KEY` → `bash scripts/build_topis_speed.sh` → `bash scripts/build_topis_links.sh`(약 1분) → 서버 재시작 → 관제 탭 "실시간 돌발·정체". 시연 전 `bash scripts/record_topis.sh --every 5 --minutes 120`으로 기록을 모아 둠 (시연 PC에는 `data/interim/topis/`를 복사하면 키 없이 다시 보기 가능)

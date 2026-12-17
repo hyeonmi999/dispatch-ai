@@ -2,6 +2,8 @@
 
 교수님 「개발 환경 구성 가이드」(Python 3.11 · VS Code · MariaDB · Docker Desktop) 기준입니다. 처음 한 번만 하면 됩니다.
 
+**빠른 방법**: 1장 프로그램을 설치하고 2장으로 소스를 받은 뒤 `bash scripts/setup.sh`(Windows `.\scripts\setup.ps1`)를 실행하면 3~5장(가상환경·패키지·프론트 패키지·`.env`)과 데이터 확인을 한 번에 합니다. 데이터는 6장처럼 직접 받아야 합니다.
+
 ## 1. 프로그램 설치
 
 | 프로그램 | 버전·설정 | 확인 명령 |
@@ -56,7 +58,7 @@ cp .env.example .env               # Windows PowerShell: copy .env.example .env
 
 ## 6. 데이터·모델 받기
 
-GitHub 저장소 → Releases → `data-snapshot-20261107`에서 tar.gz 3개를 받아 프로젝트 폴더에 두고 풉니다.
+GitHub 저장소 → Releases → `data-snapshot-20261217`(실측 ~2026-12-06, 예측 ~2026-12-27)에서 tar.gz 3개를 받아 프로젝트 폴더에 두고 풉니다. 예전 묶음(`20261107`·`20261113`)은 지금 코드와 맞지 않으니 쓰지 않습니다. `20261210`(실측 ~11-29)도 코드는 맞지만 숫자가 지금 문서와 다릅니다.
 
 ```bash
 tar -xzf dispatch-ai-data.tar.gz
@@ -64,7 +66,9 @@ tar -xzf dispatch-ai-models.tar.gz
 tar -xzf dispatch-ai-vectorstore.tar.gz
 ```
 
-`data/`, `models/`, `vectorstore/` 폴더가 생기면 됩니다. 이 폴더들은 커밋하지 않습니다.
+`data/`, `models/`, `vectorstore/` 폴더가 생기면 됩니다. 이 폴더들은 커밋하지 않습니다. 로컬 LLM·임베딩 모델(`hf_models/`)은 묶음에 없고 처음 쓸 때 내려받습니다.
+
+관제 화면의 실시간 돌발·정체(TOPIS)를 키 없이 보려면 Releases → `topis-data-20261128`의 묶음도 같은 방법으로 풉니다 (README 3-3-2).
 
 ## 7. DB 띄우기 (선택)
 
@@ -79,11 +83,11 @@ MySQL Workbench로 `127.0.0.1:3379`에 접속해 `dispatch_ai` DB가 보이면 �
 
 ## 8. 실행 확인
 
-터미널 두 개를 엽니다.
+`bash scripts/run.sh`(Windows `.\scripts\run.ps1`) 하나로 DB → API → 화면이 뜹니다. 따로 띄우려면 터미널 두 개를 엽니다.
 
 ```bash
-python -m uvicorn app.main:app --port 8000      # 터미널 1
-cd frontend && npm run dev                      # 터미널 2
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000   # 터미널 1
+cd frontend && npm run dev                                   # 터미널 2
 ```
 
 | 확인 | 정상 |
@@ -94,11 +98,11 @@ cd frontend && npm run dev                      # 터미널 2
 
 ## 9. AI 코딩 도구 연결
 
-Claude Code(VS Code 확장) 또는 Cursor를 설치하고, VS Code에서 `dispatch-ai` 폴더를 엽니다. 도구가 저장소의 `CLAUDE.md`(AI 작업 규칙)를 자동으로 읽습니다. 사람용 팀 규칙은 `CONTRIBUTING.md`입니다.
+Claude Code(VS Code 확장) 또는 Cursor를 설치하고, VS Code에서 `dispatch-ai` 폴더를 엽니다. AI 작업 규칙은 `AGENTS.md` 한 곳에 있고, 도구마다 자동으로 읽는 `CLAUDE.md`·`GEMINI.md`·`.github/copilot-instructions.md`가 이 파일을 가리킵니다. 사람용 팀 규칙은 `CONTRIBUTING.md`입니다.
 
 연결 확인용으로 한 번 시켜 봅니다.
 ```
-CLAUDE.md와 README.md를 읽고 이 프로젝트 구조를 5줄로 요약해줘.
+AGENTS.md와 README.md를 읽고 이 프로젝트 구조를 5줄로 요약해줘.
 ```
 
 ## 10. 내 작업 브랜치
@@ -109,7 +113,7 @@ git checkout -b feat/<이름>-<기능>             # 예: feat/park-engine
 
 git status
 git add <바꾼 파일>                             # 바꾼 파일만 지정
-git commit -m "feat(optimizer): 인가대수 제약 추가"
+git commit -m "2026-12-16-박성훈 : 백엔드 - 최적화 - 인가대수 제약 추가"   # 형식: AGENTS.md 3-1
 git push -u origin feat/<이름>-<기능>           # GitHub에서 dev로 PR
 ```
 
