@@ -424,7 +424,7 @@ GET  /api/bus/optimize/runs?limit=20  →  {"db": {...}, "items": [{"id", "date"
 - [x] 재학습 `xgb-bus-real-202612171529` (학습 구간·가중치 같음, 직전 모델은 `previous/`), 상한표 `p90_calibration.json`, 성능 비교 `backtest.json`, `runtime_compare_4`·`fleet_margin_4`·`prediction_error_3`, 모델 비교 `model_compare_xgb-bus-real-202612171529.json`
 - [x] 숫자 바꾼 문서: README, `contracts.md`, `guides/`(prediction-error·algorithms·service-story·guide-engine-park·00-dev-environment), `submission/`(추적표·점검표), `scripts/fleet_margin.py` 주석, `docs/map/` 해당 노트 (생성기로 다시 만들 때 덮어써도 원문과 같은 값)
 - [x] 발표 수정본(PR #91)·부록(PR #95) 숫자: 과밀 18.41% → 7.37%(운행 +5.0%), 6,498칸·67일·335 노선·일, 규칙 초과 31, 실측 다시 재면 24(14일 1대 이하), MAE 5.72 → 3.88명, 오차 점검 9주
-- [ ] Release `data-snapshot-20261217` (커밋·푸시 뒤)
+- [x] Release `data-snapshot-20261217` (2026-12-17 게시, 대상 커밋 8508c5e, 파일 4개: data·models·vectorstore 묶음 + SHA256SUMS)
 
 **검증:**
 - [x] `python -m pytest -q tests` 587개 통과
