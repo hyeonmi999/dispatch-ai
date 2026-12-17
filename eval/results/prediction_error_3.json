@@ -1,0 +1,153 @@
+{
+  "eval_window": {
+    "start": "2026-09-30",
+    "end": "2026-12-06",
+    "days": 67
+  },
+  "capacity": 55,
+  "crowded_threshold": 0.8,
+  "all": {
+    "cells": 6498,
+    "per_bus_mae": 3.7,
+    "per_bus_median": 2.8,
+    "per_bus_p90": 8.0,
+    "bias_per_bus": -0.6,
+    "level_mismatch_pct": 20.2,
+    "level_off_by_2_pct": 0.6,
+    "crowded_actual": 1196,
+    "crowded_missed": 351,
+    "crowded_false_alarm": 220,
+    "upper_crowded_missed": 181,
+    "upper_crowded_false_alarm": 514
+  },
+  "peak_hours": {
+    "cells": 2010,
+    "per_bus_mae": 3.7,
+    "per_bus_median": 2.8,
+    "per_bus_p90": 7.9,
+    "bias_per_bus": -0.2,
+    "level_mismatch_pct": 22.3,
+    "level_off_by_2_pct": 0.8,
+    "crowded_actual": 389,
+    "crowded_missed": 99,
+    "crowded_false_alarm": 97,
+    "upper_crowded_missed": 45,
+    "upper_crowded_false_alarm": 167
+  },
+  "by_daytype": {
+    "holiday": {
+      "cells": 1261,
+      "per_bus_mae": 4.9,
+      "per_bus_median": 3.5,
+      "per_bus_p90": 10.7,
+      "bias_per_bus": -0.9,
+      "level_mismatch_pct": 25.6,
+      "level_off_by_2_pct": 1.9,
+      "crowded_actual": 204,
+      "crowded_missed": 115,
+      "crowded_false_alarm": 36,
+      "upper_crowded_missed": 77,
+      "upper_crowded_false_alarm": 91
+    },
+    "saturday": {
+      "cells": 872,
+      "per_bus_mae": 4.5,
+      "per_bus_median": 3.3,
+      "per_bus_p90": 10.0,
+      "bias_per_bus": -1.4,
+      "level_mismatch_pct": 20.0,
+      "level_off_by_2_pct": 0.8,
+      "crowded_actual": 125,
+      "crowded_missed": 71,
+      "crowded_false_alarm": 31,
+      "upper_crowded_missed": 46,
+      "upper_crowded_false_alarm": 63
+    },
+    "weekday": {
+      "cells": 4365,
+      "per_bus_mae": 3.3,
+      "per_bus_median": 2.5,
+      "per_bus_p90": 6.8,
+      "bias_per_bus": -0.4,
+      "level_mismatch_pct": 18.7,
+      "level_off_by_2_pct": 0.3,
+      "crowded_actual": 867,
+      "crowded_missed": 165,
+      "crowded_false_alarm": 153,
+      "upper_crowded_missed": 58,
+      "upper_crowded_false_alarm": 360
+    }
+  },
+  "by_route": {
+    "143": {
+      "cells": 1273,
+      "per_bus_mae": 4.1,
+      "per_bus_median": 3.0,
+      "per_bus_p90": 9.5,
+      "bias_per_bus": -0.7,
+      "level_mismatch_pct": 21.9,
+      "level_off_by_2_pct": 1.0,
+      "crowded_actual": 132,
+      "crowded_missed": 69,
+      "crowded_false_alarm": 43,
+      "upper_crowded_missed": 40,
+      "upper_crowded_false_alarm": 85
+    },
+    "150": {
+      "cells": 1339,
+      "per_bus_mae": 4.3,
+      "per_bus_median": 3.0,
+      "per_bus_p90": 9.4,
+      "bias_per_bus": -0.8,
+      "level_mismatch_pct": 22.7,
+      "level_off_by_2_pct": 1.2,
+      "crowded_actual": 268,
+      "crowded_missed": 85,
+      "crowded_false_alarm": 47,
+      "upper_crowded_missed": 45,
+      "upper_crowded_false_alarm": 145
+    },
+    "160": {
+      "cells": 1340,
+      "per_bus_mae": 3.8,
+      "per_bus_median": 3.1,
+      "per_bus_p90": 7.9,
+      "bias_per_bus": -0.6,
+      "level_mismatch_pct": 21.8,
+      "level_off_by_2_pct": 0.4,
+      "crowded_actual": 472,
+      "crowded_missed": 83,
+      "crowded_false_alarm": 58,
+      "upper_crowded_missed": 37,
+      "upper_crowded_false_alarm": 117
+    },
+    "271": {
+      "cells": 1273,
+      "per_bus_mae": 3.4,
+      "per_bus_median": 2.6,
+      "per_bus_p90": 7.2,
+      "bias_per_bus": -0.8,
+      "level_mismatch_pct": 19.6,
+      "level_off_by_2_pct": 0.3,
+      "crowded_actual": 173,
+      "crowded_missed": 74,
+      "crowded_false_alarm": 33,
+      "upper_crowded_missed": 32,
+      "upper_crowded_false_alarm": 101
+    },
+    "272": {
+      "cells": 1273,
+      "per_bus_mae": 3.1,
+      "per_bus_median": 2.3,
+      "per_bus_p90": 6.5,
+      "bias_per_bus": -0.3,
+      "level_mismatch_pct": 14.8,
+      "level_off_by_2_pct": 0.3,
+      "crowded_actual": 151,
+      "crowded_missed": 40,
+      "crowded_false_alarm": 39,
+      "upper_crowded_missed": 27,
+      "upper_crowded_false_alarm": 66
+    }
+  }
+}
