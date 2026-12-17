@@ -66,10 +66,10 @@ flowchart LR
 
 - `DELETE /api/bus/documents/{file}` → [[app.domains.bus.adapter]] [`delete_document`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L472)
 - `GET /api/bus/documents` → [[app.domains.bus.adapter]] [`list_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L452)
-- `GET /api/health` → [[app.api.routes]] [`health`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L63)
-- `GET /api/{domain}/knowledge-status` → [[app.api.routes]] [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L104)
+- `GET /api/health` → [[app.api.routes]] [`health`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L66)
+- `GET /api/{domain}/knowledge-status` → [[app.api.routes]] [`knowledge_status`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L107)
 - `POST /api/bus/documents` → [[app.domains.bus.adapter]] [`create_document`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L457)
-- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L110)
+- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L113)
 - `PUT /api/bus/documents/{file}` → [[app.domains.bus.adapter]] [`update_document`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L467)
 
 ## 의존

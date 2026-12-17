@@ -39,12 +39,12 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`save_chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L155)
-- [`save_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L172)
-- [`list_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L190)
+- [`save_chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L156)
+- [`save_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L173)
+- [`list_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L200)
 
 ## 이 테이블에 닿는 API
 
-- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
-- `POST /api/{domain}/chat/{chat_id}/feedback` → [[app.api.routes]] [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L160)
-- `GET /api/{domain}/chat/feedback` → [[app.api.routes]] [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L176)
+- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L148)
+- `POST /api/{domain}/chat/{chat_id}/feedback` → [[app.api.routes]] [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L163)
+- `GET /api/{domain}/chat/feedback` → [[app.api.routes]] [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L179)

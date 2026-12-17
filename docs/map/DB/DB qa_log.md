@@ -33,8 +33,8 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`save_qa`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L129)
+- [`save_qa`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L130)
 
 ## 이 테이블에 닿는 API
 
-- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L110)
+- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L113)

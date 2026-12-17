@@ -45,19 +45,19 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`save_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L48)
-- [`_review_counts`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L78)
-- [`get_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L105)
-- [`list_advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L262)
-- [`past_reviews`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L280)
-- [`get_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L312)
-- [`review_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L329)
+- [`save_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L49)
+- [`_review_counts`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L79)
+- [`get_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L106)
+- [`list_advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L272)
+- [`past_reviews`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L290)
+- [`get_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L322)
+- [`review_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L339)
 
 ## 이 테이블에 닿는 API
 
-- `POST /api/{domain}/advise` → [[app.api.routes]] [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L126)
-- `GET /api/advisories` → [[app.api.routes]] [`advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L186)
-- `GET /api/advisories/batches/{batch_id}` → [[app.api.routes]] [`advisory_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L196)
-- `GET /api/advisories/{advisory_id}` → [[app.api.routes]] [`advisory_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L206)
-- `POST /api/advisories/{advisory_id}/review` → [[app.api.routes]] [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L216)
+- `POST /api/{domain}/advise` → [[app.api.routes]] [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L129)
+- `GET /api/advisories` → [[app.api.routes]] [`advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L189)
+- `GET /api/advisories/batches/{batch_id}` → [[app.api.routes]] [`advisory_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L199)
+- `GET /api/advisories/{advisory_id}` → [[app.api.routes]] [`advisory_detail`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L209)
+- `POST /api/advisories/{advisory_id}/review` → [[app.api.routes]] [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L219)
 - `POST /api/bus/advise/all` → [[app.domains.bus.adapter]] [`advise_all`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L546)

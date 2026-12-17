@@ -33,9 +33,9 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`_review_dict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L357)
-- [`get_retrain_reviews`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L362)
-- [`save_retrain_review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L372)
+- [`_review_dict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L367)
+- [`get_retrain_reviews`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L372)
+- [`save_retrain_review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L382)
 
 ## 이 테이블에 닿는 API
 

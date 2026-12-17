@@ -33,12 +33,12 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`save_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L71)
-- [`list_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L88)
-- [`get_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L105)
+- [`save_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L72)
+- [`list_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L89)
+- [`get_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L106)
 
 ## 이 테이블에 닿는 API
 
-- `GET /api/advisories/batches` → [[app.api.routes]] [`advisory_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L191)
-- `GET /api/advisories/batches/{batch_id}` → [[app.api.routes]] [`advisory_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L196)
+- `GET /api/advisories/batches` → [[app.api.routes]] [`advisory_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L194)
+- `GET /api/advisories/batches/{batch_id}` → [[app.api.routes]] [`advisory_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L199)
 - `POST /api/bus/advise/all` → [[app.domains.bus.adapter]] [`advise_all`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L546)

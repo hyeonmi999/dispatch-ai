@@ -30,7 +30,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[오정훈]], [[김주혜]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [tests/test_review_fixes.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py) (461줄)
+- 원문: [tests/test_review_fixes.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py) (486줄)
 - 계층: [[테스트]]
 - 기능: [[F-05 법규 질의응답 (RAG)]] · [[F-25 배차 상담 챗봇]] · [[F-28 버스 길안내 (챗봇)]] · [[F-36 법규 문서 관리 백오피스]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -71,7 +71,7 @@ flowchart LR
 
 - 이 파일이 쓰는 것: [[app.core.agent]] · [[app.core.rag]] · [[app.core.registry]] · [[app.db.repository]] · [[app.domains.bus.advisor]] · [[app.domains.bus.guide]] · [[app.domains.bus.schemas]] · [[tests.test_bus_documents]]
 
-## 테스트 함수 (24개)
+## 테스트 함수 (26개)
 
 - `test_polite_ending_is_not_a_regulation_keyword`
 - `test_interval_after_hour_is_kept`
@@ -81,6 +81,8 @@ flowchart LR
 - `test_places_keep_multi_word_names`
 - `test_hour_without_am_pm`
 - `test_hour_range_uses_same_pm_rule`
+- `test_hour_range_end_without_word_after_morning_start`
+- `test_unordered_hour_range_is_asked_again`
 - `test_unrelated_question_is_out_of_scope_even_with_history`
 - `test_small_talk_after_guide_is_not_answered_as_guide`
 - `test_place_name_with_bus_word_answers_guide_clarification`
@@ -110,20 +112,22 @@ flowchart LR
 - def [`test_places_keep_multi_word_names`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L92)
 - def [`test_hour_without_am_pm`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L105)
 - def [`test_hour_range_uses_same_pm_rule`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L120)
-- def [`test_unrelated_question_is_out_of_scope_even_with_history`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L130)
-- def [`test_small_talk_after_guide_is_not_answered_as_guide`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L143)
-- def [`test_place_name_with_bus_word_answers_guide_clarification`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L153)
-- def [`test_guide_does_not_reuse_date_and_hour_from_other_questions`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L162)
-- def [`test_invalid_value_from_feature_is_answered_not_raised`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L175)
-- def [`test_location_is_not_stored_in_chat_log`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L181)
-- def [`test_route_info_for_route_with_missing_fields`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L191)
-- def [`test_option_with_unpredicted_leg_is_not_called_less_crowded`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L213)
-- def [`test_rewrite_numbers_must_keep_value_unit_order_and_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L249)
-- def [`test_rewrite_meaning_rejects_negation_and_contradiction`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L268)
-- def [`test_rewrite_checks_reject_issue_21_sentences`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L290)
-- def [`test_guide_from_location_next_to_destination_says_walk`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L333)
-- def [`test_same_name_stops_far_apart_use_the_one_near_the_other_end`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L363)
-- def [`test_same_name_falls_back_to_a_place_that_has_a_route`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L393)
-- def [`test_walk_answer_keeps_same_name_and_history_notes`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L409)
-- def [`test_role_search_embeds_the_question_once`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L436)
+- def [`test_hour_range_end_without_word_after_morning_start`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L133)
+- def [`test_unordered_hour_range_is_asked_again`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L144)
+- def [`test_unrelated_question_is_out_of_scope_even_with_history`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L155)
+- def [`test_small_talk_after_guide_is_not_answered_as_guide`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L168)
+- def [`test_place_name_with_bus_word_answers_guide_clarification`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L178)
+- def [`test_guide_does_not_reuse_date_and_hour_from_other_questions`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L187)
+- def [`test_invalid_value_from_feature_is_answered_not_raised`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L200)
+- def [`test_location_is_not_stored_in_chat_log`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L206)
+- def [`test_route_info_for_route_with_missing_fields`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L216)
+- def [`test_option_with_unpredicted_leg_is_not_called_less_crowded`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L238)
+- def [`test_rewrite_numbers_must_keep_value_unit_order_and_label`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L274)
+- def [`test_rewrite_meaning_rejects_negation_and_contradiction`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L293)
+- def [`test_rewrite_checks_reject_issue_21_sentences`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L315)
+- def [`test_guide_from_location_next_to_destination_says_walk`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L358)
+- def [`test_same_name_stops_far_apart_use_the_one_near_the_other_end`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L388)
+- def [`test_same_name_falls_back_to_a_place_that_has_a_route`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L418)
+- def [`test_walk_answer_keeps_same_name_and_history_notes`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L434)
+- def [`test_role_search_embeds_the_question_once`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_review_fixes.py#L461)
 - 그 밖에 내부 함수(`_`로 시작) 1개

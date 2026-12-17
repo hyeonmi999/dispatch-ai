@@ -62,15 +62,15 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/advisories` → [[app.api.routes]] [`advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L186)
-- `GET /api/advisories/batches` → [[app.api.routes]] [`advisory_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L191)
+- `GET /api/advisories` → [[app.api.routes]] [`advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L189)
+- `GET /api/advisories/batches` → [[app.api.routes]] [`advisory_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L194)
 - `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L477)
 - `GET /api/bus/overview` → [[app.domains.bus.adapter]] [`overview`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L624)
 - `GET /api/bus/routes/{route}/timeseries` → [[app.domains.bus.adapter]] [`timeseries`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L497)
-- `POST /api/advisories/{advisory_id}/review` → [[app.api.routes]] [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L216)
+- `POST /api/advisories/{advisory_id}/review` → [[app.api.routes]] [`review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L219)
 - `POST /api/bus/optimize` → [[app.domains.bus.adapter]] [`optimize_dispatch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L570)
 - `POST /api/bus/simulate` → [[app.domains.bus.adapter]] [`simulate_interval`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L566)
-- `POST /api/{domain}/advise` → [[app.api.routes]] [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L126)
+- `POST /api/{domain}/advise` → [[app.api.routes]] [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L129)
 
 ## 의존
 

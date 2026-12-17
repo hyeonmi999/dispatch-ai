@@ -59,7 +59,7 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/{domain}/schema` → [[app.api.routes]] [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L78)
+- `GET /api/{domain}/schema` → [[app.api.routes]] [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L81)
 
 ## 의존
 

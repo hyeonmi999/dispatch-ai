@@ -24,7 +24,7 @@ tags:
 > **어디에 있나** — [[테스트]]: pytest. 합성 데이터로 LLM·외부 연결 없이 돎
 > **누가 만들었나** — 기능 담당 [[오정훈]] · 커밋으로 고친 사람 [[오정훈]]
 
-- 원문: [tests/test_chat_feedback.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py) (80줄)
+- 원문: [tests/test_chat_feedback.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py) (143줄)
 - 계층: [[테스트]]
 - 기능: [[E-6 챗봇 답변 평가]]
 - 고친 사람 (커밋 많은 순): [[오정훈]]
@@ -34,6 +34,7 @@ tags:
 ```mermaid
 flowchart LR
     n_tests_2etest_5fchat_5ffeedback["tests.test_chat_feedback"]:::me
+    n_tests_2etest_5fchat_5ffeedback --> n_app_2edb_2edatabase["db.database"]:::db
     n_tests_2etest_5fchat_5ffeedback --> n_app_2edb_2erepository["db.repository"]:::db
     n_tests_2etest_5fchat_5ffeedback --> n_scripts_2eexport_5fchat_5ffeedback["export_chat_feedback"]:::code
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
@@ -49,14 +50,14 @@ flowchart LR
 
 ## 부르는 API
 
-- `GET /api/{domain}/chat/feedback` → [[app.api.routes]] [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L176)
-- `POST /api/{domain}/chat/{chat_id}/feedback` → [[app.api.routes]] [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L160)
+- `GET /api/{domain}/chat/feedback` → [[app.api.routes]] [`chat_feedback_list`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L179)
+- `POST /api/{domain}/chat/{chat_id}/feedback` → [[app.api.routes]] [`chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L163)
 
 ## 의존
 
-- 이 파일이 쓰는 것: [[app.db.repository]] · [[scripts.export_chat_feedback]]
+- 이 파일이 쓰는 것: [[app.db.database]] · [[app.db.repository]] · [[scripts.export_chat_feedback]]
 
-## 테스트 함수 (6개)
+## 테스트 함수 (7개)
 
 - `test_feedback_is_saved_and_can_be_changed`
 - `test_feedback_for_unknown_chat_is_404`
@@ -64,6 +65,7 @@ flowchart LR
 - `test_feedback_without_db_is_503`
 - `test_feedback_list_passes_filter`
 - `test_unhelpful_answers_become_question_candidates`
+- `test_double_click_updates_the_row_the_other_request_saved`
 
 ## 주요 정의
 
@@ -74,3 +76,4 @@ flowchart LR
 - def [`test_feedback_without_db_is_503`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L45)
 - def [`test_feedback_list_passes_filter`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L54)
 - def [`test_unhelpful_answers_become_question_candidates`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L68)
+- def [`test_double_click_updates_the_row_the_other_request_saved`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/tests/test_chat_feedback.py#L82)

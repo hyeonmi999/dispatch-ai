@@ -40,8 +40,8 @@ tags:
 
 ## 이 테이블을 쓰는 저장소 함수
 
-- [`save_optimization_run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L218)
-- [`list_optimization_runs`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L248)
+- [`save_optimization_run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L228)
+- [`list_optimization_runs`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L258)
 
 ## 이 테이블에 닿는 API
 
