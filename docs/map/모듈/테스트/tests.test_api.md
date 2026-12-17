@@ -67,15 +67,15 @@ flowchart LR
 - `GET /api/bus/documents` → [[app.domains.bus.adapter]] [`list_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L452)
 - `GET /api/bus/meta` → [[app.domains.bus.adapter]] [`meta`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L477)
 - `GET /api/bus/routes/{route}/info` → [[app.domains.bus.adapter]] [`route_info_api`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L636)
-- `GET /api/domains` → [[app.api.routes]] [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L73)
-- `GET /api/{domain}/schema` → [[app.api.routes]] [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L78)
+- `GET /api/domains` → [[app.api.routes]] [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L76)
+- `GET /api/{domain}/schema` → [[app.api.routes]] [`schema`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L81)
 - `POST /api/bus/advise/all` → [[app.domains.bus.adapter]] [`advise_all`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L546)
 - `POST /api/bus/documents` → [[app.domains.bus.adapter]] [`create_document`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L457)
 - `POST /api/bus/guide` → [[app.domains.bus.adapter]] [`guide_route`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L640)
-- `POST /api/{domain}/advise` → [[app.api.routes]] [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L126)
-- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L110)
-- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L145)
-- `POST /api/{domain}/predict` → [[app.api.routes]] [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L88)
+- `POST /api/{domain}/advise` → [[app.api.routes]] [`advise`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L129)
+- `POST /api/{domain}/ask` → [[app.api.routes]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L113)
+- `POST /api/{domain}/chat` → [[app.api.routes]] [`chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L148)
+- `POST /api/{domain}/predict` → [[app.api.routes]] [`predict`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L91)
 
 ## 의존
 

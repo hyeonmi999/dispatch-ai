@@ -28,7 +28,7 @@ tags:
 > **어디에 있나** — [[저장 계층]]: SQLAlchemy async + MariaDB. 모델은 database.py 한 곳, 저장·조회는 repository.py
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[오정훈]] · 커밋으로 고친 사람 [[박성훈]], [[오정훈]]
 
-- 원문: [app/db/repository.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py) (386줄)
+- 원문: [app/db/repository.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py) (396줄)
 - 계층: [[저장 계층]]
 - 기능: [[F-07 권고 검토·이력]] · [[F-24 최적화·챗봇 이력 DB]]
 - 고친 사람 (커밋 많은 순): [[박성훈]], [[오정훈]]
@@ -75,25 +75,25 @@ flowchart LR
 
 ## 주요 정의
 
-- def [`save_prediction`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L32)
-- def [`save_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L48)
-- def [`save_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L71)
-- def [`list_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L88)
-- def [`get_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L105)
-- def [`save_qa`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L129)
-- def [`without_location`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L145)
-- def [`save_chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L155)
-- def [`save_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L172)
-- def [`list_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L190)
-- def [`same_optimization_run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L207)
-- def [`save_optimization_run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L218)
-- def [`list_optimization_runs`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L248)
-- def [`list_advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L262)
-- def [`past_reviews`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L280)
-- def [`get_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L312)
-- def [`review_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L329)
-- def [`get_retrain_reviews`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L362)
-- def [`save_retrain_review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L372)
+- def [`save_prediction`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L33)
+- def [`save_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L49)
+- def [`save_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L72)
+- def [`list_batches`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L89)
+- def [`get_batch`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L106)
+- def [`save_qa`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L130)
+- def [`without_location`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L146)
+- def [`save_chat`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L156)
+- def [`save_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L173)
+- def [`list_chat_feedback`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L200)
+- def [`same_optimization_run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L217)
+- def [`save_optimization_run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L228)
+- def [`list_optimization_runs`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L258)
+- def [`list_advisories`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L272)
+- def [`past_reviews`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L290)
+- def [`get_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L322)
+- def [`review_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L339)
+- def [`get_retrain_reviews`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L372)
+- def [`save_retrain_review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L382)
 - 그 밖에 내부 함수(`_`로 시작) 3개
 
 ## 이 파일이 나오는 곳

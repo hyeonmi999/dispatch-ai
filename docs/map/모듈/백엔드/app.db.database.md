@@ -43,7 +43,7 @@ flowchart LR
     n_app_2edomains_2ebus_2eadapter["bus.adapter"]:::code --> n_app_2edb_2edatabase
     n_app_2emain["main"]:::api --> n_app_2edb_2edatabase
     n_scripts_2eexport_5fchat_5ffeedback["export_chat_feedback"]:::code --> n_app_2edb_2edatabase
-    tests_n["테스트 3개가 import"]:::more -.-> n_app_2edb_2edatabase
+    tests_n["테스트 4개가 import"]:::more -.-> n_app_2edb_2edatabase
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -62,7 +62,7 @@ flowchart LR
 
 ## 이 파일을 import하는 테스트
 
-[[tests.test_audit_fixes]] · [[tests.test_chat_drift]] · [[tests.test_review_history]]
+[[tests.test_audit_fixes]] · [[tests.test_chat_drift]] · [[tests.test_chat_feedback]] · [[tests.test_review_history]]
 
 ## 쓰는 설정값
 

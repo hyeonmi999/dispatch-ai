@@ -31,7 +31,7 @@ tags:
 > **어디에 있나** — [[공통 계층]]: 도메인과 무관한 처리: 어댑터 인터페이스·레지스트리, RAG, LLM, 권고 공통, 챗봇
 > **누가 만들었나** — 기능 담당 초기 구현(공통), [[오정훈]], [[김주혜]] · 커밋으로 고친 사람 [[오정훈]], [[김주혜]], [[박성훈]]
 
-- 원문: [app/core/rag.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py) (559줄)
+- 원문: [app/core/rag.py](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py) (567줄)
 - 계층: [[공통 계층]]
 - 기능: [[F-05 법규 질의응답 (RAG)]] · [[F-26 법규 답변 정확도 개선]] · [[F-37 문서 열람 등급 제한]]
 - 고친 사람 (커밋 많은 순): [[오정훈]], [[김주혜]], [[박성훈]]
@@ -53,7 +53,7 @@ flowchart LR
     n_app_2ecore_2erag --> n_app_2ecore_2ellm["core.llm"]:::code
     n_app_2ecore_2erag --> n_app_2ecore_2eprompts["core.prompts"]:::code
     n_app_2ecore_2erag --> n_app_2ecore_2eschemas["core.schemas"]:::code
-    tests_n["테스트 4개가 import"]:::more -.-> n_app_2ecore_2erag
+    tests_n["테스트 5개가 import"]:::more -.-> n_app_2ecore_2erag
     classDef fe fill:#e8f0fe,stroke:#4a6fa5
     classDef api fill:#fff4e0,stroke:#c08a2e
     classDef code fill:#eaf6ea,stroke:#4a8a4a
@@ -72,26 +72,27 @@ flowchart LR
 
 ## 이 파일을 import하는 테스트
 
-[[tests.test_bus_documents]] · [[tests.test_rag_evaluation]] · [[tests.test_rag_search_units]] · [[tests.test_review_fixes]]
+[[tests.test_bus_documents]] · [[tests.test_rag_evaluation]] · [[tests.test_rag_query_gloss]] · [[tests.test_rag_search_units]] · [[tests.test_review_fixes]]
 
 ## 쓰는 설정값
 
-`BGE_EMBEDDING_MODEL_NAME` · `DOCUMENT_PUBLIC_GRADE` · `EXTERNAL_BLOCK_NOTE` · `EXTERNAL_EMBEDDING` · `EXTERNAL_EMBEDDING_BLOCK_MESSAGE` · `EXTERNAL_LLM` · `HF_CACHE_DIR` · `NOT_FOUND_ANSWER` · `OPENAI_API_KEY` · `OPENAI_EMBEDDING_MODEL_NAME` · `RAG_DOCUMENT_SUFFIXES` · `RAG_ROLE_OVERFETCH` · `RAG_SCORE_THRESHOLD` · `RAG_SEARCH_UNIT_LIMIT` · `RAG_TOP_K` · `ROLE_GRADES` · `VECTORSTORE_DIR` — [[설정값 보기]]
+`BGE_EMBEDDING_MODEL_NAME` · `DOCUMENT_PUBLIC_GRADE` · `EXTERNAL_BLOCK_NOTE` · `EXTERNAL_EMBEDDING` · `EXTERNAL_EMBEDDING_BLOCK_MESSAGE` · `EXTERNAL_LLM` · `HF_CACHE_DIR` · `NOT_FOUND_ANSWER` · `OPENAI_API_KEY` · `OPENAI_EMBEDDING_MODEL_NAME` · `RAG_DOCUMENT_SUFFIXES` · `RAG_QUERY_GLOSS` · `RAG_ROLE_OVERFETCH` · `RAG_SCORE_THRESHOLD` · `RAG_SEARCH_UNIT_LIMIT` · `RAG_TOP_K` · `ROLE_GRADES` · `VECTORSTORE_DIR` — [[설정값 보기]]
 
 ## 주요 정의
 
-- def [`get_embedder`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L67)
-- def [`clean_title`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L107)
-- def [`split_long`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L112)
-- def [`split_hierarchy`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L158)
-- def [`search_units`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L184)
-- def [`load_pdf_articles`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L199)
-- def [`load_txt`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L249)
-- def [`load_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L266)
-- def [`docs_fingerprint`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L304)
-- def [`has_non_public_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L322)
-- class [`KnowledgeBase`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L330)
-    - [index_dir](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L337) · [has_docs](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L340) · [status](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L343) · [_guard_external_embedding](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L355) · [build](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L360) · [_index_is_fresh](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L397) · [index_needs_rebuild](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L407) · [get_store](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L410) · [search](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L441) · [ask](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L485) · [_source](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L535) · [_result](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L548)
+- def [`gloss_query`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L55)
+- def [`get_embedder`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L75)
+- def [`clean_title`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L115)
+- def [`split_long`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L120)
+- def [`split_hierarchy`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L166)
+- def [`search_units`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L192)
+- def [`load_pdf_articles`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L207)
+- def [`load_txt`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L257)
+- def [`load_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L274)
+- def [`docs_fingerprint`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L312)
+- def [`has_non_public_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L330)
+- class [`KnowledgeBase`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L338)
+    - [index_dir](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L345) · [has_docs](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L348) · [status](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L351) · [_guard_external_embedding](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L363) · [build](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L368) · [_index_is_fresh](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L405) · [index_needs_rebuild](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L415) · [get_store](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L418) · [search](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L449) · [ask](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L493) · [_source](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L543) · [_result](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L556)
 - 그 밖에 내부 함수(`_`로 시작) 1개
 
 ## 이 파일이 나오는 곳

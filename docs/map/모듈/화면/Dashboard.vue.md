@@ -67,8 +67,8 @@ flowchart LR
 - `GET /api/bus/routes/{route}/geometry` → [[app.domains.bus.adapter]] [`geometry`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L489)
 - `GET /api/bus/routes/{route}/stops` → [[app.domains.bus.adapter]] [`stops`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L522)
 - `GET /api/bus/routes/{route}/timeseries` → [[app.domains.bus.adapter]] [`timeseries`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/domains/bus/adapter.py#L497)
-- `GET /api/domains` → [[app.api.routes]] [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L73)
-- `GET /api/health` → [[app.api.routes]] [`health`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L63)
+- `GET /api/domains` → [[app.api.routes]] [`domains`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L76)
+- `GET /api/health` → [[app.api.routes]] [`health`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/api/routes.py#L66)
 
 ## 의존
 

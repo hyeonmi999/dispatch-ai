@@ -69,57 +69,57 @@ flowchart TB
 권고·최적화·재학습 권고 응답에 needs_review=true. 담당자가 승인·보류·반려하고 이력에 남김
 
 - [[app.core.advisor]] [`finalize`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/advisor.py#L24)
-- [[app.db.repository]] [`review_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L329)
-- [[app.db.repository]] [`save_retrain_review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L372)
+- [[app.db.repository]] [`review_advisory`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L339)
+- [[app.db.repository]] [`save_retrain_review`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L382)
 - 기능: [[F-04 규칙 기반 배차 권고]] · [[F-07 권고 검토·이력]] · [[F-13 전 노선 배차 최적화 알고리즘]] · [[R-3 모델 점검·재학습 권고]]
 
 ## 숫자는 LLM이 만들지 않음
 
 숫자·권고·혼잡 단계가 든 답변은 코드가 만든 문장 틀 그대로. LLM은 켰을 때 확인 한 줄만 붙이고, 그 줄에 판단 낱말이 있으면 버림 (이슈 #21)
 
-- [[app.core.agent]] [`_note`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1028)
-- [[app.core.agent]] [`safe_note`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1021)
+- [[app.core.agent]] [`_note`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1034)
+- [[app.core.agent]] [`safe_note`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1027)
 - 기능: [[F-25 배차 상담 챗봇]]
 
 ## 숫자 검증
 
 답변의 모든 숫자가 기능 결과(facts)나 질문 값(slots)에 있는지 코드가 다시 확인 (화면의 '숫자 검증 통과')
 
-- [[app.core.agent]] [`verify_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L416)
-- [[app.core.agent]] [`same_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L495)
-- [[app.core.agent]] [`keeps_meaning`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L584)
+- [[app.core.agent]] [`verify_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L421)
+- [[app.core.agent]] [`same_numbers`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L500)
+- [[app.core.agent]] [`keeps_meaning`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L589)
 - 기능: [[F-25 배차 상담 챗봇]]
 
 ## 기능 선택은 키워드 규칙 먼저
 
 같은 질문에 늘 같은 기능이 불리도록 규칙이 고름. 규칙이 모를 때만 LLM에게 묻는 옵션(기본 끔)
 
-- [[app.core.agent]] [`classify`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L133)
-- [[app.core.agent]] [`_llm_route`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1063)
+- [[app.core.agent]] [`classify`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L135)
+- [[app.core.agent]] [`_llm_route`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1069)
 - 기능: [[F-25 배차 상담 챗봇]] · [[F-33 챗봇 채점 문제집]]
 
 ## 빠진 값은 되묻고, 범위 밖은 부르지 않음
 
 노선·날짜가 없으면 지어내지 않고 되묻기(clarify). 버스와 무관한 질문은 기능을 부르지 않음(out_of_scope)
 
-- [[app.core.agent]] [`_clarify`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1073)
-- [[app.core.agent]] [`run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1087)
+- [[app.core.agent]] [`_clarify`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1079)
+- [[app.core.agent]] [`run`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/agent.py#L1093)
 - 기능: [[F-25 배차 상담 챗봇]]
 
 ## 근거가 없으면 '찾을 수 없음'
 
 검색 점수가 임계값 미만이면 LLM을 부르지 않음. 우회 거절 표현(NOT_FOUND_HINTS)도 '찾을 수 없음'으로 통일
 
-- [[app.core.rag]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L485)
-- [[app.core.rag]] [`search`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L441)
+- [[app.core.rag]] [`ask`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L493)
+- [[app.core.rag]] [`search`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L449)
 - 기능: [[F-05 법규 질의응답 (RAG)]] · [[F-26 법규 답변 정확도 개선]]
 
 ## 열람 등급과 외부 전송 차단
 
 역할(citizen·staff·admin)이 볼 수 없는 문서는 검색에서 빠짐. 공개가 아닌 문서는 OpenAI로 보내지 않음 (이슈 #28)
 
-- [[app.core.rag]] [`_guard_external_embedding`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L355)
-- [[app.core.rag]] [`has_non_public_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L322)
+- [[app.core.rag]] [`_guard_external_embedding`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L363)
+- [[app.core.rag]] [`has_non_public_documents`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/core/rag.py#L330)
 - 기능: [[F-37 문서 열람 등급 제한]] · [[F-36 법규 문서 관리 백오피스]] · [[F-05 법규 질의응답 (RAG)]]
 
 ## 미래를 보지 않는 학습
@@ -148,7 +148,7 @@ flowchart TB
 
 길안내에 쓴 현재 위치 좌표를 대화 기록에서 뺌
 
-- [[app.db.repository]] [`without_location`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L145)
+- [[app.db.repository]] [`without_location`](https://github.com/hyeonmi999/dispatch-ai/blob/dev/app/db/repository.py#L146)
 - 기능: [[F-28 버스 길안내 (챗봇)]] · [[F-24 최적화·챗봇 이력 DB]]
 
 ## 오류는 한 형식으로
