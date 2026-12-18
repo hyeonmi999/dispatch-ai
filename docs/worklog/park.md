@@ -3,6 +3,29 @@
 최근 기록이 위에 있습니다. 형식과 규칙은 [README.md](README.md)를 봅니다.
 작업을 끝낼 때마다 이 줄 바로 아래에 새 기록을 추가합니다.
 
+## 2026-12-18 · README 그림 3곳과 #102 사후 검토 반영
+
+- **브랜치 / PR**: `docs/park-readme-1218` (`dev` db4ec58 위)
+- **계획서 Task**: 없음 (이슈 #102, 제출용 2_Code 전에 README 정리, 사용자 지시)
+
+**한 일**
+- 1장 구조 그림: `/chat`과 `/guide`를 나눔. `/guide`는 바로 경로 탐색, `/chat`은 기능 고르기 뒤 예측·권고·규정·길안내를 부름(점선). 배차 담당자 → 상담 탭 선 추가, 예측 이력 저장 선 추가
+- 배차 권고 순서도: 검토 결과를 화면 → `POST /api/advisories/{id}/review` → API → DB로
+- 데이터 갱신 그림: "되돌리기"를 담당자가 `--rollback` 실행하는 초록 상자로
+- 맨 위: 평가 구간을 지표별로 나눔(과밀 9/30~12/06, 예측 9/01~12/06, 규정·상담은 문제집), 상담 설명을 "기능 호출과 문장 틀로", 실제 운행시간 기준 인가대수 초과 24 노선·일 단서
+- 9장을 "한계와 다음 스프린트"로: 버스 대수·남는 과밀·길안내 시간·문서 등급 한계 4줄
+- 8장: 거절 기준선 12·9, 길안내 줄을 "추천이 바뀐 202건"으로(전체 1,269건 0.43 → 0.40), `metrics.json` 위치
+- 기타: P4를 없앤 이유, "지난 검토 이력 표시", 10장 리뷰 문장을 실제대로, `algorithms.md`의 README 5장 참조를 상세 문서로
+
+**확인**
+- 숫자는 `backtest.json`·`runtime_compare_4.json`·`guide_baseline_2.json`·`baseline_qwen1.7b_1.json`·`baseline_fable_2.json`·`rag40_qwen1.7b_1.json`·`document_access_20261204.json`·`router_rescore_fresh_rev1.json`·`cost_estimate_1.json`·`eval/results/drift/`와 대조
+- 코드 대조: `/advisories/{id}/review`(routes.py), `train_bus.py`는 `--rollback`을 권할 뿐 자동 실행 안 함, `/predict`가 `save_prediction` 호출
+- mermaid 그림 7개를 GitHub에서 렌더링 확인, 상대 링크·앵커 확인
+
+**확인하지 못한 것 · 남은 것**
+- "3주 앞 / 3주 뒤" 표현(실측 마지막 날 기준 3주 앞이 정확)은 추적표·발표와 같이 정할 일이라 그대로 둠
+- `docs/map/`의 "README 5장" 참조는 생성 문서라 손대지 않음
+
 ## 2026-12-17 · P-12 Release 항목 완료 표시
 
 - **브랜치 / PR**: `docs/park-p12-release` (`dev` 42a6985 위)
