@@ -3,6 +3,37 @@
 최근 기록이 위에 있습니다. 형식과 규칙은 [README.md](README.md)를 봅니다.
 작업을 끝낼 때마다 이 줄 바로 아래에 새 기록을 추가합니다.
 
+## 2026-12-18 · 부록 세부 추적표에 PR #95 리뷰 반영
+
+- **브랜치 / PR**: `docs/park-presentation-appendix` (PR #95)
+- **계획서 Task**: 없음
+
+**한 일**
+- 오정훈 리뷰 (LOW 3건)
+  - M3.2·M3.3 결과 파일 이름에 날짜: `rag_retrieval_24_20261204`, `document_access_20261204`
+  - 기준선 출처 추가: M3.1에 `baseline_qwen1.7b_1`·`baseline_fable_2`, M4.1에 `baseline_fable_2`
+  - M4.4 `chat_feedback` → "DB chat_feedback" (결과 파일이 아니라 DB 표)
+- 김주혜 리뷰 (C열 3건, 저장소 추적표 C3.1~C3.3과 같게)
+  - C3.1에 `build_index.py` (검색 목록 생성)
+  - C3.2에 `document_defaults.json`, 운영 문서 `data/docs/bus/` (목록 `documents.json`)
+  - C3.3에 `GET /knowledge-status`
+- P3 장은 C 표가 길어져 M 표와 붙어서 M 표를 조금 아래로 내림
+
+**바뀐 것**
+- API·응답 형식: 없음
+- DB: 없음
+- 의존성·환경: 없음
+
+**확인한 것**
+- 바뀐 칸의 숫자를 결과 파일과 다시 대조: 1/24·12/16, 6/24·9/16, 18/24·15/16·1건, 0/39(12)·9/39(10)·39/39, 1위 15·3위 19·4위 20, 25회 → 0회·20/20
+- 파일·경로가 dev에 있음 (`scripts/build_index.py`, `docs/bus/document_defaults.json`, `UPLOADED_DOCS_DIR` = `data/docs`, `/knowledge-status` 라우트)
+- 글자 비교로 바뀐 줄은 이 8행뿐, 숫자 변화 없음. pptx 구조 검사 통과, PowerPoint에서 4·5장 줄바꿈·겹침 확인
+- 학번·금지 문장 없음
+
+**확인하지 못한 것 · 남은 것**
+- 나머지 6장은 글자가 바뀌지 않아 이번에 다시 열어 보지 않음 (12/17에 확인)
+- 본문(PR #91)과 합쳐 1_Document PDF로 만드는 것은 따로
+
 ## 2026-12-17 · 발표 부록 세부 추적표 올림 (의견 받기용)
 
 - **브랜치 / PR**: `docs/park-presentation-appendix`
